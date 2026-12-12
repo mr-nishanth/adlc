@@ -11,8 +11,9 @@ class LockedPackage:
     name: str
     version: str
     filename: str
-    sha256: str
+    sha256: str  # the wheel's (Python); npm packages carry `integrity` instead
     size: int
+    integrity: str = ""  # npm: the lockfile's SRI value, which npm verifies the tarball against
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,14 @@ class DependencyBundle:
     lock_sha256: str
     site_dir: str
     packages: tuple[LockedPackage, ...]
+
+
+@dataclass(frozen=True)
+class NodeProjectFiles:
+    """The two files `npm ci` runs from. The lockfile is a verified input: never modified."""
+
+    package_json: bytes
+    package_lock: bytes
 
 
 class DependencyPreparer(Protocol):

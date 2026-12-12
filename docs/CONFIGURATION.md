@@ -200,6 +200,7 @@ unless the host provides one (docs/OPERATIONS-RUNBOOK.md, optional xfs project q
 | `WORKSPACE_QUARANTINE_RETENTION_SECONDS` | `604800` |  | worker | How long a quarantined workspace is kept; at least the reaper grace. |
 | `ARTIFACT_MAX_BYTES` | `5242880` |  | worker, CLI | Largest single artifact (5 MiB). |
 | `ARTIFACT_MAX_ATTEMPT_BYTES` | `104857600` |  | worker, CLI | All artifacts of one attempt (100 MiB). |
+| `DEPENDENCY_NODE_REGISTRY_URL` | `https://registry.npmjs.org` |  | worker | The only npm registry the Node dependency resolver may use (https, no credentials); its host is the resolver proxy allow-list. |
 | `DEPENDENCY_MAX_PACKAGES` | `60` |  | worker | Resolved wheels per dependency bundle. |
 | `DEPENDENCY_MAX_BYTES` | `314572800` |  | worker | Size of one dependency bundle (300 MiB). |
 | `DEPENDENCY_TIMEOUT_SECONDS` | `600` |  | worker | Time limit for preparing one bundle. |

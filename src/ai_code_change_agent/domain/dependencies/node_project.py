@@ -10,10 +10,12 @@ DependencyPolicyError with a fixed code and detail token; none of them is ever "
 import json
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from ai_code_change_agent.domain.dependencies.manifests import _SafeRepoReader
 from ai_code_change_agent.domain.dependencies.policy import (
@@ -28,6 +30,11 @@ LOCKFILE_VERSIONS = frozenset({2, 3})
 _FOREIGN_LOCKFILES = ("yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "deno.lock")
 _PRUNED_DIRS = frozenset({"node_modules", ".git"})
 _MAX_WALK_ENTRIES = 20_000
+# Locked packages one bundle may hold: an npm tree is large (the closure, not a few wheels).
+NODE_MAX_PACKAGES = 5_000
+_INTEGRITY = re.compile(r"sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}")
+_NODE_MODULES = "node_modules/"
+_SAFE_NAME = re.compile(r"(?:@[a-z0-9][a-z0-9._~-]{0,213}/)?[a-z0-9][a-z0-9._~-]{0,213}")
 
 Version = tuple[int, int, int]
 
@@ -205,3 +212,87 @@ def node_range_allows(spec: str, version: Version) -> bool:
     """Whether an npm semver range allows a version. Raises ValueError for anything outside the
     supported subset (the caller refuses; it never assumes)."""
     return any(_set_allows(part, version) for part in spec.split("||"))
+
+
+@dataclass(frozen=True)
+class NodeLock:
+    """What the lockfile holds (evidence only): nothing here is ever run."""
+
+    packages: int
+    install_scripts: tuple[str, ...]  # packages whose lifecycle scripts are NOT run (sorted names)
+    dependencies: tuple[str, ...]  # the root project's runtime dependency names
+    dev_dependencies: tuple[str, ...]
+    # (name, version, tarball file name, integrity) of every locked package, in lock order
+    entries: tuple[tuple[str, str, str, str], ...] = ()
+
+
+def _package_name(key: str) -> str | None:
+    """The package name of a lock key: the part after the last `node_modules/`, when it is one."""
+    name = key.rpartition(_NODE_MODULES)[2] if _NODE_MODULES in key else ""
+    return name if _SAFE_NAME.fullmatch(name) else None
+
+
+def _names(section: object) -> tuple[str, ...]:
+    return (
+        tuple(sorted(k for k in section if isinstance(k, str))) if isinstance(section, dict) else ()
+    )
+
+
+def validate_node_lock(
+    lock: Mapping[str, Any], registry_url: str, *, max_packages: int = NODE_MAX_PACKAGES
+) -> NodeLock:
+    """The lock may name only packages `npm ci` fetches from the approved registry over https,
+    each with an integrity value. A git, file, link, remote-tarball, workspace or other-host
+    entry would dangle or bypass the controlled registry: refused, never skipped. A package that
+    has an install script is reported, not refused (the script is never run)."""
+    registry = urlsplit(registry_url)
+    entries = lock.get("packages")
+    if not isinstance(entries, dict) or not isinstance(entries.get(""), dict):
+        raise _refuse(DependencyFailureCode.MANIFEST_INVALID, "package_lock_invalid")
+    if len(entries) - 1 > max_packages:
+        raise _refuse(DependencyFailureCode.LIMIT_EXCEEDED, "lock_too_many_packages")
+    scripts: set[str] = set()
+    locked: list[tuple[str, str, str, str]] = []
+    for key, entry in entries.items():
+        if key == "":
+            continue
+        name = _package_name(key) if isinstance(key, str) else None
+        if name is None or not isinstance(entry, dict) or entry.get("link"):
+            raise _refuse(DependencyFailureCode.NODE_UNSUPPORTED, "lock_source_unsupported")
+        resolved = entry.get("resolved")
+        version = entry.get("version")
+        version = version if isinstance(version, str) else ""
+        if resolved is None and entry.get("inBundle") is True:
+            locked.append((name, version, "", ""))  # inside its parent's tarball: nothing fetched
+            continue
+        if not isinstance(resolved, str):
+            raise _refuse(DependencyFailureCode.NODE_UNSUPPORTED, "lock_source_unsupported")
+        try:
+            url = urlsplit(resolved)
+            port = url.port
+        except ValueError:
+            raise _refuse(
+                DependencyFailureCode.NODE_UNSUPPORTED, "lock_source_unsupported"
+            ) from None
+        if (
+            url.scheme != "https"
+            or url.username is not None
+            or url.password is not None
+            or port not in (None, 443)
+            or (url.hostname or "").lower() != (registry.hostname or "")
+        ):
+            raise _refuse(DependencyFailureCode.NODE_UNSUPPORTED, "lock_source_unsupported")
+        integrity = entry.get("integrity")
+        if not isinstance(integrity, str) or not _INTEGRITY.fullmatch(integrity):
+            raise _refuse(DependencyFailureCode.NODE_UNSUPPORTED, "lock_integrity_missing")
+        locked.append((name, version, url.path.rpartition("/")[2], integrity))
+        if entry.get("hasInstallScript") is True:
+            scripts.add(name)
+    root = entries[""]
+    return NodeLock(
+        packages=len(entries) - 1,
+        install_scripts=tuple(sorted(scripts)),
+        dependencies=_names(root.get("dependencies")),
+        dev_dependencies=_names(root.get("devDependencies")),
+        entries=tuple(locked),
+    )

@@ -39,6 +39,7 @@ from ai_code_change_agent.application.costs.pricing import PriceTable
 from ai_code_change_agent.application.costs.report import CostQuery, totals
 from ai_code_change_agent.application.costs.service import CostReporter
 from ai_code_change_agent.application.costs.usage import UsageTracker
+from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
 from ai_code_change_agent.application.dependencies.ports import DependencyPreparer
 from ai_code_change_agent.application.git_providers.baseline import BaselineReaders
 from ai_code_change_agent.application.git_providers.delivery import DeliveryPublishers
@@ -76,6 +77,7 @@ from ai_code_change_agent.execution.browser.session import BrowserLimits, reap_o
 from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
 from ai_code_change_agent.execution.docker.image_identity import image_identity_state
 from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
+from ai_code_change_agent.execution.docker.node_dependencies import NodeDependencyPreparer
 from ai_code_change_agent.execution.docker.process import SubprocessRunner
 from ai_code_change_agent.execution.docker.release_manifest import (
     BrowserReleaseManifest,
@@ -630,6 +632,32 @@ def build_dependency_preparer(settings: Settings) -> DockerDependencyPreparer:
         max_bytes=settings.dependency_max_bytes,
         timeout_seconds=settings.dependency_timeout_seconds,
     )
+
+
+def build_node_dependency_toolchain(settings: Settings) -> NodeDependencyToolchain:
+    """The npm dependency path (`npm ci --ignore-scripts` on the resolver network, registry host
+    only). The egress proxy container runs on the Python image; the install runs in the Node image.
+    Registered with the Node adapter once its validation toolchain exists."""
+    runner = SubprocessRunner()
+    registry = settings.dependency_node_registry_url
+    preparer = NodeDependencyPreparer(
+        root=dependency_root(settings),
+        image=_image(settings, "node"),
+        registry_url=registry,
+        runner=runner,
+        corporate_ca_file=settings.corporate_ca_file,
+        cpus=settings.workspace_cpu_limit,
+        egress=ResolverEgress(
+            runner=runner,
+            image=_image(settings),
+            allow_hosts=egress_hosts(registry),
+            network=settings.dependency_resolver_network,
+            lifetime_seconds=settings.dependency_timeout_seconds + 120,
+        ),
+        max_bytes=settings.dependency_max_bytes,
+        timeout_seconds=settings.dependency_timeout_seconds,
+    )
+    return NodeDependencyToolchain(registry_url=registry, preparer=preparer)
 
 
 def build_reference_tools(

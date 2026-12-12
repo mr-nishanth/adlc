@@ -262,6 +262,11 @@ class DockerDependencyPreparer:
     def __repr__(self) -> str:
         return f"DockerDependencyPreparer(index={self._index!r})"
 
+    @staticmethod
+    def _classify(output: bytes) -> tuple[str, str] | None:
+        """The fixed failure of a resolver or installer run (pip's wording for Python)."""
+        return classify_resolver_failure(output)
+
     async def _resolve_image_id(self) -> str:
         """The immutable id of the execution image (Python version and platform included)."""
         if self._image_id is None:
@@ -513,7 +518,7 @@ class DockerDependencyPreparer:
             raise DependencyPolicyError(DependencyFailureCode.PREPARATION_TIMEOUT)
         if result.exit_code != 0:
             out = (result.stdout or b"") + (result.stderr or b"")
-            verdict = classify_resolver_failure(out)
+            verdict = self._classify(out)
             if verdict is None:
                 raise DependencyPolicyError(failure)
             code, reason = verdict

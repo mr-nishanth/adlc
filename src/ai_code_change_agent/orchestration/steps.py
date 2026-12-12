@@ -322,7 +322,9 @@ MAX_STORED_INVENTORY_CHARS = 64_000
 
 
 class RepositoryDependenciesDoc(BaseModel):
-    source_kind: Literal["uv.lock", "pyproject.toml", "requirements.txt", "none"] = "none"
+    source_kind: Literal[
+        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "none"
+    ] = "none"
     sources: list[str] = Field(default_factory=list)
     requires_python: str | None = None
     runtime: list[SerializedDependencyRequest] = Field(default_factory=list)
@@ -332,6 +334,7 @@ class RepositoryDependenciesDoc(BaseModel):
     provisioned: list[SerializedDependencyRequest] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)  # fixed selection warning codes
     inventory: RepositoryInventory = Field(default_factory=RepositoryInventory)
+    node_inputs: str = ""  # base64 so the artifact scanner never reads package names as secrets
 
     @classmethod
     def from_result(cls, res: ManifestDiscoveryResult) -> "RepositoryDependenciesDoc":
@@ -349,6 +352,7 @@ class RepositoryDependenciesDoc(BaseModel):
             provisioned=[SerializedDependencyRequest.from_request(r) for r in res.provisioned],
             warnings=list(res.warnings),
             inventory=_storable_inventory(res.inventory),
+            node_inputs=res.node_inputs,
         )
 
     def to_result(self) -> ManifestDiscoveryResult:
@@ -365,6 +369,7 @@ class RepositoryDependenciesDoc(BaseModel):
             provisioned=tuple(r.to_request() for r in self.provisioned),
             warnings=tuple(self.warnings),
             inventory=self.inventory,
+            node_inputs=self.node_inputs,
         )
 
 

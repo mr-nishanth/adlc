@@ -335,6 +335,8 @@ class Settings(BaseSettings):
 
     # ---- dependency preparation (ADR-010) ---------------------------------------------------
     dependency_index_url: str = "https://pypi.org/simple"  # the only index the resolver may use
+    # the only npm registry the Node resolver may use (its host is the proxy allow-list)
+    dependency_node_registry_url: str = "https://registry.npmjs.org"
     dependency_max_packages: int = Field(default=60, ge=1, le=500)  # resolved wheels per bundle
     dependency_max_bytes: int = Field(default=300 * 1024 * 1024, ge=1024 * 1024, le=4 * 1024**3)
     dependency_timeout_seconds: float = Field(default=600.0, gt=0, le=3600)
@@ -686,11 +688,13 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return value
 
-    @field_validator("dependency_index_url")
+    @field_validator("dependency_index_url", "dependency_node_registry_url")
     @classmethod
     def _index(cls, value: str) -> str:
         if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._~/-]*)?", value):
-            msg = "DEPENDENCY_INDEX_URL must be an https:// package index URL without credentials"
+            msg = (
+                "DEPENDENCY_INDEX_URL / DEPENDENCY_NODE_REGISTRY_URL: https:// URL, no credentials"
+            )
             raise ValueError(msg)
         return value.rstrip("/")
 
