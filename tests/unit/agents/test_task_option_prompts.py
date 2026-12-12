@@ -74,3 +74,19 @@ def test_an_untested_upstream_contract_is_marked() -> None:
     )
     text = outside(planning_task(story))
     assert "ran NO TESTS" in text and "produced by a validated run" not in text
+
+
+def test_the_untested_summary_names_the_toolchain_checks_not_python() -> None:
+    node = replace(STORY, toolchain="node")
+    for task in (planning_task(node), implementation_task(node, PLAN, feedback="syntax: x")):
+        text = outside(task)
+        assert "Python" not in text
+        assert "node --check" in text and "typecheck" in text
+    plain = outside(planning_task(STORY))
+    assert "compiles every changed Python file" in plain
+
+
+def test_node_packages_unavailable_does_not_promise_python_compilation() -> None:
+    node = replace(STORY, toolchain="node", packages_unavailable="no lockfile")
+    text = outside(planning_task(node))
+    assert "no lockfile" in text and "Python" not in text and "node --check" in text

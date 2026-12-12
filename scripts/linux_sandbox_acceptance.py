@@ -71,6 +71,22 @@ PROFILES = {
         "browser",
         True,
     ),
+    # the Node image: its own hardening, dependency-bundle and validation tests. The bundle test
+    # also needs the (approved) Python image for the resolver proxy container, so the workflow
+    # pulls that one too; its identity is not what this profile judges.
+    "node": Profile(
+        "node",
+        (
+            "tests/integration/test_node_image_docker.py",
+            "tests/integration/test_node_dependency_bundle_docker.py",
+            "tests/integration/test_node_checks_docker.py",
+        ),
+        "WORKSPACE_NODE_IMAGE",
+        "WORKSPACE_NODE_IMAGE_ID",
+        "ai-code-change-agent/execution-node:0.1.0",
+        "node",
+        True,
+    ),
 }
 PROFILE = PROFILES["python"]
 TESTS = PROFILE.tests

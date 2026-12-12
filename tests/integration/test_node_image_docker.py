@@ -4,6 +4,7 @@
 Run with: uv run pytest -m docker -rs tests/integration/test_node_image_docker.py. A missing Docker
 or image is a SKIP with a reason. Build the image with: make image-build-node."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -124,3 +125,35 @@ def test_a_python_image_is_never_taken_for_the_node_image() -> None:
         pytest.skip("python image not built")
     assert check_image_present(PYTHON_IMAGE, toolchain="node") == "wrong_toolchain"
     assert check_image_present(IMAGE) == "outdated"  # and the node image is no python image
+
+
+def test_the_effective_controls_are_recorded_for_the_linux_acceptance_run(sandbox: str) -> None:
+    """The record the acceptance harness requires: what the node sandbox is really running with,
+    read back from the engine, and the image id it ran (it must be the pinned one)."""
+    inspected = json.loads(_docker("inspect", sandbox).stdout)[0]
+    host = inspected["HostConfig"]
+    status = dict(
+        line.split(":\t", 1)
+        for line in _exec(
+            sandbox, "grep -E '^(CapBnd|CapEff|NoNewPrivs|Seccomp):' /proc/self/status"
+        ).stdout.splitlines()
+    )
+    assert host["NetworkMode"] == "none" and host["ReadonlyRootfs"] and not host["Privileged"]
+    assert status["CapEff"] == "0" * 16 and status["NoNewPrivs"] == "1"
+    record = {
+        **status,
+        "uid": _exec(sandbox, "id -u").stdout.strip(),
+        "image_id": inspected["Image"],
+        "network_mode": host["NetworkMode"],
+        "readonly_rootfs": host["ReadonlyRootfs"],
+        "privileged": host["Privileged"],
+        "security_opt": [o.split("=")[0] for o in host["SecurityOpt"] or []],
+        "pids_limit": host["PidsLimit"],
+        "memory": host["Memory"],
+    }
+    path = os.environ.get("ACCEPTANCE_EVIDENCE")
+    if path:
+        file = Path(path)
+        data = json.loads(file.read_text()) if file.exists() else {}
+        data["node"] = record
+        file.write_text(json.dumps(data, indent=2, sort_keys=True))

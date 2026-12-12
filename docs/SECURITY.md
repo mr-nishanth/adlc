@@ -76,10 +76,21 @@ What still holds without tests: every static check (changeset present, path safe
 What is not checked without tests:
 
 - behaviour: no test, import, lint or type check runs. A wrong name, a broken import or a logic error compiles;
-- files that are not Python (JavaScript, Java, configuration and so on) are not checked at all and are not blocked (with "Add tests" they are BLOCKED `unsupported_source_technology`);
+- in a Python repository, files that are not Python (JavaScript, Java, configuration and so on) are not checked at all and are not blocked (with "Add tests" they are BLOCKED `unsupported_source_technology`); in a Node repository see [Node.js execution](#nodejs-execution);
 - a revision adds its commit to a pull request whose body was written by the first run; if that run had tests and the revision did not ask for them, only the commit message and the Jira comment say so.
 
 Source coverage (with "Add tests") is static: it also follows literal `import_module`, `runpy` and test-side subprocess references (LLD 7.4.6), which shows a module was loaded or launched, not that the changed lines ran; same-named modules in several import roots can over-match, and a repository with more than 5000 `.py` files (or 64 MiB of them) fails closed for whatever lies past the limit and for every deletion.
+
+## Node.js execution
+
+Detail: [NODE-EXECUTION.md](NODE-EXECUTION.md). The Node family adds no new trust: the sandbox keeps every control of the Python one (no network, read-only root, non-root user, no capabilities, no-new-privileges, default seccomp, cpu/memory/pids/file-size limits, no Docker socket, no secrets), and a Node sandbox shares no mount, network or socket with the Python or browser runtimes (cross-runtime test).
+
+- **Dependencies are installed outside the sandbox**, by the worker, with one fixed command (`npm ci --ignore-scripts --no-audit --no-fund`) on the internal resolver network behind the allow-list proxy that permits only the registry host; no credentials or tokens enter the container; `npm install` is never a fallback; the repository's lockfile is never modified (compared byte for byte). Lifecycle scripts never run, so repository code does not execute with network or secrets.
+- **The lockfile is the trust root.** Only `lockfileVersion` 2 or 3 with every tarball on the approved registry over https and an integrity hash is accepted; git, file, link, workspace, remote-tarball and other-host entries are refused. The bundle is content-addressed, symlink-checked, re-verified on reuse and mounted read-only.
+- **hasInstallScript deviation.** A dependency with an install script is not blocked (esbuild, used by Vite and React tooling, validates only); it is reported as `install_scripts_not_run`. The cost: a package that needs its script to produce a binary leaves a tool that cannot run, and the check then fails or is blocked with that evidence, never passes. Whether that trade-off is acceptable for a given deployment is an owner decision; blocking every `hasInstallScript` entry would block most React/Vite repositories.
+- **Only fixed commands run**: `node --check <file>` and `npm run typecheck|lint|build`; a repository's own `typecheck` script is repository code that runs in the sandbox (network-less, read-only dependencies) and cannot be changed by the same change (`node_script_changed`). `pre*`/`post*` scripts do not run.
+- **Tests are NOT RUN** and never reported PASSED; type-check passes only when it ran.
+- **Residual risks:** (a) Debian packages in the Node image are not hash-pinned (the base image is); (b) a JavaScript project without a `typecheck` script has syntax checked but not types or behaviour; (c) corporate CA handling for npm (`NODE_EXTRA_CA_CERTS`) is not verified live; (d) the Linux acceptance of the Node image has not been run yet (local Docker Desktop results are not Linux acceptance).
 
 ## Review revisions (ADR-022)
 

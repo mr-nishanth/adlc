@@ -108,7 +108,7 @@ A ticked box means it was seen working.
 ### Not built yet
 
 - `/revise` on a closed PR (it is refused with `revision_pr_closed`)
-- Node.js and Java repositories (Python only)
+- Java repositories, and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md); the Node adapter is local-tested, its Linux acceptance and image release are not run yet)
 - A uv workspace whose root has an empty dependency list gets no member dependencies installed
 
 ## Quick start

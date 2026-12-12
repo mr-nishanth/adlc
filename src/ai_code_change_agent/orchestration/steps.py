@@ -1023,6 +1023,7 @@ class CodeChangeSteps:
                 review_feedback=feedback,
                 revision_number=a.revision_number,
                 task_options=options.codes,
+                toolchain=profile.toolchains[0] if len(profile.toolchains) == 1 else "python",
             ),
             self._d.browser,
         )

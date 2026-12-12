@@ -229,6 +229,16 @@ def _attachments_text(story: StoryContext) -> str:
     return "\n".join(lines)
 
 
+# What the platform does instead of running tests, per toolchain family.
+_NO_TEST_CHECKS = {
+    "python": "it compiles every changed Python file",
+    "node": (
+        "it syntax-checks every changed JavaScript file with `node --check` and type-checks "
+        "TypeScript only through the repository's own `typecheck` script (nothing else is run)"
+    ),
+}
+
+
 def _story_block(story: StoryContext) -> str:
     criteria = "\n".join(f"- {c}" for c in story.acceptance_criteria) or "(none given)"
     repo_deps = (
@@ -249,13 +259,13 @@ def _story_block(story: StoryContext) -> str:
     checks = (
         f"Validation commands the platform will run independently: {commands}."
         if TaskOption.ADD_TESTS in story.task_options
-        else "The platform runs no tests for this Story; it compiles every changed Python file."
+        else f"The platform runs no tests for this Story; {_NO_TEST_CHECKS[story.toolchain]}."
     )
     if story.packages_unavailable:
         checks = (
             "The repository's packages cannot be installed "
             f"({story.packages_unavailable}): they are NOT importable and the platform runs no "
-            "tests for this Story; it compiles every changed Python file. Still write the "
+            f"tests for this Story; {_NO_TEST_CHECKS[story.toolchain]}. Still write the "
             "planned tests (they are delivered unrun), but do not try to run them. This "
             "overrides the instructions above about installed packages and running tests."
         )

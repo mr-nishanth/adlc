@@ -8,19 +8,26 @@ import json
 import os
 import shutil
 import subprocess
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
 from ai_code_change_agent.execution.browser.session import BrowserSession
+from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
 from ai_code_change_agent.execution.docker.process import SubprocessRunner
+from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 from tests.integration.test_linux_sandbox_acceptance import IMAGE as PYTHON_IMAGE
 from tests.integration.test_linux_sandbox_acceptance import Box, finish, started
 from tests.support.browser_e2e import IMAGE as BROWSER_IMAGE
 from tests.support.browser_e2e import docker, left_over, owned_browser_resources
+from tests.support.browser_e2e import ok as docker_ok
 
 pytestmark = pytest.mark.docker
+NODE_IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "ai-code-change-agent/execution-node:0.1.0")
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -160,3 +167,70 @@ async def test_concurrent_browser_sessions_share_nothing_and_repeats_do_not_accu
     finally:
         await finish(box, handle, sandbox)
     assert box.mine() == []
+
+
+def _docker_run(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - fixed docker argv in a test helper
+        ["docker", *args],  # noqa: S607
+        capture_output=True, text=True, timeout=60, check=False,
+    )  # fmt: skip
+
+
+def _node_sandbox(work: Path) -> str:
+    """A Node sandbox started with the real hardening argv (as the runtime builds it)."""
+    work.mkdir(parents=True)
+    work.chmod(0o777)
+    name = f"aica-sbx-{uuid.uuid4().hex[:8]}-{uuid.uuid4().hex[:12]}"
+    handle = WorkspaceHandle(
+        id="ws-cross-node", request_id=uuid.uuid4(), attempt_id=uuid.uuid4(),
+        repository_id=uuid.uuid4(), profile_version_id=uuid.uuid4(),
+        base_commit_sha="a" * 40, baseline_tree_hash="b" * 64, created_at=datetime.now(UTC),
+    )  # fmt: skip
+    argv = sandbox_run_argv(
+        docker="docker", name=name, image=NODE_IMAGE, work=work, handle=handle, writable=True,
+        limits=SandboxLimits(memory_mb=256, pids=64, lifetime_seconds=120),
+        uid=4242, gid=4242, toolchain=NODE_CONTAINER,
+    )  # fmt: skip
+    done = subprocess.run(argv, capture_output=True, text=True, timeout=60, check=False)  # noqa: S603
+    assert done.returncode == 0, done.stderr
+    return name
+
+
+async def test_the_node_runtime_shares_nothing_with_the_python_and_browser_runtimes(
+    tmp_path: Path,
+) -> None:
+    if not os.environ.get("REQUIRE_DOCKER") and not docker_ok("image", "inspect", NODE_IMAGE):
+        pytest.skip(f"needs the node image {NODE_IMAGE}")
+    box = Box(tmp_path / "workspaces")
+    handle, sandbox = await started(box)
+    node_name = _node_sandbox(tmp_path / "node-work")
+    try:
+        async with BrowserSession.open(image=BROWSER_IMAGE, runner=SubprocessRunner()) as session:
+            (python_name,) = box.mine()
+            python, node = inspect(python_name), inspect(node_name)
+            browser, proxy = inspect(session.container), inspect(session.proxy_container)
+            others = (python, browser, proxy)
+            for other in others:
+                assert not mounts(node) & mounts(other)
+                assert not networks(node) & networks(other) - {"none"}  # 'none' is no network
+            assert node["Config"]["Labels"]["aica.role"] == python["Config"]["Labels"]["aica.role"]
+            for container in (node, python, browser, proxy):
+                assert not any("docker.sock" in source for source in mounts(container))
+                host = container["HostConfig"]
+                assert not host["Privileged"] and host["NetworkMode"] != "host"
+                assert host["PidMode"] in ("", "private")
+                assert host["IpcMode"] != "host" and not host["IpcMode"].startswith("container:")
+            assert node["HostConfig"]["NetworkMode"] == "none"  # no network at all, like python
+            assert node["Config"]["Image"] == NODE_IMAGE  # its own image, never another family's
+            # the repository code in the node sandbox cannot reach the browser's proxy
+            for network in proxy["NetworkSettings"]["Networks"].values():
+                reach = (
+                    "require('net').connect(3128,'" + network["IPAddress"] + "')"
+                    ".on('error',()=>process.exit(7))"
+                )
+                assert _docker_run("exec", node_name, "node", "-e", reach).returncode == 7
+    finally:
+        _docker_run("rm", "-f", node_name)
+        await finish(box, handle, sandbox)
+    assert box.mine() == []
+    assert _docker_run("ps", "-aq", "--filter", f"name={node_name}").stdout.split() == []
