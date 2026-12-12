@@ -57,7 +57,7 @@ from ai_code_change_agent.domain.repositories.selection import (
 from ai_code_change_agent.domain.repositories.target import RepositoryTarget
 from ai_code_change_agent.domain.repositories.templates import (
     BUILTIN_PROFILE_LANGUAGE,
-    BUILTIN_PROFILE_VERSION_ID,
+    profile_version_id_for_language,
 )
 
 _FORM = "'[keyword] Task title' or '[keyword-a, keyword-b] Task title'"
@@ -233,7 +233,7 @@ class LiveRepositoryResolver:
             detail="resolved",
             repository_id=target.repository_id,
             repository_key=target.full_name,
-            profile_version_id=BUILTIN_PROFILE_VERSION_ID,
+            profile_version_id=profile_version_id_for_language(language),
             target=target,
             verification=record("", **seen),
         )

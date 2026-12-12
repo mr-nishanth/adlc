@@ -97,8 +97,8 @@ from ai_code_change_agent.execution.docker.runtime import (
 from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, SandboxManager
 from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
 from ai_code_change_agent.execution_adapters import (
-    ADAPTER_LANGUAGES,
     ExecutionAdapter,
+    accepted_languages,
     python_adapter,
 )
 from ai_code_change_agent.ingress.intake import app_table as app_table
@@ -416,8 +416,10 @@ def build_live_repository_resolver(
     """The intake's and the multi-repository coordinator's resolver: every selected owner/repo is
     authorised by a live GET with the configured token, and accepted only in a language an
     execution adapter exists for."""
+    # a family's languages are listed only when execution_adapters() registers its adapter
     return LiveRepositoryResolver(
-        GitHubRepositoryClient(auth=auth, policy=policy), languages=ADAPTER_LANGUAGES.values()
+        GitHubRepositoryClient(auth=auth, policy=policy),
+        languages=accepted_languages(("python",)),
     )
 
 
