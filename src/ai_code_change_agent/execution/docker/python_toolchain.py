@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
 
 from ai_code_change_agent.application.workspaces.models import LAUNCHER_PATH, LAUNCHER_PYTHON
+from ai_code_change_agent.execution.docker.dependency_mount import dependency_args
 from ai_code_change_agent.execution.docker.pytest_env import BASE_ADDOPTS, pytest_env
 
 # Fixed by the platform, never by a repository or a model. Tool caches go to the container's
@@ -76,6 +77,9 @@ class PythonContainerToolchain:
 
     def capture_argv(self, argv: Sequence[str]) -> list[str] | None:
         return launcher_argv(argv)
+
+    def dependency_args(self, dependency_dir: str | None) -> list[str]:
+        return dependency_args(dependency_dir)
 
 
 PYTHON_CONTAINER = PythonContainerToolchain()

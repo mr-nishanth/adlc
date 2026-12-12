@@ -29,3 +29,8 @@ class ContainerToolchain(Protocol):
         """The approved test command run through the image's result launcher; None when this
         command cannot be captured."""
         ...
+
+    def dependency_args(self, dependency_dir: str | None) -> list[str]:
+        """Docker arguments that mount a verified dependency bundle read-only (empty when there is
+        none) and the variables that make it findable: the mount point is the toolchain's."""
+        ...

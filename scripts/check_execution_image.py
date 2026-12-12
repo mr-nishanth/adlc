@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build, inspect and check the local Docker images (stdlib only; works before `uv sync`).
 
-  python3 scripts/check_execution_image.py status [--target execution|browser]
+  python3 scripts/check_execution_image.py status [--target execution|node|browser]
   python3 scripts/check_execution_image.py check  [--target ...]   exit 1 + "Run: make image-build"
   python3 scripts/check_execution_image.py build  [--target ...] [--force]
 
@@ -53,6 +53,12 @@ TARGETS = {
         "WORKSPACE_IMAGE",
         "ai-code-change-agent/execution-python:0.3.0",
         "docker/execution",
+    ),
+    "node": Target(
+        "node",
+        "WORKSPACE_NODE_IMAGE",
+        "ai-code-change-agent/execution-node:0.1.0",
+        "docker/execution-node",
     ),
     "browser": Target(
         "browser", "BROWSER_IMAGE", "ai-code-change-agent/browser:0.2.0", "docker/browser"
@@ -172,7 +178,9 @@ def main(
         print(f"error: {exc}", file=err)
         return 2
     state, short = inspect_image(image, run)
-    hint = "make image-build" if target.name == "execution" else "make image-build-browser"
+    hint = {"execution": "make image-build", "node": "make image-build-node"}.get(
+        target.name, "make image-build-browser"
+    )
     protocol = expected_protocol(target, root)
     if state == "present" and protocol is not None and image_protocol(image, run) != protocol:
         state = "outdated"  # the same tag built from an older launcher: the worker refuses it

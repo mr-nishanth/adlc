@@ -83,6 +83,8 @@ _EMPTY_IS_UNSET = (
     "artifact_root",
     "workspace_image",
     "workspace_image_id",
+    "workspace_node_image",
+    "workspace_node_image_id",
     "aws_endpoint_url",
     "bedrock_endpoint_url",
     "approval_signing_key",
@@ -305,6 +307,10 @@ class Settings(BaseSettings):
     # has this id before taking a job and every container then runs by the id, so a moved tag
     # cannot change what runs. A `name@sha256:...` WORKSPACE_IMAGE is verified the same way.
     workspace_image_id: str | None = None
+    # The Node execution image and its pin, with the same rules; unset means no Node execution
+    # (never a fallback to the Python image).
+    workspace_node_image: str | None = None
+    workspace_node_image_id: str | None = None
     # Refuse to start unless the execution image is pinned (an id or a digest reference).
     require_pinned_execution_image: bool = False
     workspace_cpu_limit: float = Field(default=1.0, gt=0, le=16)
@@ -659,6 +665,24 @@ class Settings(BaseSettings):
     def _image_id(cls, value: str | None) -> str | None:
         if value is not None and not re.fullmatch(r"sha256:[0-9a-f]{64}", value):
             msg = "WORKSPACE_IMAGE_ID must be a full image id: sha256:<64 lowercase hex digits>"
+            raise ValueError(msg)
+        return value
+
+    @field_validator("workspace_node_image")
+    @classmethod
+    def _node_image(cls, value: str | None) -> str | None:
+        if value is not None and not _IMAGE.fullmatch(value):
+            msg = "WORKSPACE_NODE_IMAGE must be a plain image reference"
+            raise ValueError(msg)
+        return value
+
+    @field_validator("workspace_node_image_id")
+    @classmethod
+    def _node_image_id(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(r"sha256:[0-9a-f]{64}", value):
+            msg = (
+                "WORKSPACE_NODE_IMAGE_ID must be a full image id: sha256:<64 lowercase hex digits>"
+            )
             raise ValueError(msg)
         return value
 

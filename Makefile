@@ -166,9 +166,11 @@ jira-sim: ## SENDS a signed delivery for a REAL Jira issue (any type), ISSUE=KAN
 # proxy export CORPORATE_CA_FILE=/path/to/your-ca.pem: it is passed as BuildKit secret
 # "corporate_ca" to the dependency-install step only and never reaches an image layer.
 
-.PHONY: image-build image-build-browser image-status image-check
+.PHONY: image-build image-build-node image-build-browser image-status image-check
 image-build: ## build the execution image (skipped when the tag exists; FORCE=1 rebuilds; BuildKit; optional CORPORATE_CA_FILE)
 	@python3 scripts/check_execution_image.py build $(if $(FORCE),--force)
+image-build-node: ## build the Node execution image (WORKSPACE_NODE_IMAGE, default ai-code-change-agent/execution-node:0.1.0; same rules as image-build)
+	@python3 scripts/check_execution_image.py build --target node $(if $(FORCE),--force)
 image-build-browser: ## build the browser image (same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target browser $(if $(FORCE),--force)
 image-status: ## execution and browser image: present or missing, tag and short id (read-only)
