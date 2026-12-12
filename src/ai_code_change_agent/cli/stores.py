@@ -23,6 +23,7 @@ from ai_code_change_agent.composition import (
     build_jira_reporter,
     build_live_repository_resolver,
     build_repository_mappings,
+    execution_families,
 )
 from ai_code_change_agent.core.config import Settings
 from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
@@ -63,7 +64,7 @@ class CliStores:
         configured token); read-only. Without a token every check is github_not_configured."""
         auth = build_github_auth(self.settings)
         return (
-            build_live_repository_resolver(auth)
+            build_live_repository_resolver(auth, None, execution_families(self.settings))
             if auth is not None
             else LiveRepositoryResolver(_NoToken())
         )

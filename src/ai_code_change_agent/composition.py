@@ -9,7 +9,7 @@ import asyncio
 import contextlib
 import sys
 import uuid
-from collections.abc import AsyncIterator, Callable, Coroutine, Mapping
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -103,6 +103,7 @@ from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
 from ai_code_change_agent.execution_adapters import (
     ExecutionAdapter,
     accepted_languages,
+    node_adapter,
     python_adapter,
 )
 from ai_code_change_agent.ingress.intake import app_table as app_table
@@ -414,8 +415,17 @@ def build_github_policy(settings: Settings) -> GitHubRequestPolicy:
     )
 
 
+def execution_families(settings: Settings) -> tuple[str, ...]:
+    """The toolchain families an adapter is registered for: Python always, Node only when its
+    execution image is configured (WORKSPACE_NODE_IMAGE). The one gate of the Node adapter and of
+    accepting JavaScript and TypeScript repositories."""
+    return ("python", "node") if settings.workspace_node_image is not None else ("python",)
+
+
 def build_live_repository_resolver(
-    auth: GitHubTokenAuth, policy: GitHubRequestPolicy | None = None
+    auth: GitHubTokenAuth,
+    policy: GitHubRequestPolicy | None = None,
+    families: Iterable[str] = ("python",),
 ) -> LiveRepositoryResolver:
     """The intake's and the multi-repository coordinator's resolver: every selected owner/repo is
     authorised by a live GET with the configured token, and accepted only in a language an
@@ -423,7 +433,7 @@ def build_live_repository_resolver(
     # a family's languages are listed only when execution_adapters() registers its adapter
     return LiveRepositoryResolver(
         GitHubRepositoryClient(auth=auth, policy=policy),
-        languages=accepted_languages(("python",)),
+        languages=accepted_languages(families),
     )
 
 
@@ -739,9 +749,10 @@ def execution_adapters(
     settings: Settings, preparer: DependencyPreparer | None = None
 ) -> dict[str, ExecutionAdapter]:
     """The one toolchain family -> execution adapter mapping every execution part is derived
-    from. Repository execution is Python only, so the single entry uses WORKSPACE_IMAGE; a profile
-    declaring another toolchain is BLOCKED before any work."""
-    return {
+    from. Python uses WORKSPACE_IMAGE; Node is registered only when WORKSPACE_NODE_IMAGE is
+    configured (execution_families), with its own image and npm dependency path; a profile
+    declaring any other toolchain is BLOCKED before any work."""
+    adapters = {
         "python": python_adapter(
             image=_image(settings),
             max_packages=settings.dependency_max_packages,
@@ -749,6 +760,11 @@ def execution_adapters(
             preparer=preparer,
         )
     }
+    if "node" in execution_families(settings):
+        adapters["node"] = node_adapter(
+            image=_image(settings, "node"), dependencies=build_node_dependency_toolchain(settings)
+        )
+    return adapters
 
 
 def build_sandbox_manager(settings: Settings) -> SandboxManager:
@@ -1024,7 +1040,7 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
         )
         github_policy = build_github_policy(settings)
         # one live resolver (same extractor and checks) for single- and multi-repository Stories
-        resolver = build_live_repository_resolver(auth, github_policy)
+        resolver = build_live_repository_resolver(auth, github_policy, execution_families(settings))
         coordinator = build_coordinator(
             settings,
             store=DynamoMultiRepoStore(app_table(settings, clients)),

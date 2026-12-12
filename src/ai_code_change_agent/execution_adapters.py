@@ -1,6 +1,6 @@
 """Execution adapters: one record per toolchain family (docs/architecture/LLD.md, ADR in
-docs/ARCHITECTURE-DECISIONS.md). Python is the only adapter built so far; Node
-(JavaScript/TypeScript) is being added; Java is not built yet
+docs/ARCHITECTURE-DECISIONS.md). Python and Node (JavaScript/TypeScript, npm; its tests are
+never run) are built; Java is not built yet
 (docs/PYTHON-EXECUTION-AND-RESEARCH.md).
 
 An adapter supplies only what is specific to a toolchain: its execution image, its container
@@ -13,13 +13,16 @@ delivery eligibility never belong to an adapter. No registry, factory or plugin 
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
 from ai_code_change_agent.application.dependencies.ports import DependencyPreparer
 from ai_code_change_agent.application.dependencies.python import PythonDependencyToolchain
 from ai_code_change_agent.application.dependencies.toolchain import DependencyToolchain
 from ai_code_change_agent.domain.repositories.templates import DEFAULT_LANGUAGES
+from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
 from ai_code_change_agent.execution.docker.python_toolchain import PYTHON_CONTAINER
 from ai_code_change_agent.execution.docker.toolchain import ContainerToolchain
 from ai_code_change_agent.validation.adapter import ValidationToolchain
+from ai_code_change_agent.validation.node_checks import NODE_CHECKS
 from ai_code_change_agent.validation.python_checks import PYTHON_CHECKS
 
 # Toolchain family -> the repository languages (as the Git host names them) its adapter builds and
@@ -56,4 +59,14 @@ def python_adapter(
             max_packages=max_packages, index_url=index_url, preparer=preparer
         ),
         checks=PYTHON_CHECKS,
+    )
+
+
+def node_adapter(*, image: str, dependencies: NodeDependencyToolchain) -> ExecutionAdapter:
+    return ExecutionAdapter(
+        toolchain="node",
+        image=image,
+        container=NODE_CONTAINER,
+        dependencies=dependencies,
+        checks=NODE_CHECKS,
     )

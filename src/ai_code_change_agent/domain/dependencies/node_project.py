@@ -107,6 +107,22 @@ def detect_node_project(repo_root: Path) -> NodeProject:
     )
 
 
+def has_typecheck_script(repo_root: Path) -> bool:
+    """Whether the root package.json defines a non-empty `typecheck` script: the one check that
+    needs the dependency bundle when no test runs (an unreadable package.json: no)."""
+    reader = _SafeRepoReader(repo_root)
+    try:
+        if not reader.exists_regular("package.json"):
+            return False
+        scripts = _json_object(reader.read_bytes("package.json"), "package_json_invalid").get(
+            "scripts"
+        )
+    except DependencyPolicyError:
+        return False
+    script = scripts.get("typecheck") if isinstance(scripts, dict) else None
+    return isinstance(script, str) and bool(script.strip())
+
+
 def _check_engines(engines: object) -> None:
     if not isinstance(engines, dict) or "node" not in engines:
         return

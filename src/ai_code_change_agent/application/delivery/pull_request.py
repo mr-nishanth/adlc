@@ -10,7 +10,7 @@ from ai_code_change_agent.application.git_providers.delivery import PullRequestS
 from ai_code_change_agent.application.jira.comment_lines import evidence_summary
 from ai_code_change_agent.application.jira.task_options import LABELS
 from ai_code_change_agent.domain.changes.models import TaskOption
-from ai_code_change_agent.domain.dependencies.policy import Unobtainable
+from ai_code_change_agent.domain.dependencies.policy import TESTS_NOT_SUPPORTED, Unobtainable
 from ai_code_change_agent.validation.schemas import CheckStatus, ValidationReport
 
 _KEY = re.compile(r"[A-Z][A-Z0-9_]{1,31}-[0-9]{1,10}")
@@ -32,6 +32,11 @@ def tests_not_run_line(issue_key: str, unobtainable: Unobtainable | None = None)
     """The fixed wording of a change delivered without running tests (PR body, Jira comments)."""
     if unobtainable is None:
         return f"TESTS NOT RUN: Jira issue {issue_key} did not ask for tests"
+    if unobtainable == TESTS_NOT_SUPPORTED:
+        return (
+            f"TESTS NOT RUN: Jira issue {issue_key} asked for tests, but the platform cannot "
+            "run tests for this repository's toolchain yet"
+        )
     return (
         f"TESTS NOT RUN: Jira issue {issue_key} asked for tests, but the repository's packages "
         f"cannot be installed: {unobtainable.text()}"
@@ -72,7 +77,7 @@ def build_pull_request(
             ran, untouched, advice = ("Any tests in this change have never been run.", "", "")
         lines += [
             f"> **{tests_not_run_line(manifest.issue_key, report.unobtainable)}.** {ran} The "
-            "changed Python files compile and the platform's static checks (scope, protected "
+            "platform's syntax check of the changed files and its static checks (scope, protected "
             f"paths, secrets, {untouched}rebuild) passed. Nothing shows that the "
             "change behaves correctly or that existing behaviour still works: review and test "
             f"it yourself.{advice}",

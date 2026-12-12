@@ -1,0 +1,166 @@
+"""A Node repository through the workflow with the real engine and the Node toolchain (scripted
+docker): "Add tests" is delivered with its tests NOT RUN (never a block, never a pass), JavaScript
+is parsed by node --check, a TypeScript change is judged only by the repository's typecheck script
+with the dependency bundle prepared and mounted read-only, and none of it is prepared when no
+script needs it."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
+from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
+from ai_code_change_agent.application.dependencies.ports import (
+    DependencyBundle,
+    LockedPackage,
+    NodeProjectFiles,
+)
+from ai_code_change_agent.domain.changes.states import AttemptStatus as S
+from ai_code_change_agent.domain.dependencies.policy import DependencyRequest
+from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
+from ai_code_change_agent.domain.repositories.templates import node_profile_document
+from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
+from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
+from ai_code_change_agent.validation.engine import ValidationEngine
+from ai_code_change_agent.validation.node_checks import NODE_CHECKS
+from ai_code_change_agent.validation.schemas import Decision
+from tests.support.workflow import Rig, StubReader, make_rig
+from tests.unit.execution.fakes import IMAGE, NOW
+from tests.unit.orchestration.test_task_options_workflow import (
+    OptionsJira,
+    latest_report,
+    run,
+)
+
+FIXTURE = Path(__file__).parents[2] / "fixtures" / "node" / "ts"
+REGISTRY = "https://registry.npmjs.org/"
+PLAIN = {
+    "package.json": json.dumps({"name": "plain", "scripts": {"lint": "eslint ."}}).encode(),
+    "src/app.js": b"module.exports = 1;\n",
+    "README.md": b"# app\n",
+}
+TYPED = {
+    "package.json": (FIXTURE / "package.json").read_bytes(),
+    "package-lock.json": (FIXTURE / "package-lock.json").read_bytes(),
+    "tsconfig.json": (FIXTURE / "tsconfig.json").read_bytes(),
+    "src/app.ts": b"export const a: number = 1;\n",
+}
+
+
+class FakeNodePreparer:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.staged: list[NodeProjectFiles] = []
+        self.calls: list[tuple[DependencyRequest, ...]] = []
+
+    def stage(self, files: NodeProjectFiles) -> None:
+        self.staged.append(files)
+
+    async def prepare(self, requests: tuple[DependencyRequest, ...]) -> DependencyBundle:
+        self.calls.append(requests)
+        site = self.root / "k1" / "node_modules"
+        site.mkdir(parents=True, exist_ok=True)
+        return DependencyBundle(
+            "k1", "b" * 64, str(site), (LockedPackage("typescript", "5.6.3", "t", "a" * 64, 1),)
+        )
+
+
+def _plan(path: str) -> ImplementationPlan:
+    return ImplementationPlan.model_validate(
+        {
+            "summary": "s",
+            "acceptance_criteria": ["a"],
+            "changes": [{"path": path, "operation": "modify", "purpose": "p"}],
+            "tests": ["src/app.test.js: cover it"],
+        }
+    )
+
+
+async def _node_rig(
+    tmp_path: Path, files: dict[str, bytes], path: str, *labels: str
+) -> tuple[Rig, FakeNodePreparer]:
+    rig = await make_rig(
+        tmp_path,
+        profile=node_profile_document(),
+        approval_mode="automatic",
+        reader=StubReader(files),
+    )
+    rig.deps.jira = OptionsJira(*labels)
+    runner = rig.deps.runtime._runner  # type: ignore[attr-defined]
+    runtime = DockerWorkspaceRuntime(
+        root=tmp_path / "node-ws",
+        images={"node": IMAGE},
+        policy=CommandPolicy(),
+        runner=runner,
+        clock=lambda: NOW,
+        uid=1000,
+        gid=1000,
+        containers={"node": NODE_CONTAINER},
+        dependency_root=tmp_path / "deps",
+    )
+    preparer = FakeNodePreparer(tmp_path / "deps")
+    rig.deps.runtime = runtime
+    rig.deps.engine = ValidationEngine(runtime, toolchains={"node": NODE_CHECKS})
+    rig.deps.toolchains = frozenset({"node"})
+    rig.deps.dependency_toolchains = {
+        "node": NodeDependencyToolchain(registry_url=REGISTRY, preparer=preparer)
+    }
+    rig.agent.plan_result = _plan(path)
+    rig.agent.edits = [{path: b"export const a: number = 2;\n"}]
+    return rig, preparer
+
+
+def _sandbox_commands(rig: Rig) -> list[list[str]]:
+    return [c[c.index(IMAGE) + 1 :] for c in rig.commands if len(c) > 1 and c[1] == "run"]
+
+
+async def test_add_tests_on_a_node_repository_is_delivered_with_tests_not_run(
+    tmp_path: Path,
+) -> None:
+    rig, preparer = await _node_rig(tmp_path, PLAIN, "src/app.js", "Add tests")
+    rig.agent.edits = [{"src/app.js": b"module.exports = 2;\n"}]
+    a = await run(rig)
+    assert a.status is S.COMPLETED, a.failure_code
+    report = await latest_report(rig)
+    assert report.decision is Decision.NOT_VALIDATED and not report.passed
+    assert report.unobtainable is not None and report.unobtainable.code == "toolchain_runs_no_tests"
+    assert [c for c in _sandbox_commands(rig) if c[0] == "node"] == [
+        ["node", "--check", "src/app.js"]
+    ]
+    assert not any(c[0] == "npm" for c in _sandbox_commands(rig))
+    assert preparer.calls == [] and preparer.staged == []  # no script needs the packages
+    (published,) = rig.publisher.requests
+    body = published.pull_request.body  # type: ignore[union-attr]
+    assert "TESTS NOT RUN" in body and "cannot run tests for this repository's toolchain" in body
+    assert "PASSED" not in body and "Tests: not run" in published.commit_message
+
+
+async def test_a_typescript_change_runs_the_typecheck_with_the_bundle_mounted_read_only(
+    tmp_path: Path,
+) -> None:
+    rig, preparer = await _node_rig(tmp_path, TYPED, "src/app.ts")
+    a = await run(rig)
+    assert a.status is S.COMPLETED, a.failure_code
+    assert len(preparer.calls) == 2  # implementation and validation use the same bundle
+    report = await latest_report(rig)
+    assert report.decision is Decision.NOT_VALIDATED and report.unobtainable is None
+    typecheck = [c for c in rig.commands if c[-3:] == ["npm", "run", "typecheck"]]
+    assert len(typecheck) == 1
+    assert "dst=/workspace/node_modules,readonly" in " ".join(typecheck[0])
+    assert not any("--check" in c for c in _sandbox_commands(rig))  # never node on TypeScript
+
+
+async def test_a_typescript_change_without_packages_to_run_it_is_never_delivered(
+    tmp_path: Path,
+) -> None:
+    no_script = {**TYPED, "package.json": json.dumps({"name": "x", "scripts": {}}).encode()}
+    rig, preparer = await _node_rig(tmp_path, no_script, "src/app.ts")
+    a = await run(rig)
+    assert a.status is not S.COMPLETED and rig.publisher.requests == []
+    assert preparer.calls == [] and not any(c[0] == "npm" for c in _sandbox_commands(rig))
+    report = await latest_report(rig)
+    assert report.decision is Decision.BLOCKED
+    assert any(c.reason_code == "typecheck_unavailable" for c in report.checks)
+
+
+_: Any = None

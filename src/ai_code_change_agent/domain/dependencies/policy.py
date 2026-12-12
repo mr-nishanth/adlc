@@ -85,6 +85,11 @@ class Unobtainable:
         return f"{self.code} (package {self.package}{where})"
 
 
+# "Add tests" on a toolchain that has no test runner (Node): not a dependency failure, but it is
+# reported the same way (tests asked for, none can run: NOT RUN, never a pass), see
+# templates.untestable and the delivery wording.
+TESTS_NOT_SUPPORTED = Unobtainable("toolchain_runs_no_tests")
+
 # The allow-list of failures that mean "no wheel exists for the execution target": with "Add
 # tests" the change is then delivered with its tests unrun. code -> the accepted detail tokens
 # (None: any). Everything else blocks: integrity, security and temporary failures, and a

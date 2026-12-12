@@ -24,6 +24,12 @@ DEFAULT_LANGUAGES: dict[str, tuple[str, ...]] = {
 }
 
 
+def untestable(toolchains: tuple[str, ...]) -> bool:
+    """The one toolchain the profile names has no test runner (Node): "Add tests" is delivered
+    with its tests NOT RUN, and nothing there is a missing profile command."""
+    return len(toolchains) == 1 and DEFAULT_TEST_COMMANDS.get(toolchains[0], "") is None
+
+
 def standard_profile(
     repository_key: str,
     toolchain: str = "python",

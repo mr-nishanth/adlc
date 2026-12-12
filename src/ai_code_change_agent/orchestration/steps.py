@@ -135,7 +135,9 @@ from ai_code_change_agent.domain.dependencies.manifests import (
     CategorizedDependencies,
     ManifestDiscoveryResult,
 )
+from ai_code_change_agent.domain.dependencies.node_project import has_typecheck_script
 from ai_code_change_agent.domain.dependencies.policy import (
+    TESTS_NOT_SUPPORTED,
     DependencyFailureCode,
     DependencyPolicyError,
     DependencyRequest,
@@ -149,6 +151,7 @@ from ai_code_change_agent.domain.repositories.mapping import (
     RepositoryResolution,
 )
 from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
+from ai_code_change_agent.domain.repositories.templates import untestable
 from ai_code_change_agent.domain.repositories.toolchains import single_toolchain
 from ai_code_change_agent.domain.webhooks.models import PersistenceError
 from ai_code_change_agent.orchestration.browser import browser_for_phase, with_browser_targets
@@ -740,6 +743,14 @@ def needs_packages(options: Collection[TaskOption] | None) -> bool:
     return TaskOption.ADD_TESTS in (options or ())
 
 
+def packages_wanted(options: Collection[TaskOption] | None, profile: RepositoryProfile) -> bool:
+    """Whether the attempt may need the repository's packages. Python: only to run tests. A
+    toolchain with no test runner (Node) wants them for the checks that run its own scripts (the
+    TypeScript typecheck), whatever the options: discovery then prepares a bundle only when the
+    repository has such a script (plan step), and later steps follow what discovery stored."""
+    return needs_packages(options) or untestable(profile.toolchains)
+
+
 # A token starts at a boundary (never inside ../x, .github/x, /abs/x, a\x or ~/x, so an unsafe
 # path is dropped whole, not read from its tail); only an explicit leading ./ is stripped.
 _PATH_TOKEN = re.compile(
@@ -1187,9 +1198,12 @@ class CodeChangeSteps:
         )
         return found
 
+    async def _wants_packages(self, a: CodeChangeAttempt) -> bool:
+        return packages_wanted(a.task_options, await self._d.profiles.get(a.profile_version_id))
+
     async def _discovered(self, a: CodeChangeAttempt) -> ManifestDiscoveryResult:
         latest = await self._latest_optional(a, ArtifactKind.REPOSITORY_DEPENDENCIES)
-        if latest is None or not needs_packages(a.task_options):
+        if latest is None or not await self._wants_packages(a):
             return ManifestDiscoveryResult()
         doc = await load_verified(
             self._d.artifacts, self._scope(a), latest[0], latest[1], RepositoryDependenciesDoc
@@ -1231,7 +1245,10 @@ class CodeChangeSteps:
                 return await self._block(attempt_id, exc.code)
             async with self._workspace(a, writable=False) as (handle, sandbox, monitor):
                 baseline_tree = self._d.runtime.tree_path(handle, "baseline")
-                needed = needs_packages(story.task_options)
+                profile = await self._d.profiles.get(a.profile_version_id)
+                needed = packages_wanted(story.task_options, profile)
+                if needed and untestable(profile.toolchains):
+                    needed = has_typecheck_script(baseline_tree)  # no tests: only for the typecheck
                 discovered = ManifestDiscoveryResult()
                 missing = await self._unobtainable(a) if needed else None
                 if needed and missing is None:
@@ -1368,8 +1385,9 @@ class CodeChangeSteps:
             if is_protected(path):
                 reasons.append(f"plan_touches_protected_path:{path[:120]}")
         options = TaskOptions.of_snapshot(a.task_options)
-        if options.add_tests and not any(c.kind is CommandKind.TEST for c in profile.commands):
-            reasons.append("profile_defines_no_test_command")
+        no_test = not any(c.kind is CommandKind.TEST for c in profile.commands)
+        if options.add_tests and no_test and not untestable(profile.toolchains):
+            reasons.append("profile_defines_no_test_command")  # (Node: its tests are NOT RUN)
         planned = ((c.path, c.operation) for c in plan.changes)
         for violation in plan_violations(options, planned):  # test files stay untouched
             reasons.append(f"plan_violates_task_option:{violation.path[:120]}")
@@ -1418,7 +1436,7 @@ class CodeChangeSteps:
     async def _bundle(
         self, a: CodeChangeAttempt, plan: ImplementationPlan, discovered: ManifestDiscoveryResult
     ) -> DependencyBundle | None:
-        if not needs_packages(a.task_options):
+        if not await self._wants_packages(a):
             return None
         toolchain = await self._dependency_toolchain(a)
         return await toolchain.bundle(toolchain.merge(discovered, plan.dependencies))
@@ -1488,7 +1506,7 @@ class CodeChangeSteps:
                     ),
                 )
             elif (
-                needs_packages(a.task_options)
+                await self._wants_packages(a)
                 and missing is None
                 and await self._latest_optional(a, ArtifactKind.DEPENDENCY_LOCK) is not None
             ):
@@ -1587,7 +1605,7 @@ class CodeChangeSteps:
                 if used.lock_sha256 != bundle.lock_sha256:
                     raise DependencyPolicyError(DependencyFailureCode.BUNDLE_CHANGED)
             elif (
-                needs_packages(a.task_options)
+                await self._wants_packages(a)
                 and missing is None
                 and await self._latest_optional(a, ArtifactKind.DEPENDENCY_LOCK) is not None
             ):
@@ -1628,7 +1646,13 @@ class CodeChangeSteps:
                     validation_policy=profile.validation_policy,
                     dependency_dir=bundle.site_dir if bundle else None,
                     task_options=options,
-                    unobtainable=missing,
+                    # tests asked for, but this toolchain has none to run: NOT RUN, never a pass
+                    unobtainable=missing
+                    or (
+                        TESTS_NOT_SUPPORTED
+                        if options.add_tests and untestable(profile.toolchains)
+                        else None
+                    ),
                 )
             )
             stored = await store_model(

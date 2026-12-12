@@ -73,6 +73,13 @@ class ReasonCode(StrEnum):
     TASK_OPTION_VIOLATED = "task_option_violated"
     SYNTAX_ERROR = "syntax_error"
     SYNTAX_CHECK_INCOMPLETE = "syntax_check_incomplete"
+    # Node (validation/node_checks.py): the repository's own typecheck script is the only proof of
+    # a TypeScript change; none (or no packages to run it) is never a pass
+    TYPECHECK_FAILED = "typecheck_failed"
+    TYPECHECK_UNAVAILABLE = "typecheck_unavailable"
+    NODE_SCRIPT_CHANGED = "node_script_changed"  # the change edits the script that would judge it
+    # the toolchain has no test runner (Node): "Add tests" is delivered with its tests NOT RUN
+    TOOLCHAIN_RUNS_NO_TESTS = "toolchain_runs_no_tests"
     REBUILT_TREE_DIFFERS = "rebuilt_tree_differs"
     # validation required, but the profile does not name exactly one toolchain with an adapter
     UNSUPPORTED_TOOLCHAIN = "unsupported_toolchain"

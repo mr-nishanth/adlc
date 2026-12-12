@@ -55,11 +55,18 @@ BLOCKED_HINTS: dict[str, str] = {
         'the change creates, changes or deletes a test file although the issue did not tick "Add '
         'tests"'
     ),
-    "syntax_error": "a changed Python file does not compile",
+    "syntax_error": "a changed file does not compile or parse",
     "syntax_check_incomplete": (
         "the changed files could not be compiled in the sandbox; an operator should check the "
         "worker host"
     ),
+    "typecheck_failed": "the repository's typecheck script reported errors in the change",
+    "typecheck_unavailable": (
+        "a TypeScript change cannot be judged: the repository has no typecheck script, or its "
+        "packages are not available to run it"
+    ),
+    "node_script_changed": "the change edits the repository's typecheck script that would judge it",
+    "toolchain_runs_no_tests": "the platform cannot run tests for this repository's toolchain yet",
     "validation_infrastructure_unavailable": _INFRA_HINT,
     "validation_command_not_found": (
         "a validation command is not installed in the execution image; an operator must fix "
