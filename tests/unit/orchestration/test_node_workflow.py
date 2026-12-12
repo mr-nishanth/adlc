@@ -35,7 +35,7 @@ from tests.unit.orchestration.test_task_options_workflow import (
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "node" / "ts"
 REGISTRY = "https://registry.npmjs.org/"
 PLAIN = {
-    "package.json": json.dumps({"name": "plain", "scripts": {"lint": "eslint ."}}).encode(),
+    "package.json": json.dumps({"name": "plain", "scripts": {"start": "node src/app.js"}}).encode(),
     "src/app.js": b"module.exports = 1;\n",
     "README.md": b"# app\n",
 }

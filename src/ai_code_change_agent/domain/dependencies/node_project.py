@@ -107,9 +107,30 @@ def detect_node_project(repo_root: Path) -> NodeProject:
     )
 
 
-def has_typecheck_script(repo_root: Path) -> bool:
-    """Whether the root package.json defines a non-empty `typecheck` script: the one check that
-    needs the dependency bundle when no test runs (an unreadable package.json: no)."""
+CHECK_SCRIPTS = ("typecheck", "lint", "build")  # the only scripts a check ever runs, in order
+
+
+def install_script_names(lock: Mapping[str, Any]) -> tuple[str, ...]:
+    """The packages a lockfile marks `hasInstallScript` (sorted, nested copies by their own name):
+    evidence only, their scripts are never run. Anything unreadable gives ()."""
+    entries = lock.get("packages")
+    if not isinstance(entries, dict):
+        return ()
+    names = {
+        key.rpartition("node_modules/")[2]
+        for key, entry in entries.items()
+        if isinstance(key, str)
+        and "node_modules/" in key
+        and isinstance(entry, dict)
+        and entry.get("hasInstallScript") is True
+    }
+    return tuple(sorted(names))
+
+
+def has_check_script(repo_root: Path) -> bool:
+    """Whether the root package.json defines a non-empty `typecheck`, `lint` or `build` script:
+    the checks that need the dependency bundle when no test runs (an unreadable package.json:
+    no)."""
     reader = _SafeRepoReader(repo_root)
     try:
         if not reader.exists_regular("package.json"):
@@ -119,8 +140,11 @@ def has_typecheck_script(repo_root: Path) -> bool:
         )
     except DependencyPolicyError:
         return False
-    script = scripts.get("typecheck") if isinstance(scripts, dict) else None
-    return isinstance(script, str) and bool(script.strip())
+    if not isinstance(scripts, dict):
+        return False
+    return any(
+        isinstance(scripts.get(name), str) and bool(scripts[name].strip()) for name in CHECK_SCRIPTS
+    )
 
 
 def _check_engines(engines: object) -> None:

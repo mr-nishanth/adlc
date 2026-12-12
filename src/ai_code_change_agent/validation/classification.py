@@ -78,6 +78,11 @@ class ReasonCode(StrEnum):
     TYPECHECK_FAILED = "typecheck_failed"
     TYPECHECK_UNAVAILABLE = "typecheck_unavailable"
     NODE_SCRIPT_CHANGED = "node_script_changed"  # the change edits the script that would judge it
+    # JSX/TSX are judged by the repository's typecheck, else lint, else build script (none: BLOCKED)
+    CHECK_SCRIPT_UNAVAILABLE = "check_script_unavailable"
+    CHECK_SCRIPT_FAILED = "check_script_failed"  # a lint or build script failed
+    # a check lacked a native binary/module of a package whose install script is never run
+    DEPENDENCY_INSTALL_SCRIPTS_UNSUPPORTED = "dependency_install_scripts_unsupported"
     # the toolchain has no test runner (Node): "Add tests" is delivered with its tests NOT RUN
     TOOLCHAIN_RUNS_NO_TESTS = "toolchain_runs_no_tests"
     REBUILT_TREE_DIFFERS = "rebuilt_tree_differs"

@@ -216,12 +216,6 @@ async def test_a_change_that_edits_the_typecheck_script_is_refused(tmp_path: Pat
     assert fake.runs() == [] and report.decision is Decision.FAILED
 
 
-async def test_jsx_is_blocked_because_nothing_proves_it(tmp_path: Path) -> None:
-    jsx = FileChange("src/view.jsx", ChangeOp.CREATE, b"export const V = () => <p/>;\n")
-    report, _, fake = await _validate(tmp_path, (jsx,))
-    assert _syntax(report).status is CheckStatus.BLOCKED and fake.runs() == []
-
-
 async def test_a_path_outside_the_command_policy_is_blocked_not_skipped(tmp_path: Path) -> None:
     odd = FileChange("pages/[id].js", ChangeOp.CREATE, b"module.exports = 1;\n")
     report, _, fake = await _validate(tmp_path, (odd,))

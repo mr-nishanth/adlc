@@ -88,7 +88,8 @@ async def _check(
         dependency_root=tmp_path / "deps",
     )
     report = await ValidationEngine(runtime, toolchains={"node": NODE_CHECKS}).validate(d)
-    syntax = next(c for c in report.checks if c.kind is CheckKind.SYNTAX)
+    syntax = next((c for c in report.checks if c.kind is CheckKind.SYNTAX), None)
+    assert syntax is not None, (report.decision, report.reasons)
     return syntax.status, syntax.reason_code, syntax.detail or ""
 
 
@@ -116,7 +117,7 @@ async def test_typescript_and_jsx_are_never_given_to_node(
 ) -> None:
     status, reason, _ = await _check(tmp_path, path, content)
     assert status is CheckStatus.BLOCKED  # not parsed by node, and nothing else proves them
-    assert reason in {"typecheck_unavailable", "syntax_check_incomplete"}
+    assert reason in {"typecheck_unavailable", "check_script_unavailable"}
 
 
 def test_node_itself_rejects_valid_typescript_and_jsx_which_is_why(tmp_path: Path) -> None:
@@ -156,3 +157,68 @@ async def test_the_typecheck_script_judges_a_typescript_change_with_the_real_bun
     status, reason, detail = await _check(tmp_path, "src/bad.ts", bad, files, str(site))
     assert (status, reason) == (CheckStatus.FAILED, "typecheck_failed"), detail
     assert "TS2322" in detail
+
+
+LINT = b"const fs = require('node:fs');\nconst t = fs.readFileSync('src/view.jsx', 'utf8');\nprocess.exit(t.includes('<') ? 0 : 1);\n"
+
+
+def _pkg(**scripts: str) -> bytes:
+    import json
+
+    return json.dumps({"name": "x", "scripts": scripts}).encode()
+
+
+async def test_a_jsx_change_is_judged_by_the_repository_lint_script_in_the_sandbox(
+    tmp_path: Path,
+) -> None:
+    """Local proof: no packages needed; the script runs read-only in the real node image."""
+    bundle = tmp_path / "deps" / "bundle"
+    bundle.mkdir(parents=True)
+    files = {**BASE, "package.json": _pkg(lint="node lint.js"), "lint.js": LINT}
+    status, reason, detail = await _check(tmp_path, "src/view.jsx", JSX, files, str(bundle))
+    assert status is CheckStatus.PASSED, (reason, detail)
+    assert "npm run lint: passed" in detail and "typecheck" not in detail
+    failing = {**files, "lint.js": b"process.exit(3);\n"}
+    status, reason, _ = await _check(tmp_path, "src/view.jsx", JSX, failing, str(bundle))
+    assert (status, reason) == (CheckStatus.FAILED, "check_script_failed")
+
+
+async def test_a_js_file_with_jsx_defers_to_the_repository_script(tmp_path: Path) -> None:
+    bundle = tmp_path / "deps" / "bundle"
+    bundle.mkdir(parents=True)
+    files = {**BASE, "package.json": _pkg(lint="node lint.js"), "lint.js": b"process.exit(0);\n"}
+    status, _, detail = await _check(tmp_path, "src/App.js", JSX, files, str(bundle))
+    assert status is CheckStatus.PASSED, detail  # node said "Unexpected token '<'", then lint ran
+    status, reason, _ = await _check(tmp_path, "src/App.js", JSX, dict(BASE), str(bundle))
+    assert (status, reason) == (CheckStatus.BLOCKED, "check_script_unavailable")
+
+
+async def test_a_missing_native_binary_of_an_install_script_package_is_blocked(
+    tmp_path: Path,
+) -> None:
+    """Real npm ci --ignore-scripts bundle (esbuild, bufferutil have install scripts that never
+    run): a script that needs their native build fails, and that is BLOCKED, never FAILED."""
+    import httpx
+
+    from tests.integration.test_node_dependency_bundle_docker import FIXTURES, prepared
+
+    try:
+        httpx.get("https://registry.npmjs.org/ms", timeout=10).raise_for_status()  # noqa: ASYNC210
+    except Exception:
+        pytest.skip("npm registry not reachable from this host")
+    if _docker("image", "inspect", PYTHON_IMAGE).returncode:
+        pytest.skip("the python image (resolver proxy) is not built")
+    _, site, _, _ = await prepared(tmp_path, "scripts")
+    root = FIXTURES / "scripts"
+    files = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    files["package.json"] = _pkg(
+        build="node -e \"require('node-gyp-build')('/workspace/node_modules/bufferutil')\""
+    )
+    status, reason, detail = await _check(tmp_path, "src/v.jsx", JSX, files, str(site))
+    assert (status, reason) == (CheckStatus.BLOCKED, "dependency_install_scripts_unsupported"), (
+        detail
+    )
+    assert "bufferutil" in detail
+    files["package.json"] = _pkg(build='node -e "process.exit(0)"')
+    status, _, detail = await _check(tmp_path, "src/v.jsx", JSX, files, str(site))
+    assert status is CheckStatus.PASSED, detail  # install-script packages alone never block

@@ -90,3 +90,12 @@ def test_node_packages_unavailable_does_not_promise_python_compilation() -> None
     node = replace(STORY, toolchain="node", packages_unavailable="no lockfile")
     text = outside(planning_task(node))
     assert "no lockfile" in text and "Python" not in text and "node --check" in text
+
+
+def test_the_node_implementation_prompt_names_node_checks_not_python() -> None:
+    for options in ((), (TaskOption.ADD_TESTS,)):
+        system = implementation_system(options, "node")
+        assert "py_compile" not in system and "pip install" not in system
+        assert "node --check" in system and "typecheck" in system and "npm install" in system
+    assert "py_compile" in implementation_system((), "python")  # Python is unchanged
+    assert implementation_system((), "python") == IMPLEMENTATION_SYSTEM

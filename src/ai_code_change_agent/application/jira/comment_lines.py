@@ -65,7 +65,16 @@ BLOCKED_HINTS: dict[str, str] = {
         "a TypeScript change cannot be judged: the repository has no typecheck script, or its "
         "packages are not available to run it"
     ),
-    "node_script_changed": "the change edits the repository's typecheck script that would judge it",
+    "node_script_changed": "the change edits the repository script that would judge it",
+    "check_script_unavailable": (
+        "a JSX or TSX change cannot be judged: the repository has no typecheck, lint or build "
+        "script, or its packages are not available to run it"
+    ),
+    "check_script_failed": "the repository's lint or build script reported errors in the change",
+    "dependency_install_scripts_unsupported": (
+        "a check needs the native build of a package whose install script the platform never "
+        "runs; this repository cannot be validated here"
+    ),
     "toolchain_runs_no_tests": "the platform cannot run tests for this repository's toolchain yet",
     "validation_infrastructure_unavailable": _INFRA_HINT,
     "validation_command_not_found": (

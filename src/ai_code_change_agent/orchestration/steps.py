@@ -135,7 +135,7 @@ from ai_code_change_agent.domain.dependencies.manifests import (
     CategorizedDependencies,
     ManifestDiscoveryResult,
 )
-from ai_code_change_agent.domain.dependencies.node_project import has_typecheck_script
+from ai_code_change_agent.domain.dependencies.node_project import has_check_script
 from ai_code_change_agent.domain.dependencies.policy import (
     TESTS_NOT_SUPPORTED,
     DependencyFailureCode,
@@ -745,9 +745,9 @@ def needs_packages(options: Collection[TaskOption] | None) -> bool:
 
 def packages_wanted(options: Collection[TaskOption] | None, profile: RepositoryProfile) -> bool:
     """Whether the attempt may need the repository's packages. Python: only to run tests. A
-    toolchain with no test runner (Node) wants them for the checks that run its own scripts (the
-    TypeScript typecheck), whatever the options: discovery then prepares a bundle only when the
-    repository has such a script (plan step), and later steps follow what discovery stored."""
+    toolchain with no test runner (Node) wants them for the checks that run its own scripts
+    (typecheck, lint, build), whatever the options: discovery then prepares a bundle only when
+    the repository has such a script (plan step), and later steps follow what discovery stored."""
     return needs_packages(options) or untestable(profile.toolchains)
 
 
@@ -1249,7 +1249,9 @@ class CodeChangeSteps:
                 profile = await self._d.profiles.get(a.profile_version_id)
                 needed = packages_wanted(story.task_options, profile)
                 if needed and untestable(profile.toolchains):
-                    needed = has_typecheck_script(baseline_tree)  # no tests: only for the typecheck
+                    needed = has_check_script(
+                        baseline_tree
+                    )  # no tests: only for a repo script check
                 discovered = ManifestDiscoveryResult()
                 missing = await self._unobtainable(a) if needed else None
                 if needed and missing is None:

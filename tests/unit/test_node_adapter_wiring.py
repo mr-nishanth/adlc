@@ -19,7 +19,7 @@ from ai_code_change_agent.composition import (
     validation_engine,
 )
 from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.dependencies.node_project import has_typecheck_script
+from ai_code_change_agent.domain.dependencies.node_project import has_check_script
 from ai_code_change_agent.domain.dependencies.policy import TESTS_NOT_SUPPORTED
 from ai_code_change_agent.domain.repositories.templates import (
     builtin_profile,
@@ -93,7 +93,8 @@ def test_python_wants_packages_only_for_tests_node_for_its_checks() -> None:
     [
         ({"scripts": {"typecheck": "tsc --noEmit"}}, True),
         ({"scripts": {"typecheck": " "}}, False),
-        ({"scripts": {"lint": "eslint ."}}, False),
+        ({"scripts": {"lint": "eslint ."}}, True),
+        ({"scripts": {"test": "jest"}}, False),
         ({"scripts": ["typecheck"]}, False),
         ({}, False),
     ],
@@ -102,10 +103,10 @@ def test_a_typecheck_script_is_read_from_package_json(
     tmp_path: Path, package: dict[str, object], expected: bool
 ) -> None:
     (tmp_path / "package.json").write_text(json.dumps(package))
-    assert has_typecheck_script(tmp_path) is expected
+    assert has_check_script(tmp_path) is expected
 
 
 def test_no_or_invalid_package_json_has_no_typecheck_script(tmp_path: Path) -> None:
-    assert has_typecheck_script(tmp_path) is False
+    assert has_check_script(tmp_path) is False
     (tmp_path / "package.json").write_text("{not json")
-    assert has_typecheck_script(tmp_path) is False
+    assert has_check_script(tmp_path) is False

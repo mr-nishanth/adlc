@@ -204,12 +204,28 @@ def planning_system(options: Collection[TaskOption] = ()) -> str:
     return _PLANNING_WITH_TESTS if TaskOption.ADD_TESTS in options else PLANNING_SYSTEM
 
 
-def implementation_system(options: Collection[TaskOption] = ()) -> str:
+_NODE_CHECK_ITEM = (
+    "4. every JavaScript file you create or modify parses (check with `node --check <file>`);\n"
+    "   TypeScript, JSX and TSX are judged only by the repository's own `typecheck`, `lint` or\n"
+    "   `build` script (run it as `npm run <name>`; never edit those scripts). No test will catch\n"
+    "   a mistake, so re-read your diff carefully against the Story and the code that calls what\n"
+    "   you changed."
+)
+
+
+def implementation_system(options: Collection[TaskOption] = (), toolchain: str = "python") -> str:
     """The implementation system prompt; it asks for tests, and to run them, only with the "Add
-    tests" task option."""
-    if TaskOption.ADD_TESTS in options:
-        return _IMPLEMENTATION_WITH_TESTS
-    return IMPLEMENTATION_SYSTEM
+    tests" task option. The Node toolchain names its own checks (never Python's)."""
+    system = (
+        _IMPLEMENTATION_WITH_TESTS if TaskOption.ADD_TESTS in options else IMPLEMENTATION_SYSTEM
+    )
+    if toolchain != "node":
+        return system
+    return (
+        system.replace(_IMPORT_ITEM, _NODE_CHECK_ITEM)
+        .replace(_COMPILE_ITEM, _NODE_CHECK_ITEM)
+        .replace("never run pip install", "never run npm install")
+    )
 
 
 def _attachments_text(story: StoryContext) -> str:
@@ -234,7 +250,8 @@ _NO_TEST_CHECKS = {
     "python": "it compiles every changed Python file",
     "node": (
         "it syntax-checks every changed JavaScript file with `node --check` and type-checks "
-        "TypeScript only through the repository's own `typecheck` script (nothing else is run)"
+        "TypeScript, JSX and TSX only through the repository's own `typecheck`, `lint` or `build` "
+        "script (nothing else is run)"
     ),
 }
 
