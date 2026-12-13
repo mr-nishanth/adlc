@@ -80,7 +80,9 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
   ([SETUP-GITHUB-PAT.md](../SETUP-GITHUB-PAT.md)); the commit author name and email.
 - The instance must be able to pull the approved images named in `release/*.json` from GHCR. If the
   packages are private, run `sudo docker login ghcr.io` once on the instance (a token with
-  `read:packages` only, typed on the instance, never put in Terraform or `worker_environment`).
+  `read:packages` only, typed on the instance, never put in Terraform or `worker_environment`). A settings
+  change such as turning `node_enabled` on replaces the instance and the login is lost with it; a failed
+  image pull stops the worker for Python jobs too, so prefer making the packages public.
 - Node/React repositories (optional): set `node_enabled = true`. The worker then also loads the
   approved Node image, `release/node-image.json` (`acca-execution-node`), by digest, and gets
   `WORKSPACE_NODE_IMAGE` (`<repository>@<digest>`) and `WORKSPACE_NODE_IMAGE_ID` (its image id);
