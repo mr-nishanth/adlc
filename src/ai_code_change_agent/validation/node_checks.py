@@ -12,12 +12,18 @@ repository with a .js file are both judged correctly:
   node rejects with `SyntaxError: Unexpected token '<'` may be JSX: only the repository's `lint` or
   `build` script may judge it (a typecheck does not read .js), and its pass is labelled "weaker
   proof" (nothing shows the script covered that file); without either script it is BLOCKED.
-- TypeScript (`.ts`, `.mts`, `.cts`, `.d.ts`, `tsconfig*.json`): only the repository's own
-  `typecheck` script, run as `npm run typecheck`. None is never a pass.
-- JSX and TSX (`.jsx`, `.tsx`, JSX inside `.js`): the repository's first present script of
-  `typecheck`, `lint`, `build`, run as `npm run <name>` (all three are in the command policy);
-  none is BLOCKED. A lint or build pass says only that (the stage is named, never "typecheck").
-  When TypeScript files are also changed the strict `typecheck` rule applies to the one run.
+- TypeScript, JSX and TSX (`.ts`, `.mts`, `.cts`, `.d.ts`, `tsconfig*.json`, `.jsx`, `.tsx`,
+  JSX inside `.js`): the repository's first present script of `typecheck`, `lint`, `build`, run as
+  `npm run <name>` (all three are in the command policy); none is BLOCKED, never a pass. A lint
+  or build pass says only that (the stage is named "weaker proof, not a type check", never
+  "typecheck").
+- A script that fails after the change is run once more on the untouched base tree (the same
+  workspace reset to the baseline: same image, bundle, sandbox and timeout; exit codes only). Red
+  there too is BLOCKED `check_failed_before_change` (the repository is red, so the change cannot be
+  blamed: no repair); green there keeps the failure (FAILED); a base run without a verdict (timeout,
+  tool, sandbox, the tree not restorable) is BLOCKED `check_baseline_unavailable`. A pass, a run
+  without a verdict, an edited judge and the install-script rule below never reach the base run.
+  The check ends there, with the work tree left as the baseline.
 - The judge is the baseline's: a change that edits the package.json `scripts` block (hooks and
   delegated scripts included), a file the selected script names, a tsconfig/jsconfig, or a
   root-level tool config (`*.config.{js,mjs,cjs,ts,...}`, eslint) is FAILED `node_script_changed`
@@ -34,9 +40,9 @@ repository with a .js file are both judged correctly:
 The result stays ONE syntax record (a lint or build outcome is a stage of it, not a command record,
 so a NOT_VALIDATED report never holds a PASSED command: validation/eligibility.py). Its detail
 names each stage, and the reason codes keep the outcomes distinct: `syntax_error` (node --check),
-`typecheck_failed`, `check_script_failed` and `typecheck_unavailable` / `check_script_unavailable` /
-`syntax_check_incomplete` (BLOCKED). `before_change` and `run_checks` refuse (fail closed) if the
-engine ever reaches them.
+`typecheck_failed`, `check_script_failed` and `check_script_unavailable` /
+`syntax_check_incomplete` / `check_failed_before_change` / `check_baseline_unavailable` (BLOCKED).
+`before_change` and `run_checks` refuse (fail closed) if the engine ever reaches them.
 """
 
 import json
@@ -69,7 +75,7 @@ from ai_code_change_agent.validation.schemas import (
 )
 
 JS_EXTENSIONS = (".js", ".mjs", ".cjs")  # the only files `node --check` is ever given
-TS_EXTENSIONS = (".ts", ".mts", ".cts")  # (.d.ts included) judged by the typecheck script only
+TS_EXTENSIONS = (".ts", ".mts", ".cts")  # (.d.ts included) judged like JSX_EXTENSIONS
 JSX_EXTENSIONS = (".jsx", ".tsx")  # judged by the first repository script of CHECK_SCRIPTS
 JSX_IN_JS = re.compile(r"^SyntaxError: Unexpected token '<'\s*$", re.M)  # node on JSX in a .js file
 SYNTAX_TIMEOUT_SECONDS = 60
@@ -302,20 +308,14 @@ class NodeChecks:
         )
         ran: str | None = None
         if typed or other:
-            outcome = await self._script(
-                ctx,
-                names=(TYPECHECK_SCRIPT,) if typed else CHECK_SCRIPTS,
-                example=(typed or other)[0],
-            )
+            outcome = await self._script(ctx, names=CHECK_SCRIPTS, example=(typed or other)[0])
             if isinstance(outcome, CheckRecord):
                 return outcome
             ran = outcome[0]
             stages.append(outcome[1])
         if jsx_in_js:  # only lint or build read a .js file as JSX; a typecheck does not
             if ran not in {"lint", "build"}:
-                outcome = await self._script(
-                    ctx, names=("lint", "build"), example=jsx_in_js[0], strict=False
-                )
+                outcome = await self._script(ctx, names=("lint", "build"), example=jsx_in_js[0])
                 if isinstance(outcome, CheckRecord):
                     return outcome
                 ran = outcome[0]
@@ -336,15 +336,11 @@ class NodeChecks:
         *,
         names: tuple[str, ...],
         example: str,
-        strict: bool | None = None,
     ) -> tuple[str, str] | CheckRecord:
         """One repository script run in the sandbox: (its name, the stage text) when it passes,
-        else the record that ends the check. `names` are the scripts that may judge, in order
-        (TypeScript: only typecheck). Always the baseline's script, unchanged by the change."""
-        strict = names == (TYPECHECK_SCRIPT,) if strict is None else strict
-        unavailable = (
-            ReasonCode.TYPECHECK_UNAVAILABLE if strict else ReasonCode.CHECK_SCRIPT_UNAVAILABLE
-        ).value
+        else the record that ends the check. `names` are the scripts that may judge, in order.
+        Always the baseline's script, unchanged by the change."""
+        unavailable = ReasonCode.CHECK_SCRIPT_UNAVAILABLE.value
         baseline = await _script_map(ctx, "baseline")
         name = next((n for n in names if baseline.get(n, "").strip()), None)
         if name is None:
@@ -375,6 +371,8 @@ class NodeChecks:
         if result.status is CommandStatus.FAILED and result.reason is None:
             output = _output(result)
             blocked = await self._install_script_block(ctx, output)
+            if blocked is None:
+                blocked = await self._failed_before_change(ctx, command)
             if blocked is not None:
                 return blocked
             return CheckRecord(
@@ -390,6 +388,37 @@ class NodeChecks:
         return _blocked(
             result.reason or unavailable,
             f"the {name} script could not run to a verdict (a tool is missing, or it timed out)",
+        )
+
+    @staticmethod
+    async def _failed_before_change(
+        ctx: ChecksContext, command: ApprovedCommand
+    ) -> CheckRecord | None:
+        """The same script, once, on the untouched base tree (the work tree reset to the
+        baseline; the check ends after it): None when it passes there (the change made it fail),
+        else BLOCKED. Only its exit decides; its output is never read."""
+        run = f"npm run {command.command_id}"
+        try:
+            await ctx.runtime.reset_work(ctx.handle)
+            result = await ctx.runtime.run_command(ctx.handle, command)
+        except WorkspaceError as exc:
+            return _blocked(
+                ReasonCode.CHECK_BASELINE_UNAVAILABLE.value,
+                f"{run} failed after the change and could not be run on the tree before the "
+                f"change ({exc.code})",
+            )
+        if result.status is CommandStatus.PASSED:
+            return None
+        if result.status is CommandStatus.FAILED and result.reason is None:
+            return _blocked(
+                ReasonCode.CHECK_FAILED_BEFORE_CHANGE.value,
+                f"{run} was already failing before the change (it fails on the untouched base "
+                "commit too), so ACCA cannot tell whether the change made it worse",
+            )
+        return _blocked(
+            ReasonCode.CHECK_BASELINE_UNAVAILABLE.value,
+            f"{run} failed after the change and did not run to a verdict on the tree before the "
+            f"change ({result.reason or result.status.value})",
         )
 
     @staticmethod

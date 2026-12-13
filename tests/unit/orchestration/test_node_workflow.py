@@ -22,6 +22,7 @@ from ai_code_change_agent.domain.dependencies.policy import DependencyRequest
 from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
 from ai_code_change_agent.domain.repositories.templates import node_profile_document
 from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
+from ai_code_change_agent.execution.docker.process import ProcessResult
 from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
 from ai_code_change_agent.validation.engine import ValidationEngine
 from ai_code_change_agent.validation.node_checks import NODE_CHECKS
@@ -163,7 +164,50 @@ async def test_a_typescript_change_without_packages_to_run_it_is_never_delivered
     assert preparer.calls == [] and not any(c[0] == "npm" for c in _sandbox_commands(rig))
     report = await latest_report(rig)
     assert report.decision is Decision.BLOCKED
-    assert any(c.reason_code == "typecheck_unavailable" for c in report.checks)
+    assert any(c.reason_code == "check_script_unavailable" for c in report.checks)
+
+
+def _typecheck_by_tree(rig: Rig, *, base: int) -> list[str]:
+    """`npm run typecheck` fails (exit 2) on the tree with the agent's edit and answers `base`
+    on the untouched base tree; returns which tree each run saw."""
+    seen: list[str] = []
+    runner = rig.deps.runtime._runner  # type: ignore[attr-defined]
+    default = runner.on_run
+
+    def respond(argv: list[str]) -> Any:
+        if argv[-3:] != ["npm", "run", "typecheck"]:
+            return default(argv)
+        (mount,) = [a for a in argv if a.endswith(",dst=/workspace")]
+        work = Path(mount.removeprefix("type=bind,src=").removesuffix(",dst=/workspace"))
+        edited = (work / "src/app.ts").read_bytes() != TYPED["src/app.ts"]
+        seen.append("after" if edited else "base")
+        code = 2 if edited else base
+        return ProcessResult(
+            code, b"", b"src/app.ts(1,1): error TS1\n" if code else b"", False, False
+        )
+
+    runner.on_run = respond
+    return seen
+
+
+async def test_a_check_already_red_before_the_change_ends_blocked_without_a_repair(
+    tmp_path: Path,
+) -> None:
+    rig, _ = await _node_rig(tmp_path, TYPED, "src/app.ts")
+    seen = _typecheck_by_tree(rig, base=2)
+    a = await run(rig)
+    assert (a.status, a.failure_code) == (S.BLOCKED, "check_failed_before_change")
+    assert a.repair_count == 0 and rig.agent.feedback == [None]  # never a repair cycle
+    assert rig.publisher.requests == [] and seen == ["after", "base"]
+
+
+async def test_a_check_green_before_the_change_is_failed_and_repaired(tmp_path: Path) -> None:
+    rig, _ = await _node_rig(tmp_path, TYPED, "src/app.ts")
+    seen = _typecheck_by_tree(rig, base=0)
+    a = await run(rig)
+    assert a.status is S.FAILED and rig.publisher.requests == []
+    assert len(rig.agent.feedback) >= 2  # the FAILED report reached the repair loop
+    assert seen[:2] == ["after", "base"]
 
 
 _: Any = None

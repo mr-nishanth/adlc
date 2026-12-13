@@ -118,8 +118,23 @@ def _commands(fake: FakeRunner) -> list[list[str]]:
     return out
 
 
-def _answer(fake: FakeRunner, code: int, stderr: bytes = b"", only: str | None = None) -> None:
+def _answer(
+    fake: FakeRunner,
+    code: int,
+    stderr: bytes = b"",
+    only: str | None = None,
+    base: int | None = None,
+) -> None:
+    """Every matching command answers `code`; with `base`, every `npm run` after the first (the
+    run of the same script on the untouched base tree, T9) answers `base` instead."""
+    scripts = 0
+
     def respond(argv: list[str]) -> ProcessResult:
+        nonlocal scripts
+        if base is not None and "npm" in argv:
+            scripts += 1
+            if scripts > 1:
+                return ProcessResult(base, b"", stderr if base else b"ok", False, False)
         if only is None or only in argv:
             return ProcessResult(code, b"", stderr, False, False)
         return ProcessResult(0, b"ok", b"", False, False)
@@ -176,7 +191,7 @@ async def test_a_mixed_change_runs_each_stage_and_names_both(tmp_path: Path) -> 
 
 async def test_type_errors_fail_with_their_own_reason(tmp_path: Path) -> None:
     runner = FakeRunner()
-    _answer(runner, 2, b"src/b.ts(1,7): error TS2322: Type 'string' is not assignable\n")
+    _answer(runner, 2, b"src/b.ts(1,7): error TS2322: Type 'string' is not assignable\n", base=0)
     report, _, _ = await _validate(tmp_path, (TS,), runner)
     syntax = _syntax(report)
     assert syntax.status is CheckStatus.FAILED and syntax.reason_code == "typecheck_failed"
@@ -191,19 +206,33 @@ async def test_a_missing_tool_is_blocked_not_a_type_error(tmp_path: Path) -> Non
     assert syntax.status is CheckStatus.BLOCKED and syntax.reason_code == "command_not_found"
 
 
-async def test_typescript_without_a_typecheck_script_is_blocked_never_passed(
+async def test_typescript_without_a_typecheck_script_falls_back_to_lint_as_weaker_proof(
     tmp_path: Path,
 ) -> None:
     files = {**FILES, "package.json": json.dumps({"scripts": {"lint": "eslint ."}}).encode()}
     report, _, fake = await _validate(tmp_path, (TS,), files=files)
     syntax = _syntax(report)
-    assert syntax.status is CheckStatus.BLOCKED and syntax.reason_code == "typecheck_unavailable"
+    assert _commands(fake) == [["npm", "run", "lint"]]  # never node --check on TypeScript
+    assert syntax.status is CheckStatus.PASSED
+    assert "npm run lint: passed" in (syntax.detail or "")
+    assert "weaker proof, not a type check" in (syntax.detail or "")
+    assert "typecheck" not in (syntax.detail or "")  # a lint pass is never called a typecheck
+    assert report.decision is Decision.NOT_VALIDATED and not report.passed
+
+
+async def test_typescript_without_any_check_script_is_blocked_never_passed(
+    tmp_path: Path,
+) -> None:
+    files = {**FILES, "package.json": json.dumps({"scripts": {"start": "node ."}}).encode()}
+    report, _, fake = await _validate(tmp_path, (TS,), files=files)
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.BLOCKED and syntax.reason_code == "check_script_unavailable"
     assert fake.runs() == [] and report.decision is Decision.BLOCKED
 
 
 async def test_typescript_without_a_dependency_bundle_is_blocked(tmp_path: Path) -> None:
     report, _, fake = await _validate(tmp_path, (TS,), bundle=False)
-    assert _syntax(report).reason_code == "typecheck_unavailable" and fake.runs() == []
+    assert _syntax(report).reason_code == "check_script_unavailable" and fake.runs() == []
     assert report.decision is Decision.BLOCKED
 
 
@@ -252,6 +281,22 @@ async def test_add_tests_on_node_is_not_run_and_never_a_pass_or_a_block(tmp_path
         task_options=ADD_TESTS,
     )
     assert refusals == []
+
+
+async def test_by_default_node_runs_no_test_and_records_tests_not_requested(
+    tmp_path: Path,
+) -> None:
+    """T9 part C: without "Add tests" (the default) the Node result carries tests_not_requested
+    (SKIPPED, never a pass), runs nothing but the syntax check and adds no file of its own."""
+    report, d, fake = await _validate(tmp_path, (JS,))
+    assert d.task_options == NO_OPTIONS and report.task_options == []
+    assert report.decision is Decision.NOT_VALIDATED and report.tests_not_run
+    assert not report.passed and report.commands == [] and report.unobtainable is None
+    for kind in (CheckKind.REQUIRED_TESTS, CheckKind.COMMANDS, CheckKind.SOURCE_COVERAGE):
+        check = next(c for c in report.checks if c.kind is kind)
+        assert (check.status, check.reason_code) == (CheckStatus.SKIPPED, "tests_not_requested")
+    assert [f.path for f in report.changed_files] == ["src/a.js"]  # no test file appears
+    assert _commands(fake) == [["node", "--check", "src/a.js"]]
 
 
 async def test_the_node_toolchain_refuses_to_run_tests_if_the_engine_ever_asks() -> None:
