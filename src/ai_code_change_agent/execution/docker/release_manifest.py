@@ -31,6 +31,7 @@ from ai_code_change_agent.execution.docker.process import docker_client_env
 _RELEASE_DIR = Path(__file__).resolve().parents[4] / "release"
 DEFAULT_MANIFEST = _RELEASE_DIR / "execution-image.json"
 DEFAULT_BROWSER_MANIFEST = _RELEASE_DIR / "browser-image.json"
+DEFAULT_NODE_MANIFEST = _RELEASE_DIR / "node-image.json"  # added when the node image is published
 
 _SHA256 = r"sha256:[0-9a-f]{64}"
 _RUN = Callable[..., "subprocess.CompletedProcess[bytes]"]
@@ -72,6 +73,12 @@ class ReleaseManifest(_ImageManifest):
     profile: Literal["python"]
 
 
+class NodeReleaseManifest(_ImageManifest):
+    """The Node execution image (release/node-image.json): the same identity, its own profile."""
+
+    profile: Literal["node"]
+
+
 class BrowserReleaseManifest(_ImageManifest):
     """The browser runtime image (release/browser-image.json): the same identity plus the
     Playwright client version it carries and the browser build it was verified with."""
@@ -93,6 +100,10 @@ def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def load_release_manifest(path: Path | None = None) -> ReleaseManifest:
     return _load(path or DEFAULT_MANIFEST, ReleaseManifest)
+
+
+def load_node_release_manifest(path: Path | None = None) -> NodeReleaseManifest:
+    return _load(path or DEFAULT_NODE_MANIFEST, NodeReleaseManifest)
 
 
 def load_browser_release_manifest(path: Path | None = None) -> BrowserReleaseManifest:
@@ -180,11 +191,14 @@ def image_label(
 __all__ = [
     "DEFAULT_BROWSER_MANIFEST",
     "DEFAULT_MANIFEST",
+    "DEFAULT_NODE_MANIFEST",
     "BrowserReleaseManifest",
     "ManifestError",
+    "NodeReleaseManifest",
     "ReleaseManifest",
     "image_label",
     "load_browser_release_manifest",
+    "load_node_release_manifest",
     "load_release_manifest",
     "release_image_state",
 ]

@@ -1,0 +1,13 @@
+{
+  "name": "fx-ts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "pretypecheck": "echo PRE-RAN > /tmp/pre-ran"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "@types/node": "22.9.0"
+  }
+}

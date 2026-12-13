@@ -65,7 +65,6 @@ from ai_code_change_agent.domain.dependencies.policy import DependencyFailureCod
 from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
 from ai_code_change_agent.execution import fs
 from ai_code_change_agent.execution.artifacts import ensure_private_root
-from ai_code_change_agent.execution.docker.dependency_mount import dependency_args
 from ai_code_change_agent.execution.docker.process import (
     ProcessRunner,
     StdinProcessRunner,
@@ -1070,6 +1069,7 @@ class DockerWorkspaceRuntime:
         workdir = "/workspace" if cwd == "." else f"/workspace/{validate_relative_path(cwd)}"
         if not _SAFE_MOUNT_PATH.fullmatch(str(work)):
             raise e.WorkspaceRuntimeError("workspace_path_characters_unsupported")
+        container = self._container(toolchain)
         cli = [
             self._docker,
             "run",
@@ -1110,11 +1110,10 @@ class DockerWorkspaceRuntime:
             f"/tmp:rw,noexec,nosuid,size={lim.tmpfs_mb}m",  # noqa: S108
             "--mount",
             f"type=bind,src={work},dst=/workspace",
-            *dependency_args(handle.dependency_dir),
+            *container.dependency_args(handle.dependency_dir),
             "--workdir",
             workdir,
         ]
-        container = self._container(toolchain)
         for key, value in container.command_env(argv, env, work, handle.dependency_dir).items():
             cli += ["--env", f"{key}={value}"]
         if run_argv is not None:
@@ -1174,9 +1173,14 @@ def _image_missing(stderr: bytes | str) -> bool:
     return "no such image" in low or "unable to find image" in low
 
 
-def check_image_present(image: str, docker: str = "docker") -> str:
-    """'present', 'outdated' (built before the current test result protocol: its label is not
-    TEST_RESULT_PROTOCOL), 'missing' or 'docker_unavailable' for one local image. Never pulls."""
+NODE_TOOLCHAIN_LABEL = "ai-code-change-agent.toolchain"
+
+
+def check_image_present(image: str, docker: str = "docker", toolchain: str = "python") -> str:
+    """'present', 'outdated' (python: built before the current test result protocol, its label is
+    not TEST_RESULT_PROTOCOL), 'wrong_toolchain' (node: the image does not declare the node
+    toolchain, e.g. the Python image given as the node image), 'missing' or 'docker_unavailable'
+    for one local image. Never pulls."""
     try:
         done = subprocess.run(  # noqa: S603 - fixed argv; image validated by the caller
             [docker, "image", "inspect", "--format", "{{json .Config.Labels}}", image],
@@ -1192,7 +1196,10 @@ def check_image_present(image: str, docker: str = "docker") -> str:
             labels = json.loads(done.stdout or b"null")
         except ValueError:
             labels = None
-        found = labels.get(TEST_RESULT_PROTOCOL_LABEL) if isinstance(labels, dict) else None
+        labels = labels if isinstance(labels, dict) else {}
+        if toolchain == "node":  # no result capture for node: its identity is its toolchain label
+            return "present" if labels.get(NODE_TOOLCHAIN_LABEL) == "node" else "wrong_toolchain"
+        found = labels.get(TEST_RESULT_PROTOCOL_LABEL)
         return "present" if found == TEST_RESULT_PROTOCOL else "outdated"
     err = done.stderr.lower()
     return "missing" if _image_missing(err) or b"no such object" in err else "docker_unavailable"

@@ -9,7 +9,13 @@ from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.artifacts.redaction import find_secrets
 from ai_code_change_agent.application.jira.task_options import TASK_OPTION_UNRECOGNISED
 from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
-from ai_code_change_agent.validation.schemas import CheckStatus, CommandRecord, ValidationReport
+from ai_code_change_agent.validation.schemas import (
+    WEAKER_PROOF,
+    CheckKind,
+    CheckStatus,
+    CommandRecord,
+    ValidationReport,
+)
 
 WITHHELD = "[withheld: possible secret]"
 DETAIL_LINES = 8  # result lines in one comment; the rest is counted, never silently dropped
@@ -55,11 +61,27 @@ BLOCKED_HINTS: dict[str, str] = {
         'the change creates, changes or deletes a test file although the issue did not tick "Add '
         'tests"'
     ),
-    "syntax_error": "a changed Python file does not compile",
+    "syntax_error": "a changed file does not compile or parse",
     "syntax_check_incomplete": (
         "the changed files could not be compiled in the sandbox; an operator should check the "
         "worker host"
     ),
+    "typecheck_failed": "the repository's typecheck script reported errors in the change",
+    "typecheck_unavailable": (
+        "a TypeScript change cannot be judged: the repository has no typecheck script, or its "
+        "packages are not available to run it"
+    ),
+    "node_script_changed": "the change edits the repository script that would judge it",
+    "check_script_unavailable": (
+        "a JSX or TSX change cannot be judged: the repository has no typecheck, lint or build "
+        "script, or its packages are not available to run it"
+    ),
+    "check_script_failed": "the repository's lint or build script reported errors in the change",
+    "dependency_install_scripts_unsupported": (
+        "a check needs the native build of a package whose install script the platform never "
+        "runs; this repository cannot be validated here"
+    ),
+    "toolchain_runs_no_tests": "the platform cannot run tests for this repository's toolchain yet",
     "validation_infrastructure_unavailable": _INFRA_HINT,
     "validation_command_not_found": (
         "a validation command is not installed in the execution image; an operator must fix "
@@ -283,6 +305,17 @@ def evidence_summary(command: CommandRecord) -> str:
     if tests is not None and tests.attribution != "not_required":
         parts.append(f"change tests: {tests.introduced_passed} of {tests.introduced} passed")
     return "; ".join(parts)
+
+
+def weaker_proof_note(report: ValidationReport) -> str:
+    """The passed syntax check's own wording when a repository lint or build script was its only
+    judge (labelled as weaker proof); empty otherwise, so the pull request and the Jira comment
+    never read a lint or build pass as a typecheck."""
+    for check in report.checks:
+        is_passed_syntax = check.kind is CheckKind.SYNTAX and check.status is CheckStatus.PASSED
+        if is_passed_syntax and WEAKER_PROOF in (check.detail or ""):
+            return safe_line(check.detail or "", 400)
+    return ""
 
 
 def validation_detail(report: ValidationReport) -> str:

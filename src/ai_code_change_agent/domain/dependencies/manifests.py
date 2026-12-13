@@ -193,7 +193,9 @@ class CategorizedDependencies:
 
 @dataclass(frozen=True)
 class ManifestDiscoveryResult:
-    source_kind: Literal["uv.lock", "pyproject.toml", "requirements.txt", "none"] = "none"
+    source_kind: Literal[
+        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "none"
+    ] = "none"
     sources: tuple[str, ...] = ()
     requires_python: str | None = None
     categories: CategorizedDependencies = field(default_factory=CategorizedDependencies)
@@ -203,6 +205,9 @@ class ManifestDiscoveryResult:
     inventory: RepositoryInventory = field(default_factory=RepositoryInventory)
     # fixed codes: what was not read, or read differently than a reader might assume
     warnings: tuple[str, ...] = ()
+    # npm only: the project files `npm ci` is run from (an opaque, compressed blob), carried to the
+    # step that prepares the bundle, which has no repository checkout. Empty for Python.
+    node_inputs: str = ""
 
 
 class _RepoReader(InventoryReader, Protocol):

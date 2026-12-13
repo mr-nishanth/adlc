@@ -21,6 +21,7 @@ from typing import Any
 from ai_code_change_agent.execution.browser.protocol import PLAYWRIGHT_LABEL, PLAYWRIGHT_VERSION
 from ai_code_change_agent.execution.docker.release_manifest import (
     BrowserReleaseManifest,
+    NodeReleaseManifest,
     ReleaseManifest,
     image_label,
     release_image_state,
@@ -129,9 +130,11 @@ def build_candidate(
     if profile == "browser":
         data["playwright_version"], data["browser_version"] = _browser_runtime(image_id, run)
     try:
-        manifest: ReleaseManifest | BrowserReleaseManifest = (
-            BrowserReleaseManifest if profile == "browser" else ReleaseManifest
-        ).model_validate(data)
+        model: Any = {
+            "browser": BrowserReleaseManifest,
+            "node": NodeReleaseManifest,
+        }.get(profile, ReleaseManifest)
+        manifest = model.model_validate(data)
     except ValueError:
         msg = "the image does not satisfy the manifest schema (platform, ids or build run)"
         raise CandidateError(msg) from None
@@ -148,7 +151,7 @@ def main(
     run: Any = subprocess.run,
 ) -> int:
     parser = argparse.ArgumentParser(prog="execution_release_candidate", description=__doc__)
-    parser.add_argument("--profile", choices=("python", "browser"), default="python")
+    parser.add_argument("--profile", choices=("python", "browser", "node"), default="python")
     parser.add_argument("--reference", required=True, help="repository@sha256:<digest>")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)

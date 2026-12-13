@@ -57,6 +57,7 @@ class DependencyFailureCode(StrEnum):
     HASH_MISMATCH = "dependency_hash_mismatch"
     METADATA_UNAVAILABLE = "dependency_metadata_unavailable"
     MANIFEST_CONFLICT = "dependency_manifest_conflict"  # competing lockfiles, no safe choice
+    NODE_UNSUPPORTED = "dependency_node_unsupported"  # Node project this platform does not handle
 
 
 class DependencyPolicyError(Exception):
@@ -83,6 +84,11 @@ class Unobtainable:
         where = ", not on the package index" if self.absent else ""
         return f"{self.code} (package {self.package}{where})"
 
+
+# "Add tests" on a toolchain that has no test runner (Node): not a dependency failure, but it is
+# reported the same way (tests asked for, none can run: NOT RUN, never a pass), see
+# templates.untestable and the delivery wording.
+TESTS_NOT_SUPPORTED = Unobtainable("toolchain_runs_no_tests")
 
 # The allow-list of failures that mean "no wheel exists for the execution target": with "Add
 # tests" the change is then delivered with its tests unrun. code -> the accepted detail tokens

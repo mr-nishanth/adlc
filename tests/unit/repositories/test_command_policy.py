@@ -51,10 +51,10 @@ def test_allowed_commands(family: str, kind: CommandKind, argv: tuple[str, ...])
     assert check(family, kind, *argv) == set()
 
 
-@pytest.mark.parametrize("family", ["node", "jvm", "dotnet", "go", "rust"])
-def test_only_python_is_an_execution_toolchain(family: str) -> None:
-    """Repository execution is Python only: every other family fails closed."""
-    assert [t.family for t in DEFAULT_TOOLCHAINS] == ["python"]
+@pytest.mark.parametrize("family", ["jvm", "dotnet", "go", "rust"])
+def test_only_python_and_node_are_execution_toolchains(family: str) -> None:
+    """Repository execution is Python and Node only: every other family fails closed."""
+    assert [t.family for t in DEFAULT_TOOLCHAINS] == ["python", "node"]
     assert check(family, K.TEST, "pytest") == {"unknown_toolchain"}
 
 

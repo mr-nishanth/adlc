@@ -102,6 +102,7 @@ class StoryContext:
     repository_description: str | None = None
     repository_dependencies: tuple[str, ...] = ()
     packages_unavailable: str | None = None  # why they cannot be installed: no test will run
+    toolchain: str = "python"  # the profile's toolchain family: names the platform's checks
     # Jira's Environment field: read for browser targets only.
     environment: str | None = None
     attachments: tuple[StoryAttachment, ...] = ()

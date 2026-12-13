@@ -160,7 +160,7 @@ def _blocked_report(issue_key: str, problems: list[str]) -> str:
         + "\n".join(f"- {p}" for p in problems)
         + "\nEach repository the Summary's keywords map to must be accessible to ACCA's token "
         "(APP_GITHUB_TOKEN: give the token access to it), be active (not archived), writable and "
-        "be a Python repository (other languages are not built yet); dependencies must name "
+        "be in a language ACCA supports (others are not built yet); dependencies must name "
         "selected repositories and form no cycle.\nRetryable: no, the cause must be fixed first."
     )
 

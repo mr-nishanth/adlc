@@ -74,3 +74,48 @@ def test_an_untested_upstream_contract_is_marked() -> None:
     )
     text = outside(planning_task(story))
     assert "ran NO TESTS" in text and "produced by a validated run" not in text
+
+
+def test_the_untested_summary_names_the_toolchain_checks_not_python() -> None:
+    node = replace(STORY, toolchain="node")
+    for task in (planning_task(node), implementation_task(node, PLAN, feedback="syntax: x")):
+        text = outside(task)
+        assert "Python" not in text
+        assert "node --check" in text and "typecheck" in text
+    plain = outside(planning_task(STORY))
+    assert "compiles every changed Python file" in plain
+
+
+def test_node_packages_unavailable_does_not_promise_python_compilation() -> None:
+    node = replace(STORY, toolchain="node", packages_unavailable="no lockfile")
+    text = outside(planning_task(node))
+    assert "no lockfile" in text and "Python" not in text and "node --check" in text
+
+
+def test_the_node_implementation_prompt_names_node_checks_not_python() -> None:
+    for options in ((), (TaskOption.ADD_TESTS,)):
+        system = implementation_system(options, "node")
+        assert "py_compile" not in system and "pip install" not in system
+        assert "node --check" in system and "typecheck" in system and "npm install" in system
+        assert "tsconfig" in system and ".config." in system
+    assert "py_compile" in implementation_system((), "python")  # Python is unchanged
+    assert implementation_system((), "python") == IMPLEMENTATION_SYSTEM
+
+
+def test_the_node_planning_prompt_names_the_lockfile_not_python_packages() -> None:
+    for options in ((), (TaskOption.ADD_TESTS,)):
+        system = planning_system(options, "node")
+        assert "importable" not in system and "import fastapi" not in system
+        assert "Python" not in system and "pip install" not in system and "/opt/deps" not in system
+        assert "package-lock.json" in system and "`dependencies` EMPTY" in system
+        assert "adding a package is not supported" in system
+        assert "tsconfig" in system and ".config." in system and "package.json" in system
+    assert planning_system((), "python") == PLANNING_SYSTEM  # Python is unchanged
+    assert "Check which Python packages are importable" in planning_system((TaskOption.ADD_TESTS,))
+
+
+def test_the_node_implementation_prompt_does_not_point_at_python_package_dirs() -> None:
+    for options in ((), (TaskOption.ADD_TESTS,)):
+        system = implementation_system(options, "node")
+        assert "/opt/deps" not in system and "importable" not in system
+        assert "/workspace/node_modules" in system and "never run npm install" in system

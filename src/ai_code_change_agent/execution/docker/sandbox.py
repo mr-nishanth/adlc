@@ -42,7 +42,6 @@ from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
 from ai_code_change_agent.application.workspaces.paths import validate_relative_path
 from ai_code_change_agent.core.logging import get_logger
 from ai_code_change_agent.execution import fs
-from ai_code_change_agent.execution.docker.dependency_mount import dependency_args
 from ai_code_change_agent.execution.docker.process import ENV_PASSTHROUGH, ProcessRunner
 from ai_code_change_agent.execution.docker.python_toolchain import PYTHON_CONTAINER
 from ai_code_change_agent.execution.docker.toolchain import ContainerToolchain
@@ -167,7 +166,7 @@ def sandbox_run_argv(
         f"/tmp:rw,nosuid,nodev,size={limits.tmpfs_mb}m",  # noqa: S108
         "--mount",
         mount,
-        *dependency_args(handle.dependency_dir),
+        *toolchain.dependency_args(handle.dependency_dir),
         "--workdir",
         MOUNT_POINT,
     ]

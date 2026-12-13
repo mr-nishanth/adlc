@@ -182,6 +182,8 @@ unless the host provides one (docs/OPERATIONS-RUNBOOK.md, optional xfs project q
 
 | Variable | Default | Secret | Read by | Purpose |
 |---|---|---|---|---|
+| `WORKSPACE_NODE_IMAGE` | - |  | worker | The Node execution image (`ai-code-change-agent/execution-node:0.1.0`, `make image-build-node`). Optional: when set (with `ARTIFACT_ROOT`), the Node adapter is registered and JavaScript/TypeScript repositories are accepted ([NODE-EXECUTION.md](NODE-EXECUTION.md)); unset, the worker is Python-only. Release: `release/node-image.json` (profile `node`, written after a real publish by `node-image-release.yml`). Never a fallback to `WORKSPACE_IMAGE`: the worker refuses to start when it is set and the local image is missing, does not declare `ai-code-change-agent.toolchain=node`, or (staging/production) is not the reference in `release/node-image.json`. |
+| `WORKSPACE_NODE_IMAGE_ID` | - |  | worker | Pin of the Node execution image, same rules as `WORKSPACE_IMAGE_ID` (full id; verified before start; containers run by the id). |
 | `WORKSPACE_IMAGE_ID` | - |  | worker | Pin of the execution image: its full id (`sha256:<64 hex>`, from `docker image inspect --format '{{.Id}}' <image>`). The worker refuses to start when no local image has this id (nothing is pulled, no fallback) and every container runs by the id, so a moved tag cannot change what runs. Required in staging and production. A `name@sha256:<digest>` `WORKSPACE_IMAGE` is verified against the local repo digests instead (LLD 7.8.1). In staging and production `WORKSPACE_IMAGE` must be exactly the `repository@digest` in `release/execution-image.json` and `WORKSPACE_IMAGE_ID`, if set, its `image_id`; the worker refuses to start otherwise (no setting bypasses this). |
 | `REQUIRE_PINNED_EXECUTION_IMAGE` | `false` |  | worker | Refuse to start unless the execution image is pinned (an id or a digest reference). Always on when `APP_ENV` is `staging` or `production`. |
 | `WORKSPACE_CPU_LIMIT` | `1.0` |  | worker | CPUs per sandbox container, and per dependency resolver and installer container. |
@@ -198,6 +200,7 @@ unless the host provides one (docs/OPERATIONS-RUNBOOK.md, optional xfs project q
 | `WORKSPACE_QUARANTINE_RETENTION_SECONDS` | `604800` |  | worker | How long a quarantined workspace is kept; at least the reaper grace. |
 | `ARTIFACT_MAX_BYTES` | `5242880` |  | worker, CLI | Largest single artifact (5 MiB). |
 | `ARTIFACT_MAX_ATTEMPT_BYTES` | `104857600` |  | worker, CLI | All artifacts of one attempt (100 MiB). |
+| `DEPENDENCY_NODE_REGISTRY_URL` | `https://registry.npmjs.org` |  | worker | The only npm registry the Node dependency resolver may use (https, no credentials); its host is the resolver proxy allow-list. |
 | `DEPENDENCY_MAX_PACKAGES` | `60` |  | worker | Resolved wheels per dependency bundle. |
 | `DEPENDENCY_MAX_BYTES` | `314572800` |  | worker | Size of one dependency bundle (300 MiB). |
 | `DEPENDENCY_TIMEOUT_SECONDS` | `600` |  | worker | Time limit for preparing one bundle. |

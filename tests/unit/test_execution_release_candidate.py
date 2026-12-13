@@ -170,3 +170,27 @@ def test_main_selects_the_profile(tmp_path: Path) -> None:
     args = ["--profile", "browser", "--reference", BROWSER_REF, "--output", str(out)]
     assert cand.main(args, env=ENV, run=browser_docker()) == 0
     assert json.loads(out.read_text())["profile"] == "browser"
+
+
+# ---- the node profile ---------------------------------------------------------------------------
+
+NODE_REF = f"ghcr.io/example-org/acca-execution-node@{DIGEST}"
+
+
+def test_a_pulled_node_image_becomes_the_node_manifest(tmp_path: Path) -> None:
+    from ai_code_change_agent.execution.docker.release_manifest import NodeReleaseManifest
+
+    data = cand.build_candidate(NODE_REF, ENV, run=docker(digests=[NODE_REF]), profile="node")
+    manifest = NodeReleaseManifest.model_validate(data)
+    assert manifest.profile == "node" and manifest.reference == NODE_REF
+    assert "playwright_version" not in data  # nothing browser-specific
+    out = tmp_path / "node-image.json"
+    args = ["--profile", "node", "--reference", NODE_REF, "--output", str(out)]
+    assert cand.main(args, env=ENV, run=docker(digests=[NODE_REF])) == 0
+    assert json.loads(out.read_text())["profile"] == "node"
+
+
+def test_a_node_candidate_the_node_manifest_would_refuse_is_not_written() -> None:
+    for bad in (docker(platform="windows/amd64", digests=[NODE_REF]), docker(digests=[])):
+        with pytest.raises(cand.CandidateError):
+            cand.build_candidate(NODE_REF, ENV, run=bad, profile="node")

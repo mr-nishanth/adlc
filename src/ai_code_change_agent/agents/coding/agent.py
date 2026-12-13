@@ -372,6 +372,7 @@ class CodingAgent:
         thread_id: str = "",
         browser_tools: Sequence[BaseTool] = (),
         task_options: Sequence[TaskOption] = (),
+        toolchain: str = "python",
     ) -> Any:
         planning = phase is AgentPhase.PLANNING
         if planning == sandbox.writable:
@@ -432,7 +433,11 @@ class CodingAgent:
         if not planning:
             middleware.append(TodoListMiddleware())
         # the Story's task options adjust the test wording (never asking for a forbidden test)
-        system = planning_system(task_options) if planning else implementation_system(task_options)
+        system = (
+            planning_system(task_options, toolchain)
+            if planning
+            else implementation_system(task_options, toolchain)
+        )
         return create_deep_agent(
             model=self._model,
             tools=[*(self._tools(thread_id) if self._tools else ()), *browser_tools],
@@ -606,7 +611,7 @@ class CodingAgent:
     ) -> ImplementationPlan:
         agent = self.build(
             AgentPhase.PLANNING, sandbox, thread_id,
-            self._browser_tools(story, browser, thread_id), story.task_options,
+            self._browser_tools(story, browser, thread_id), story.task_options, story.toolchain,
         )  # fmt: skip
         return await self._run(
             agent, planning_task(story), thread_id, ImplementationPlan, story.attachments,
@@ -626,7 +631,7 @@ class CodingAgent:
     ) -> ImplementationReport:
         agent = self.build(
             AgentPhase.IMPLEMENTATION, sandbox, thread_id,
-            self._browser_tools(story, browser, thread_id), story.task_options,
+            self._browser_tools(story, browser, thread_id), story.task_options, story.toolchain,
         )  # fmt: skip
         task = implementation_task(story, plan, feedback)
         return await self._run(

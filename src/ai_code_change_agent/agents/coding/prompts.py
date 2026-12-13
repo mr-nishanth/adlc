@@ -199,17 +199,57 @@ IMPLEMENTATION_SYSTEM = (
 )
 
 
-def planning_system(options: Collection[TaskOption] = ()) -> str:
-    """The planning system prompt; it asks for tests only with the "Add tests" task option."""
-    return _PLANNING_WITH_TESTS if TaskOption.ADD_TESTS in options else PLANNING_SYSTEM
+_NODE_DEPENDENCIES = (
+    "DEPENDENCIES: the repository's packages come only from its committed package-lock.json and\n"
+    "are provided read-only; adding a package is not supported on this platform. Leave\n"
+    "`dependencies` EMPTY, and plan only changes that use packages the lockfile already holds.\n"
+    "Do not plan edits to the files that configure the checks: package.json `scripts`,\n"
+    "tsconfig*.json, jsconfig*.json, files a check script runs, and (with a lint or build check)\n"
+    "root *.config.* and .eslintrc* files; such a change fails validation."
+)
 
 
-def implementation_system(options: Collection[TaskOption] = ()) -> str:
+def planning_system(options: Collection[TaskOption] = (), toolchain: str = "python") -> str:
+    """The planning system prompt; it asks for tests only with the "Add tests" task option. The
+    Node toolchain has no Python package listing: its plans never add a package."""
+    system = _PLANNING_WITH_TESTS if TaskOption.ADD_TESTS in options else PLANNING_SYSTEM
+    if toolchain != "node":
+        return system
+    return system.replace(_PLAN_DEPENDENCIES, _NODE_DEPENDENCIES).replace(
+        _PLAN_NO_DEPENDENCIES, _NODE_DEPENDENCIES
+    )
+
+
+_NODE_PACKAGES_ITEM = (
+    "The repository's locked packages are read-only at /workspace/node_modules\n"
+    "when it has a typecheck, lint or build script; adding a package is not supported; "
+    "never run npm install."
+)
+_NODE_CHECK_ITEM = (
+    "4. every JavaScript file you create or modify parses (check with `node --check <file>`);\n"
+    "   TypeScript, JSX and TSX are judged only by the repository's own `typecheck`, `lint` or\n"
+    "   `build` script (run it as `npm run <name>`; never edit those scripts,\n"
+    "   tsconfig*.json, jsconfig*.json or files a script runs; with a lint or build check also\n"
+    "   not root *.config.* or .eslintrc* files: such a change fails validation). No test will\n"
+    "   catch a mistake, so re-read your diff carefully against the Story and the code that calls\n"
+    "   what you changed."
+)
+
+
+def implementation_system(options: Collection[TaskOption] = (), toolchain: str = "python") -> str:
     """The implementation system prompt; it asks for tests, and to run them, only with the "Add
-    tests" task option."""
-    if TaskOption.ADD_TESTS in options:
-        return _IMPLEMENTATION_WITH_TESTS
-    return IMPLEMENTATION_SYSTEM
+    tests" task option. The Node toolchain names its own checks (never Python's)."""
+    system = (
+        _IMPLEMENTATION_WITH_TESTS if TaskOption.ADD_TESTS in options else IMPLEMENTATION_SYSTEM
+    )
+    if toolchain != "node":
+        return system
+    return (
+        system.replace(_IMPORT_ITEM, _NODE_CHECK_ITEM)
+        .replace(_COMPILE_ITEM, _NODE_CHECK_ITEM)
+        .replace(_INSTALLED_ITEM, _NODE_PACKAGES_ITEM)
+        .replace(_NOT_INSTALLED_ITEM, _NODE_PACKAGES_ITEM)
+    )
 
 
 def _attachments_text(story: StoryContext) -> str:
@@ -227,6 +267,17 @@ def _attachments_text(story: StoryContext) -> str:
             for u in story.unavailable_attachments
         ]
     return "\n".join(lines)
+
+
+# What the platform does instead of running tests, per toolchain family.
+_NO_TEST_CHECKS = {
+    "python": "it compiles every changed Python file",
+    "node": (
+        "it syntax-checks every changed JavaScript file with `node --check` and type-checks "
+        "TypeScript, JSX and TSX only through the repository's own `typecheck`, `lint` or `build` "
+        "script (nothing else is run)"
+    ),
+}
 
 
 def _story_block(story: StoryContext) -> str:
@@ -249,13 +300,13 @@ def _story_block(story: StoryContext) -> str:
     checks = (
         f"Validation commands the platform will run independently: {commands}."
         if TaskOption.ADD_TESTS in story.task_options
-        else "The platform runs no tests for this Story; it compiles every changed Python file."
+        else f"The platform runs no tests for this Story; {_NO_TEST_CHECKS[story.toolchain]}."
     )
     if story.packages_unavailable:
         checks = (
             "The repository's packages cannot be installed "
             f"({story.packages_unavailable}): they are NOT importable and the platform runs no "
-            "tests for this Story; it compiles every changed Python file. Still write the "
+            f"tests for this Story; {_NO_TEST_CHECKS[story.toolchain]}. Still write the "
             "planned tests (they are delivered unrun), but do not try to run them. This "
             "overrides the instructions above about installed packages and running tests."
         )

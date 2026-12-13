@@ -1,0 +1,9 @@
+{
+  "name": "fx-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "esbuild": "0.24.0",
+    "bufferutil": "4.0.8"
+  }
+}

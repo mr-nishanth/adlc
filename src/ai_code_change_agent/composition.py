@@ -9,12 +9,12 @@ import asyncio
 import contextlib
 import sys
 import uuid
-from collections.abc import AsyncIterator, Callable, Coroutine, Mapping
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -39,6 +39,7 @@ from ai_code_change_agent.application.costs.pricing import PriceTable
 from ai_code_change_agent.application.costs.report import CostQuery, totals
 from ai_code_change_agent.application.costs.service import CostReporter
 from ai_code_change_agent.application.costs.usage import UsageTracker
+from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
 from ai_code_change_agent.application.dependencies.ports import DependencyPreparer
 from ai_code_change_agent.application.git_providers.baseline import BaselineReaders
 from ai_code_change_agent.application.git_providers.delivery import DeliveryPublishers
@@ -76,13 +77,16 @@ from ai_code_change_agent.execution.browser.session import BrowserLimits, reap_o
 from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
 from ai_code_change_agent.execution.docker.image_identity import image_identity_state
 from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
+from ai_code_change_agent.execution.docker.node_dependencies import NodeDependencyPreparer
 from ai_code_change_agent.execution.docker.process import SubprocessRunner
 from ai_code_change_agent.execution.docker.release_manifest import (
     BrowserReleaseManifest,
     ManifestError,
+    NodeReleaseManifest,
     ReleaseManifest,
     image_label,
     load_browser_release_manifest,
+    load_node_release_manifest,
     load_release_manifest,
     release_image_state,
 )
@@ -97,8 +101,9 @@ from ai_code_change_agent.execution.docker.runtime import (
 from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, SandboxManager
 from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
 from ai_code_change_agent.execution_adapters import (
-    ADAPTER_LANGUAGES,
     ExecutionAdapter,
+    accepted_languages,
+    node_adapter,
     python_adapter,
 )
 from ai_code_change_agent.ingress.intake import app_table as app_table
@@ -410,14 +415,25 @@ def build_github_policy(settings: Settings) -> GitHubRequestPolicy:
     )
 
 
+def execution_families(settings: Settings) -> tuple[str, ...]:
+    """The toolchain families an adapter is registered for: Python always, Node only when its
+    execution image is configured (WORKSPACE_NODE_IMAGE). The one gate of the Node adapter and of
+    accepting JavaScript and TypeScript repositories."""
+    return ("python", "node") if settings.workspace_node_image is not None else ("python",)
+
+
 def build_live_repository_resolver(
-    auth: GitHubTokenAuth, policy: GitHubRequestPolicy | None = None
+    auth: GitHubTokenAuth,
+    policy: GitHubRequestPolicy | None = None,
+    families: Iterable[str] = ("python",),
 ) -> LiveRepositoryResolver:
     """The intake's and the multi-repository coordinator's resolver: every selected owner/repo is
     authorised by a live GET with the configured token, and accepted only in a language an
     execution adapter exists for."""
+    # a family's languages are listed only when execution_adapters() registers its adapter
     return LiveRepositoryResolver(
-        GitHubRepositoryClient(auth=auth, policy=policy), languages=ADAPTER_LANGUAGES.values()
+        GitHubRepositoryClient(auth=auth, policy=policy),
+        languages=accepted_languages(families),
     )
 
 
@@ -476,7 +492,15 @@ def build_artifact_service(settings: Settings, aws: AwsClients) -> ArtifactServi
     )
 
 
-def _image(settings: Settings) -> str:
+def _image(settings: Settings, family: str = "python") -> str:
+    """The image that runs for a toolchain family: its own setting, never another family's."""
+    if family == "node":
+        if settings.workspace_root is None or settings.workspace_node_image is None:
+            msg = "WORKSPACE_ROOT and WORKSPACE_NODE_IMAGE are required for Node execution"
+            raise ConfigurationError(msg)
+        if _release_enforced(settings):
+            return _node_release_manifest().image_id
+        return settings.workspace_node_image_id or settings.workspace_node_image
     if settings.workspace_root is None or settings.workspace_image is None:
         msg = "WORKSPACE_ROOT and WORKSPACE_IMAGE are required for execution"
         raise ConfigurationError(msg)
@@ -500,20 +524,36 @@ def _release_manifest() -> ReleaseManifest:
         raise ConfigurationError(f"execution_image_{exc.code}: {exc}") from None
 
 
+@lru_cache(maxsize=1)
+def _node_release_manifest() -> NodeReleaseManifest:
+    """Read once per process, like the Python manifest; no manifest means no approved Node image."""
+    try:
+        return load_node_release_manifest()
+    except ManifestError as exc:
+        raise ConfigurationError(f"execution_image_{exc.code}: {exc}") from None
+
+
 def _require_release_identity(
-    settings: Settings, state_of: Callable[[ReleaseManifest], str]
+    settings: Settings,
+    state_of: Callable[[Any], str],
+    family: str = "python",
 ) -> None:
     """Staging and production run only the image the reviewed release manifest names: that exact
     reference (an immutable digest, never a tag), that image id, that platform. Nothing is pulled
     and no other image is tried; containers then run by the manifest's image id."""
-    manifest = _release_manifest()
-    if settings.workspace_image != manifest.reference or settings.workspace_image_id not in (
-        None,
-        manifest.image_id,
-    ):
+    manifest: ReleaseManifest | NodeReleaseManifest
+    if family == "node":
+        manifest = _node_release_manifest()
+        setting, image = "WORKSPACE_NODE_IMAGE", settings.workspace_node_image
+        pin = settings.workspace_node_image_id
+    else:
+        manifest = _release_manifest()
+        setting, image = "WORKSPACE_IMAGE", settings.workspace_image
+        pin = settings.workspace_image_id
+    if image != manifest.reference or pin not in (None, manifest.image_id):
         msg = (
-            "execution_image_not_approved: WORKSPACE_IMAGE must be exactly the reviewed release "
-            f"reference {manifest.reference} (and WORKSPACE_IMAGE_ID, when set, its image id); "
+            f"execution_image_not_approved: {setting} must be exactly the reviewed release "
+            f"reference {manifest.reference} (and {setting}_ID, when set, its image id); "
             "a tag or any other image is refused in staging and production"
         )
         raise ConfigurationError(msg)
@@ -604,6 +644,32 @@ def build_dependency_preparer(settings: Settings) -> DockerDependencyPreparer:
     )
 
 
+def build_node_dependency_toolchain(settings: Settings) -> NodeDependencyToolchain:
+    """The npm dependency path (`npm ci --ignore-scripts` on the resolver network, registry host
+    only). The egress proxy container runs on the Python image; the install runs in the Node image.
+    Registered with the Node adapter once its validation toolchain exists."""
+    runner = SubprocessRunner()
+    registry = settings.dependency_node_registry_url
+    preparer = NodeDependencyPreparer(
+        root=dependency_root(settings),
+        image=_image(settings, "node"),
+        registry_url=registry,
+        runner=runner,
+        corporate_ca_file=settings.corporate_ca_file,
+        cpus=settings.workspace_cpu_limit,
+        egress=ResolverEgress(
+            runner=runner,
+            image=_image(settings),
+            allow_hosts=egress_hosts(registry),
+            network=settings.dependency_resolver_network,
+            lifetime_seconds=settings.dependency_timeout_seconds + 120,
+        ),
+        max_bytes=settings.dependency_max_bytes,
+        timeout_seconds=settings.dependency_timeout_seconds,
+    )
+    return NodeDependencyToolchain(registry_url=registry, preparer=preparer)
+
+
 def build_reference_tools(
     settings: Settings, usage: UsageTracker | None = None
 ) -> Callable[[str], list[BaseTool]] | None:
@@ -683,9 +749,10 @@ def execution_adapters(
     settings: Settings, preparer: DependencyPreparer | None = None
 ) -> dict[str, ExecutionAdapter]:
     """The one toolchain family -> execution adapter mapping every execution part is derived
-    from. Repository execution is Python only, so the single entry uses WORKSPACE_IMAGE; a profile
-    declaring another toolchain is BLOCKED before any work."""
-    return {
+    from. Python uses WORKSPACE_IMAGE; Node is registered only when WORKSPACE_NODE_IMAGE is
+    configured (execution_families), with its own image and npm dependency path; a profile
+    declaring any other toolchain is BLOCKED before any work."""
+    adapters = {
         "python": python_adapter(
             image=_image(settings),
             max_packages=settings.dependency_max_packages,
@@ -693,6 +760,11 @@ def execution_adapters(
             preparer=preparer,
         )
     }
+    if "node" in execution_families(settings):
+        adapters["node"] = node_adapter(
+            image=_image(settings, "node"), dependencies=build_node_dependency_toolchain(settings)
+        )
+    return adapters
 
 
 def build_sandbox_manager(settings: Settings) -> SandboxManager:
@@ -821,6 +893,40 @@ def require_execution_image(
         _require_release_identity(settings, release or release_image_state)
     image = _image(settings)  # the pinned id when configured: the image that will really run
     state = (check or check_image_present)(image)
+    _require_python_image_state(state, image)
+    if settings.workspace_node_image is not None:  # the Node image gets the same, on its own
+        _require_node_image(settings, check, identity, release)
+
+
+def _require_node_image(
+    settings: Settings,
+    check: Callable[[str], str] | None,
+    identity: Callable[[str, str | None], str] | None,
+    release: Callable[[Any], str] | None,
+) -> None:
+    """The Node image: its own pin, its own release manifest (staging/production) and its own
+    local check (it must declare the node toolchain). Nothing is pulled, no other image is used."""
+    _require_image_identity(settings, identity or image_identity_state, "node")
+    if _release_enforced(settings):
+        _require_release_identity(settings, release or release_image_state, "node")
+    image = _image(settings, "node")
+    state = (check or partial(check_image_present, toolchain="node"))(image)
+    hint = "Run: make image-build-node"
+    if state == "missing":
+        msg = f"node execution image {image} is not built on this machine (never pulled). {hint}"
+        raise ConfigurationError(msg)
+    if state == "wrong_toolchain":
+        msg = (
+            f"image {image} is not a node execution image (it does not declare the node "
+            f"toolchain): WORKSPACE_NODE_IMAGE never falls back to another image. {hint}"
+        )
+        raise ConfigurationError(msg)
+    if state != "present":
+        msg = "Docker is not reachable: start Docker Desktop (or the daemon), then retry"
+        raise ConfigurationError(msg)
+
+
+def _require_python_image_state(state: str, image: str) -> None:
     if state == "missing":
         msg = (
             f"execution image {image} is not built on this machine "
@@ -839,12 +945,20 @@ def require_execution_image(
         raise ConfigurationError(msg)
 
 
-def _require_image_identity(settings: Settings, verify: Callable[[str, str | None], str]) -> None:
+def _require_image_identity(
+    settings: Settings, verify: Callable[[str, str | None], str], family: str = "python"
+) -> None:
     """The pin (WORKSPACE_IMAGE_ID or a name@sha256 WORKSPACE_IMAGE) must hold; a mutable tag
     alone is allowed only until REQUIRE_PINNED_EXECUTION_IMAGE is set. Never pulls, never falls back
-    to another image."""
-    assert settings.workspace_image is not None  # noqa: S101
-    state = verify(settings.workspace_image, settings.workspace_image_id)
+    to another image. The Node image has its own pair (WORKSPACE_NODE_IMAGE[_ID])."""
+    if family == "node":
+        name, image = "WORKSPACE_NODE_IMAGE", settings.workspace_node_image
+        pin = settings.workspace_node_image_id
+    else:
+        name, image = "WORKSPACE_IMAGE", settings.workspace_image
+        pin = settings.workspace_image_id
+    assert image is not None  # noqa: S101
+    state = verify(image, pin)
     if state == "verified":
         return
     if state == "unpinned":
@@ -853,18 +967,18 @@ def _require_image_identity(settings: Settings, verify: Callable[[str, str | Non
             msg = (
                 "the execution image must be pinned (REQUIRE_PINNED_EXECUTION_IMAGE, or APP_ENV "
                 "staging/production) but it is a mutable tag: "
-                "set WORKSPACE_IMAGE_ID=sha256:<image id> (docker image inspect --format "
-                "'{{.Id}}' <image>) or a name@sha256:<digest> WORKSPACE_IMAGE"
+                f"set {name}_ID=sha256:<image id> (docker image inspect --format "
+                f"'{{{{.Id}}}}' <image>) or a name@sha256:<digest> {name}"
             )
             raise ConfigurationError(msg)
-        _log.warning("execution_image_unpinned", image=settings.workspace_image)
+        _log.warning("execution_image_unpinned", image=image)
         return
     if state == "docker_unavailable":
         msg = "Docker is not reachable: start Docker Desktop (or the daemon), then retry"
         raise ConfigurationError(msg)
     msg = (
-        "the local execution image does not match the pin (WORKSPACE_IMAGE_ID / the "
-        f"WORKSPACE_IMAGE digest): it is {state}. Nothing is pulled and no other image is used. "
+        f"the local execution image does not match the pin ({name}_ID / the "
+        f"{name} digest): it is {state}. Nothing is pulled and no other image is used. "
         f"Rebuild or load the pinned image, or correct the pin. {IMAGE_BUILD_HINT}"
     )
     raise ConfigurationError(msg)
@@ -926,7 +1040,7 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
         )
         github_policy = build_github_policy(settings)
         # one live resolver (same extractor and checks) for single- and multi-repository Stories
-        resolver = build_live_repository_resolver(auth, github_policy)
+        resolver = build_live_repository_resolver(auth, github_policy, execution_families(settings))
         coordinator = build_coordinator(
             settings,
             store=DynamoMultiRepoStore(app_table(settings, clients)),

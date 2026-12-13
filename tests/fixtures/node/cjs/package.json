@@ -1,0 +1,12 @@
+{
+  "name": "fx-cjs",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "ms": "2.1.3"
+  }
+}

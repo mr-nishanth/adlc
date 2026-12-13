@@ -1,8 +1,8 @@
 """Platform-owned command policy. Profiles *request* argv commands; this module decides.
 
 Nothing here executes anything. Unknown toolchains, executables, flags or shapes fail closed.
-Repository execution is Python only: "python" is the single toolchain family, a reviewed
-platform setting, never repository data.
+A toolchain family ("python", "node") is a reviewed platform setting, never repository data. The
+node family allows only a syntax check of one JavaScript file and three fixed npm scripts.
 """
 
 import re
@@ -22,6 +22,7 @@ _ENV_VALUE = re.compile(r"[A-Za-z0-9_.:/-]{0,100}")
 ALLOWED_ENV_NAMES = frozenset({"CI", "PYTHONHASHSEED", "TZ", "LANG"})
 _PATH = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,150}")
 _DIGITS = re.compile(r"[0-9]{1,3}")
+_JS_FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,150}\.(?:js|mjs|cjs)")
 
 
 class CommandKind(StrEnum):
@@ -42,6 +43,7 @@ class CommandRule:
     value_flags: Mapping[str, re.Pattern[str]] = field(default_factory=dict)
     positional: re.Pattern[str] | None = None
     max_positional: int = 0
+    min_positional: int = 0
     network: bool = False
 
 
@@ -111,6 +113,25 @@ DEFAULT_TOOLCHAINS: tuple[ToolchainPolicy, ...] = (
                 positional=_PATH,
                 max_positional=5,
             ),
+        ),
+    ),
+    ToolchainPolicy(
+        "node",
+        (
+            # The platform's syntax check of one changed JavaScript file: parse only, nothing of
+            # the repository runs.
+            _rule(
+                K.BUILD,
+                "node",
+                "--check",
+                positional=_JS_FILE,
+                max_positional=1,
+                min_positional=1,
+            ),
+            # The repository's own scripts, by exact name: no arguments, no other script.
+            _rule(K.LINT, "npm", "run", "typecheck"),
+            _rule(K.LINT, "npm", "run", "lint"),
+            _rule(K.BUILD, "npm", "run", "build"),
         ),
     ),
 )
@@ -208,4 +229,6 @@ class CommandPolicy:
                     bad("argv", "too_many_arguments", "too many positional arguments")
                 continue
             bad("argv", "argument_not_allowed", "argument is not permitted for this command")
+        if positionals < rule.min_positional:
+            bad("argv", "argument_missing", "a required argument is missing")
         return out

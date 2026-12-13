@@ -45,8 +45,9 @@ _LIVE_FIX: dict[str, tuple[str, ...]] = {
     "github_rate_limited": ("The git host's rate limit was reached; wait a little and run again.",),
     "github_unavailable": ("The git host could not be reached; check the network and run again.",),
     REPOSITORY_PROFILE_UNSUPPORTED: (
-        "ACCA works on active (not archived) Python repositories only: support for other "
-        "languages is not built yet. Choose another repository.",
+        "ACCA works on active (not archived) repositories in a supported language only "
+        "(Python, plus JavaScript and TypeScript where enabled): "
+        "support for other languages is not built yet. Choose another repository.",
     ),
     REPOSITORY_IDENTITY_CHANGED: ("The name now points to another repository; file a new issue.",),
 }

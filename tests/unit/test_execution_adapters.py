@@ -34,7 +34,11 @@ from ai_code_change_agent.domain.repositories.templates import builtin_profile_d
 from ai_code_change_agent.domain.repositories.toolchains import single_toolchain
 from ai_code_change_agent.execution.docker.python_toolchain import PYTHON_CONTAINER
 from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, SandboxManager
-from ai_code_change_agent.execution_adapters import ADAPTER_LANGUAGES, ExecutionAdapter
+from ai_code_change_agent.execution_adapters import (
+    ADAPTER_LANGUAGES,
+    ExecutionAdapter,
+    accepted_languages,
+)
 from ai_code_change_agent.orchestration.steps import dependency_preparation
 from ai_code_change_agent.validation.adapter import ChecksBlocked, ChecksContext, ChecksRun
 from ai_code_change_agent.validation.decision import blocking_reason
@@ -513,8 +517,8 @@ async def test_a_second_adapter_runs_through_the_unchanged_workflow(tmp_path: Pa
 def test_the_accepted_repository_languages_are_the_adapters_languages(tmp_path: Path) -> None:
     """One source of truth: a repository language is accepted only when an adapter can build and
     validate it; no setting widens that."""
-    assert set(ADAPTER_LANGUAGES) == set(execution_adapters(_settings(tmp_path)))
-    assert list(ADAPTER_LANGUAGES.values()) == ["Python"]
+    assert accepted_languages(execution_adapters(_settings(tmp_path))) == ["Python"]
+    assert ADAPTER_LANGUAGES == {"python": ("Python",), "node": ("JavaScript", "TypeScript")}
 
 
 async def test_a_language_without_an_adapter_is_refused_as_not_built_yet() -> None:

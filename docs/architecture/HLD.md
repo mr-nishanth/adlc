@@ -20,7 +20,7 @@ In scope (implemented on `main`):
 - Durable Jira outcome comments (posted whenever Jira REST is configured).
 - Same-PR review revisions (ADR-022): an authorised `/revise <feedback>` Jira comment on a delivered single-repository issue runs a new attempt from the draft PR's head and fast-forwards the same branch (no second PR, never a force push), bounded by `AGENT_MAX_REVIEW_REVISIONS`.
 - Multi-repository issues (up to `MULTI_REPO_MAX_REPOSITORIES`, default 5) as a parent with one child attempt per repository.
-- Python repositories only: one execution image and a `python`-only command policy.
+- Python repositories, plus JavaScript/TypeScript (npm, one root project) when the optional Node image is configured: one execution image and command-policy family per toolchain, Node tests NOT RUN (see [NODE-EXECUTION.md](../NODE-EXECUTION.md)); other languages are refused.
 
 Out of scope: non-Python toolchains, automatic merging, Jira transitions or field edits, any HTTP admin API (operations are a CLI), and applied production infrastructure as code (`infra/terraform/aws` has been applied to Floci only, never to AWS).
 

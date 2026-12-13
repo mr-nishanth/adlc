@@ -49,9 +49,9 @@ def test_checkout_does_not_keep_the_token() -> None:
 HARNESS = [s for s in STEPS if "scripts/linux_sandbox_acceptance.py" in s.get("run", "")]
 
 
-def test_it_runs_the_existing_harness_for_both_runtimes_and_requires_linux() -> None:
-    assert len(HARNESS) == 2
-    for step, profile in zip(HARNESS, ("python", "browser"), strict=True):
+def test_it_runs_the_existing_harness_for_every_runtime_and_requires_linux() -> None:
+    assert len(HARNESS) == 3
+    for step, profile in zip(HARNESS, ("python", "browser", "node"), strict=True):
         assert "--require-linux" in step["run"] and f"--profile {profile}" in step["run"]
         assert step["run"].count("pytest") == 0  # no custom command bypasses the harness
 
@@ -61,9 +61,20 @@ def test_the_evidence_says_the_images_were_pulled_by_digest() -> None:
         assert step["env"] == {"IMAGE_PIN_SOURCE": "pulled-by-digest"}
 
 
-def test_it_checks_the_boundary_between_the_two_runtimes() -> None:
+def test_it_checks_the_boundary_between_the_runtimes() -> None:
     step = next(s for s in STEPS if "test_cross_runtime_docker.py" in s.get("run", ""))
     assert step["env"] == {"REQUIRE_DOCKER": "1"}  # it cannot skip there
+
+
+def test_the_node_harness_comes_after_the_two_it_did_not_change() -> None:
+    names = [s.get("name", "") for s in STEPS]
+    python, browser, node = (
+        next(i for i, n in enumerate(names) if n.startswith(f"{p} runtime acceptance"))
+        for p in ("Python", "Browser", "Node")
+    )
+    assert python < browser < node
+    assert "--profile node" in STEPS[node]["run"]
+    assert "var/linux-node-evidence.json" in STEPS[node]["run"]
 
 
 def test_the_harness_exit_code_is_the_step_exit_code() -> None:
@@ -77,15 +88,18 @@ def test_the_harness_exit_code_is_the_step_exit_code() -> None:
     assert "exit 0" not in TEXT
 
 
-def test_both_approved_images_are_pulled_by_digest_and_never_built() -> None:
+def test_every_approved_image_is_pulled_by_digest_and_never_built() -> None:
     runs = "\n".join(s["run"] for s in STEPS if "run" in s)
-    assert "release/execution-image.json" in runs and "release/browser-image.json" in runs
+    for manifest in ("execution", "browser", "node"):
+        assert f"release/{manifest}-image.json" in runs
+    assert "pull release/node-image.json WORKSPACE_NODE" in runs
+    assert "check_execution_image.py check --target node" in runs
     assert "docker pull" in runs and "sha256:[0-9a-f]{64}" in runs  # validated before the pull
     assert ".image_id" in runs  # the pulled image must be the manifest's, not merely present
     assert "build" not in runs.replace("docker buildx", "")
     # no digest or tag is typed into the workflow: the reviewed manifests are the only source
     assert not re.search(r"sha256:[0-9a-f]{64}", TEXT)
-    assert not re.search(r"acca-(execution-python|browser):", TEXT)
+    assert not re.search(r"acca-(execution-python|execution-node|browser):", TEXT)
 
 
 def test_it_uploads_the_evidence_even_when_the_run_fails_and_fails_when_it_is_missing() -> None:
@@ -94,6 +108,8 @@ def test_it_uploads_the_evidence_even_when_the_run_fails_and_fails_when_it_is_mi
     assert up["with"]["if-no-files-found"] == "error"
     assert "var/linux-sandbox-evidence.json" in up["with"]["path"]
     assert "var/linux-browser-evidence.json" in up["with"]["path"]
+    assert "var/linux-node-evidence.json" in up["with"]["path"]
+    assert "var/linux-node-output.log" in up["with"]["path"]
 
 
 @pytest.mark.parametrize(

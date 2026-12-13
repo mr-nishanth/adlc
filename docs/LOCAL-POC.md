@@ -275,6 +275,7 @@ Values are passed to the command as text: quotes, `$` and `;` in them run nothin
 | `make doctor` | prerequisite check (uv, Python 3.12, Docker, architecture, CA); needs only python3 | no |
 | `make install` | install the locked dependencies | `.venv` |
 | `make image-build FORCE=1` | build the execution image; without `FORCE=1` skipped when the tag exists; optional `CORPORATE_CA_FILE` | a Docker image |
+| `make image-build-node` | the same for the Node execution image (`WORKSPACE_NODE_IMAGE`, local use only) | a Docker image |
 | `make image-build-browser` | the same for the browser image | a Docker image |
 | `make image-status` | both images: present or missing, tag, short id | no |
 | `make check` | lint, type check and tests | local test data |
