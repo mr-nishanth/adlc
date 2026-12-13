@@ -212,7 +212,10 @@ async def test_a_missing_native_binary_of_an_install_script_package_is_blocked(
     root = FIXTURES / "scripts"
     files = {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
     files["package.json"] = _pkg(
-        build="node -e \"require('node-gyp-build')('/workspace/node_modules/bufferutil')\""
+        # the from-source build output the skipped install script would have produced; the package
+        # also ships prebuilt binaries for some platforms (linux-x64), so a prebuild lookup would
+        # pass there and prove nothing
+        build="node -e \"require('/workspace/node_modules/bufferutil/build/Release/bufferutil.node')\""
     )
     status, reason, detail = await _check(tmp_path, "src/v.jsx", JSX, files, str(site))
     assert (status, reason) == (CheckStatus.BLOCKED, "dependency_install_scripts_unsupported"), (

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "profile": "node",
+  "repository": "ghcr.io/mr-nishanth/acca-execution-node",
+  "digest": "sha256:cc78f90c858043bb3aa2332ced23951c09290da964ca1ac343a75eb1b1bdf506",
+  "platform": "linux/amd64",
+  "image_id": "sha256:32cdbc26f763767f4b06c242201017adadf75820cc0677daa1664159ed244495",
+  "source_commit": "9761a286bba4bf95c4a1a04108a359a6595159ab",
+  "build_run": "https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/49073117262"
+}
