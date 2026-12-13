@@ -2,7 +2,7 @@
 # Runs as root before every start of acca-worker.service: writes the worker secret to a root-only
 # env file and loads the approved images. Secret values are never printed.
 # Environment (from /etc/acca/worker.env): WORKER_SECRET_ID, WORKER_SECRET_REGION,
-# WORKSPACE_IMAGE, BROWSER_ENABLED, BROWSER_IMAGE.
+# WORKSPACE_IMAGE, BROWSER_ENABLED, BROWSER_IMAGE and, only with node_enabled, WORKSPACE_NODE_IMAGE.
 set -eu
 umask 077
 run_dir=${ACCA_RUN_DIR:-/run/acca}
@@ -38,4 +38,9 @@ load_image() {
 load_image "$WORKSPACE_IMAGE"
 if [ "${BROWSER_ENABLED:-false}" = true ]; then
   load_image "$BROWSER_IMAGE"
+fi
+# A name@sha256 reference: the pull verifies the content; the worker then checks
+# WORKSPACE_NODE_IMAGE_ID before it takes a job.
+if [ -n "${WORKSPACE_NODE_IMAGE:-}" ]; then
+  load_image "$WORKSPACE_NODE_IMAGE"
 fi

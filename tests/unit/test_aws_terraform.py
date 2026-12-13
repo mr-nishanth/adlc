@@ -109,12 +109,14 @@ def test_every_environment_variable_the_stack_sets_is_a_setting(path: Path) -> N
     assert names - NOT_SETTINGS <= setting_names()
 
 
-def run_prepare(tmp_path: Path, secret: str) -> subprocess.CompletedProcess[str]:
-    """acca-prepare.sh with stand-ins for the AWS CLI and docker."""
+def run_prepare(tmp_path: Path, secret: str, **extra: str) -> subprocess.CompletedProcess[str]:
+    """acca-prepare.sh with stand-ins for the AWS CLI and docker. The docker stand-in records its
+    arguments in tmp_path/docker.log and has no image yet, so every load is a pull."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (tmp_path / "secret").write_text(secret)
-    for name, body in (("aws", f'cat "{tmp_path}/secret"'), ("docker", "exit 0")):
+    docker = f'echo "$*" >>"{tmp_path}/docker.log"; [ "$1" != image ]'
+    for name, body in (("aws", f'cat "{tmp_path}/secret"'), ("docker", docker)):
         (bin_dir / name).write_text(f"#!/bin/sh\n{body}\n")
         (bin_dir / name).chmod(0o755)
     env = {
@@ -123,6 +125,7 @@ def run_prepare(tmp_path: Path, secret: str) -> subprocess.CompletedProcess[str]
         "WORKER_SECRET_ID": "acca/worker",
         "WORKER_SECRET_REGION": "us-east-1",
         "WORKSPACE_IMAGE": "example/image",
+        **extra,
     }
     return subprocess.run(  # noqa: S603 - our own script
         ["/bin/sh", str(PREPARE)], env=env, capture_output=True, text=True, check=False
@@ -154,3 +157,92 @@ def test_prepare_refuses_a_bad_secret_without_printing_it(tmp_path: Path, secret
     assert done.returncode != 0
     assert "hunter2" not in done.stdout + done.stderr
     assert not (tmp_path / "run" / "secrets.env").exists()
+
+
+# ---- the Node execution image (optional; off keeps a Python-only worker unchanged) ---------------
+
+NODE_MANIFEST = json.loads((REPO / "release" / "node-image.json").read_text())
+IMAGE_ID = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def variable_block(name: str) -> str:
+    match = re.search(
+        rf'^variable "{name}" {{\n(.*?)^}}', (STACK / "variables.tf").read_text(), re.M | re.S
+    )
+    assert match, name
+    return match.group(1)
+
+
+def test_node_is_optional_and_off_by_default() -> None:
+    block = variable_block("node_enabled")
+    assert re.search(r"^\s+type\s+= bool$", block, re.M)
+    assert re.search(r"^\s+default\s+= false$", block, re.M)
+    # the local Floci instance is arm64 and the approved node image linux/amd64, like the browser
+    assert re.search(
+        r"^node_enabled\s+= false$", (STACK / "floci" / "floci.tfvars").read_text(), re.M
+    )
+
+
+def test_node_settings_are_the_reviewed_manifest_by_digest_and_image_id() -> None:
+    worker = (STACK / "worker.tf").read_text()
+    assert 'file("${path.module}/../../../release/node-image.json")' in worker
+    assert re.search(
+        r'WORKSPACE_NODE_IMAGE\s+= "\$\{local\.node_image\.repository\}@\$\{local\.node_image\.digest\}"',
+        worker,
+    )
+    assert re.search(r"WORKSPACE_NODE_IMAGE_ID\s+= local\.node_image\.image_id", worker)
+    # an immutable digest reference, never a mutable tag, and a full image id
+    assert IMAGE_ID.fullmatch(NODE_MANIFEST["digest"])
+    assert IMAGE_ID.fullmatch(NODE_MANIFEST["image_id"])
+    assert ":" not in NODE_MANIFEST["repository"].rsplit("/", 1)[-1]
+    # Terraform refuses a manifest that is not digest + image id before the instance changes
+    assert 'regex("^sha256:[0-9a-f]{64}$", local.node_image.digest)' in worker
+    assert 'regex("^sha256:[0-9a-f]{64}$", local.node_image.image_id)' in worker
+    assert (
+        Settings(
+            _env_file=None,
+            workspace_node_image=f"{NODE_MANIFEST['repository']}@{NODE_MANIFEST['digest']}",
+            workspace_node_image_id=NODE_MANIFEST["image_id"],
+        ).workspace_node_image_id
+        == NODE_MANIFEST["image_id"]
+    )
+
+
+def test_node_settings_are_set_only_when_node_is_enabled() -> None:
+    worker = (STACK / "worker.tf").read_text()
+    node = re.search(
+        r"\{\s*for key, value in \{(.*?)\} : key => value if var\.node_enabled\s*\}", worker, re.S
+    )
+    assert node, "the Node settings must be a map that is empty unless var.node_enabled"
+    assert set(re.findall(r"^\s+([A-Z][A-Z0-9_]+)\s+=", node.group(1), re.M)) == {
+        "WORKSPACE_NODE_IMAGE",
+        "WORKSPACE_NODE_IMAGE_ID",
+    }
+    outside = worker.replace(node.group(0), "")
+    assert "WORKSPACE_NODE" not in outside
+
+
+def test_prepare_loads_no_node_image_when_node_is_off(tmp_path: Path) -> None:
+    done = run_prepare(tmp_path, json.dumps({"APPROVAL_SIGNING_KEY": "k"}))
+
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "docker.log").read_text().splitlines() == [
+        "image inspect example/image",
+        "pull --quiet example/image",
+    ]
+
+
+def test_prepare_pulls_the_node_image_by_digest(tmp_path: Path) -> None:
+    node = f"{NODE_MANIFEST['repository']}@{NODE_MANIFEST['digest']}"
+    done = run_prepare(
+        tmp_path,
+        json.dumps({"APPROVAL_SIGNING_KEY": "k"}),
+        WORKSPACE_NODE_IMAGE=node,
+        WORKSPACE_NODE_IMAGE_ID=NODE_MANIFEST["image_id"],
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "docker.log").read_text().splitlines()[-2:] == [
+        f"image inspect {node}",
+        f"pull --quiet {node}",
+    ]

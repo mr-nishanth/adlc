@@ -34,7 +34,8 @@ Know before you run it:
   credentials are `test`/`test`. It cannot reach your AWS account.
 
 Floci does **not** show: IAM enforcement, Bedrock, SSM Session Manager, security groups, the
-instance metadata hop limit, volume encryption, the alarm firing, or the approved linux/amd64 images.
+instance metadata hop limit, volume encryption, the alarm firing, or the approved linux/amd64 images
+(the browser and Node images are off there: `browser_enabled = false`, `node_enabled = false`).
 
 ### A real run on the local instance (optional; calls Jira, GitHub and a paid model)
 
@@ -78,7 +79,16 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
 - Jira site URL, account email, API token and project keys; a GitHub token
   ([SETUP-GITHUB-PAT.md](../SETUP-GITHUB-PAT.md)); the commit author name and email.
 - The instance must be able to pull the approved images named in `release/*.json` from GHCR. If the
-  packages are private, run `sudo docker login ghcr.io` once on the instance.
+  packages are private, run `sudo docker login ghcr.io` once on the instance (a token with
+  `read:packages` only, typed on the instance, never put in Terraform or `worker_environment`). A settings
+  change such as turning `node_enabled` on replaces the instance and the login is lost with it; a failed
+  image pull stops the worker for Python jobs too, so prefer making the packages public.
+- Node/React repositories (optional): set `node_enabled = true`. The worker then also loads the
+  approved Node image, `release/node-image.json` (`acca-execution-node`), by digest, and gets
+  `WORKSPACE_NODE_IMAGE` (`<repository>@<digest>`) and `WORKSPACE_NODE_IMAGE_ID` (its image id);
+  `ARTIFACT_ROOT`, which the Node dependency bundle needs, is always set. Off (the default) sets
+  nothing Node-specific and the worker stays Python-only: a JavaScript/TypeScript repository is
+  refused with `repository_profile_unsupported` ([NODE-EXECUTION.md](../NODE-EXECUTION.md)).
 
 ## 3. Apply
 
