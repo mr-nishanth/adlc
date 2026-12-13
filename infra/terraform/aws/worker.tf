@@ -6,6 +6,7 @@ locals {
 
   execution_image = jsondecode(file("${path.module}/../../../release/execution-image.json"))
   browser_image   = jsondecode(file("${path.module}/../../../release/browser-image.json"))
+  node_image      = jsondecode(file("${path.module}/../../../release/node-image.json"))
 
   source_archive = coalesce(var.source_archive_path, "${path.module}/../../../dist/acca-source.tar.gz")
 }
@@ -129,6 +130,12 @@ locals {
       WORKER_SECRET_ID     = aws_secretsmanager_secret.worker.arn
       WORKER_SECRET_REGION = var.aws_region
     },
+    # Node execution (docs/NODE-EXECUTION.md): only with node_enabled, else nothing is set and the
+    # worker stays Python-only. The reviewed manifest's digest and image id, never a tag.
+    { for key, value in {
+      WORKSPACE_NODE_IMAGE    = "${local.node_image.repository}@${local.node_image.digest}"
+      WORKSPACE_NODE_IMAGE_ID = local.node_image.image_id
+    } : key => value if var.node_enabled },
     var.worker_environment,
   )
 }
@@ -179,5 +186,13 @@ resource "aws_instance" "worker" {
   lifecycle {
     # A newer Ubuntu AMI alone does not replace a running worker.
     ignore_changes = [ami]
+
+    precondition {
+      condition = !var.node_enabled || (
+        can(regex("^sha256:[0-9a-f]{64}$", local.node_image.digest)) &&
+        can(regex("^sha256:[0-9a-f]{64}$", local.node_image.image_id))
+      )
+      error_message = "release/node-image.json must name the Node image by digest and image id (sha256:<64 hex>)."
+    }
   }
 }

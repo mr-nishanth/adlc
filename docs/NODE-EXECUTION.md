@@ -2,7 +2,7 @@
 
 ACCA stays a Python application. A repository whose GitHub primary language is JavaScript or TypeScript runs through the same pipeline as a Python one: the same sandbox hardening, validation engine, evidence contracts and Jira policy. Only the pieces that must know the toolchain are Node-specific, and they sit behind one `ExecutionAdapter` record (family `node`; see [ADR record "Execution adapters"](ARCHITECTURE-DECISIONS.md)). Nothing here is framework-aware: a React/Vite app, an Express service, plain JavaScript and TypeScript are all "an npm project", detected and checked from repository evidence only (`package.json`, `package-lock.json`, scripts, `engines`).
 
-The adapter is registered only when `WORKSPACE_NODE_IMAGE` is set (and `ARTIFACT_ROOT`, for the dependency bundle). Without it the worker is Python-only and a JavaScript/TypeScript repository is refused with `repository_profile_unsupported`. Python behaviour is unchanged.
+The adapter is registered only when `WORKSPACE_NODE_IMAGE` is set (and `ARTIFACT_ROOT`, for the dependency bundle). Without it the worker is Python-only and a JavaScript/TypeScript repository is refused with `repository_profile_unsupported`. Python behaviour is unchanged. On the AWS worker, Terraform's `node_enabled = true` sets both from `release/node-image.json` and loads the image by digest; off by default ([aws/DEPLOY.md](aws/DEPLOY.md)).
 
 ## Scope
 

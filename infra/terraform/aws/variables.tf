@@ -118,6 +118,12 @@ variable "browser_enabled" {
   default     = true
 }
 
+variable "node_enabled" {
+  description = "Also accept JavaScript/TypeScript (Node, React) repositories: load the approved Node execution image (release/node-image.json) and set WORKSPACE_NODE_IMAGE and WORKSPACE_NODE_IMAGE_ID. Off by default: the worker stays Python-only."
+  type        = bool
+  default     = false
+}
+
 variable "worker_environment" {
   description = "Further non-secret worker settings (docs/CONFIGURATION.md), overriding the ones the stack sets. Never put a secret here: it ends up in the state and the user data."
   type        = map(string)
