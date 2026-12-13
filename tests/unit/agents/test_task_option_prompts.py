@@ -102,6 +102,17 @@ def test_the_node_implementation_prompt_names_node_checks_not_python() -> None:
     assert implementation_system((), "python") == IMPLEMENTATION_SYSTEM
 
 
+def test_by_default_the_node_prompts_never_ask_for_tests() -> None:
+    system = implementation_system((), "node")
+    assert "new behaviour has tests" not in system and "build, test and diagnose" not in system
+    assert "never create, modify or delete a test file" in system
+    assert "do not run the\n   test suite" in system
+    plan_system = planning_system((), "node")
+    assert "the tests you will add or update" not in plan_system
+    assert "EMPTY `tests` list" in plan_system
+    assert "new behaviour has tests" in implementation_system((TaskOption.ADD_TESTS,), "node")
+
+
 def test_the_node_planning_prompt_names_the_lockfile_not_python_packages() -> None:
     for options in ((), (TaskOption.ADD_TESTS,)):
         system = planning_system(options, "node")

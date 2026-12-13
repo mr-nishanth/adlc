@@ -117,7 +117,7 @@ async def test_typescript_and_jsx_are_never_given_to_node(
 ) -> None:
     status, reason, _ = await _check(tmp_path, path, content)
     assert status is CheckStatus.BLOCKED  # not parsed by node, and nothing else proves them
-    assert reason in {"typecheck_unavailable", "check_script_unavailable"}
+    assert reason == "check_script_unavailable"
 
 
 def test_node_itself_rejects_valid_typescript_and_jsx_which_is_why(tmp_path: Path) -> None:
@@ -178,9 +178,38 @@ async def test_a_jsx_change_is_judged_by_the_repository_lint_script_in_the_sandb
     status, reason, detail = await _check(tmp_path, "src/view.jsx", JSX, files, str(bundle))
     assert status is CheckStatus.PASSED, (reason, detail)
     assert "npm run lint: passed" in detail and "typecheck" not in detail
-    failing = {**files, "lint.js": b"process.exit(3);\n"}
+    failing = {**files, "lint.js": b"process.exit(3);\n"}  # red before the change too (T9)
     status, reason, _ = await _check(tmp_path, "src/view.jsx", JSX, failing, str(bundle))
-    assert (status, reason) == (CheckStatus.FAILED, "check_script_failed")
+    assert (status, reason) == (CheckStatus.BLOCKED, "check_failed_before_change")
+
+
+# fails while any file in src/ holds the word BAD (exit code only)
+BAD_LINT = (
+    b"const fs = require('node:fs');\n"
+    b"const bad = fs.readdirSync('src').some((f) => fs.readFileSync('src/' + f, 'utf8').includes('BAD'));\n"
+    b"process.exit(bad ? 1 : 0);\n"
+)
+
+
+async def test_a_failing_lint_is_blamed_on_the_change_only_when_the_base_passes(
+    tmp_path: Path,
+) -> None:
+    """T9, real sandbox: the same lint script runs once more on the untouched base tree (the
+    workspace reset to the baseline, same image, bundle mount and hardening). Base green and
+    after red is FAILED (the change broke it); base red and after red is BLOCKED
+    check_failed_before_change (the repository was red already, never repaired)."""
+    bundle = tmp_path / "deps" / "bundle"
+    bundle.mkdir(parents=True)
+    files = {**BASE, "package.json": _pkg(lint="node lint.js"), "lint.js": BAD_LINT}
+    green = {**files, "src/ok.js": b"module.exports = 1;\n"}
+    status, reason, detail = await _check(
+        tmp_path, "src/view.jsx", b"BAD <p/>;\n", green, str(bundle)
+    )
+    assert (status, reason) == (CheckStatus.FAILED, "check_script_failed"), detail
+    red = {**files, "src/old.js": b"// BAD\nmodule.exports = 1;\n"}
+    status, reason, detail = await _check(tmp_path, "src/view.jsx", JSX, red, str(bundle))
+    assert (status, reason) == (CheckStatus.BLOCKED, "check_failed_before_change"), detail
+    assert "npm run lint was already failing before the change" in detail
 
 
 async def test_a_js_file_with_jsx_defers_to_the_repository_script(tmp_path: Path) -> None:

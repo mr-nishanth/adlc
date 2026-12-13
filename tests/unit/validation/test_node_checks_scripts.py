@@ -104,7 +104,7 @@ async def test_jsx_without_a_dependency_bundle_is_blocked(tmp_path: Path) -> Non
 
 async def test_a_failing_lint_or_build_script_fails_with_its_own_reason(tmp_path: Path) -> None:
     runner = FakeRunner()
-    _answer(runner, 1, b"src/view.jsx 3:1 error no-undef\n")
+    _answer(runner, 1, b"src/view.jsx 3:1 error no-undef\n", base=0)
     report, _, _ = await _validate(tmp_path, (JSX,), runner, files=_files({"lint": "eslint ."}))
     syntax = _syntax(report)
     assert syntax.status is CheckStatus.FAILED and syntax.reason_code == "check_script_failed"
@@ -184,7 +184,7 @@ async def test_other_failures_stay_failed_even_with_install_script_packages(
     tmp_path: Path, stderr: bytes
 ) -> None:
     runner = FakeRunner()
-    _answer(runner, 2, stderr)
+    _answer(runner, 2, stderr, base=0)
     files = _files({"typecheck": "tsc"}, _lock("esbuild"))
     report, _, _ = await _validate(tmp_path, (TS,), runner, files=files)
     assert _syntax(report).status is CheckStatus.FAILED
@@ -200,7 +200,7 @@ async def test_a_missing_module_without_install_script_packages_stays_failed(
     tmp_path: Path,
 ) -> None:
     runner = FakeRunner()
-    _answer(runner, 1, ESBUILD_MISSING)
+    _answer(runner, 1, ESBUILD_MISSING, base=0)
     report, _, _ = await _validate(
         tmp_path, (TS,), runner, files=_files({"typecheck": "tsc"}, _lock())
     )
@@ -235,12 +235,33 @@ async def test_typescript_family_changes_use_the_typecheck_script_whatever_the_r
 
 
 @pytest.mark.parametrize("change", TS_CASES.values(), ids=TS_CASES.keys())
-async def test_typescript_family_changes_never_fall_back_to_lint_or_build(
+@pytest.mark.parametrize(
+    ("scripts", "expected"),
+    [({"lint": "eslint .", "build": "tsc"}, "lint"), ({"build": "tsc"}, "build")],
+)
+async def test_typescript_family_changes_fall_back_to_lint_then_build_like_tsx(
+    tmp_path: Path, change: FileChange, scripts: dict[str, str], expected: str
+) -> None:
+    report, _, fake = await _validate(tmp_path, (change,), files=_files(scripts))
+    assert _commands(fake) == [["npm", "run", expected]]  # never node --check on TypeScript
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.PASSED
+    assert f"npm run {expected}: passed" in (syntax.detail or "")
+    assert "weaker proof, not a type check" in (syntax.detail or "")
+    assert "typecheck" not in (syntax.detail or "")  # a lint/build pass is never a type check
+
+
+TS_OR_CONFIG = {**TS_CASES, "tsconfig": FileChange("tsconfig.app.json", ChangeOp.CREATE, b"{}")}
+
+
+@pytest.mark.parametrize("change", TS_OR_CONFIG.values(), ids=TS_OR_CONFIG.keys())
+async def test_typescript_family_changes_without_any_check_script_are_blocked(
     tmp_path: Path, change: FileChange
 ) -> None:
-    files = _files({"lint": "eslint .", "build": "tsc"})
-    report, _, fake = await _validate(tmp_path, (change,), files=files)
-    assert _syntax(report).reason_code == "typecheck_unavailable" and fake.runs() == []
+    report, _, fake = await _validate(tmp_path, (change,), files=_files({"start": "node ."}))
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.BLOCKED and syntax.reason_code == "check_script_unavailable"
+    assert fake.runs() == [] and report.decision is Decision.BLOCKED
 
 
 @pytest.mark.parametrize("name", ["src/n.js", "src/n.mjs", "src/n.cjs"])
@@ -487,12 +508,14 @@ async def test_deleting_a_code_file_runs_the_repository_check(tmp_path: Path, pa
     assert _syntax(report).status is CheckStatus.PASSED
 
 
-async def test_deleting_a_typescript_file_without_a_typecheck_script_is_blocked(
+async def test_deleting_a_typescript_file_without_a_typecheck_script_runs_lint(
     tmp_path: Path,
 ) -> None:
     change = FileChange("src/b.ts", ChangeOp.DELETE, None)
     report, _, fake = await _validate(tmp_path, (change,), files=_files({"lint": "eslint ."}))
-    assert _syntax(report).reason_code == "typecheck_unavailable" and fake.runs() == []
+    assert _commands(fake) == [["npm", "run", "lint"]]
+    assert _syntax(report).status is CheckStatus.PASSED
+    assert "weaker proof" in (_syntax(report).detail or "")
 
 
 async def test_a_package_json_change_runs_the_repository_check(tmp_path: Path) -> None:
@@ -530,6 +553,7 @@ async def test_a_stack_frame_inside_a_native_package_is_not_attribution(tmp_path
         b"Error: ENOENT: no such file or directory, open '/workspace/src/data.json'\n"
         b"    at Object.openSync (node:fs:573:18)\n"
         b"    at build (/workspace/node_modules/esbuild/lib/main.js:10:5)\n",
+        base=0,
     )
     files = _files({"typecheck": "tsc"}, _lock("esbuild"))
     report, _, _ = await _validate(tmp_path, (TS,), runner, files=files)
@@ -551,7 +575,7 @@ async def test_a_repository_error_that_merely_mentions_an_install_script_package
     tmp_path: Path, stderr: bytes
 ) -> None:
     runner = FakeRunner()
-    _answer(runner, 2, stderr)
+    _answer(runner, 2, stderr, base=0)
     files = _files({"typecheck": "tsc"}, _lock("esbuild"))
     report, _, _ = await _validate(tmp_path, (TS,), runner, files=files)
     syntax = _syntax(report)

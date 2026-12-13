@@ -77,6 +77,16 @@ BLOCKED_HINTS: dict[str, str] = {
         "script, or its packages are not available to run it"
     ),
     "check_script_failed": "the repository's lint or build script reported errors in the change",
+    "check_failed_before_change": (
+        "the repository's typecheck, lint or build script was already failing before the change "
+        "(it fails on the untouched base commit too), so it cannot tell whether the change made "
+        "it worse; make that script pass on the default branch, then file a new issue"
+    ),
+    "check_baseline_unavailable": (
+        "the repository script that failed after the change could not be run to a verdict on the "
+        "tree before the change (a timeout, a missing tool or the sandbox), so the failure "
+        "cannot be attributed; an operator should check the worker host"
+    ),
     "dependency_install_scripts_unsupported": (
         "a check needs the native build of a package whose install script the platform never "
         "runs; this repository cannot be validated here"
