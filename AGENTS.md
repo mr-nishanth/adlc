@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for any coding agent working in this repository. Product: **AI Code Change Agent**: Jira issue (any type) to draft pull request for any authorised **Python** repository (execution and validation: Python and, behind its own image setting, Node.js with npm; see `docs/NODE-EXECUTION.md`). Current architecture: `docs/architecture/HLD.md` and `docs/architecture/LLD.md`.
+Rules for any coding agent working in this repository. Product: **AI Code Change Agent**: Jira issue (any type) to draft pull request for any authorised Python repository, or JavaScript/TypeScript (npm) repository when `WORKSPACE_NODE_IMAGE` is set (see `docs/NODE-EXECUTION.md`). Current architecture: `docs/architecture/HLD.md` and `docs/architecture/LLD.md`.
 
 ## Architecture (fixed)
 - **One parent LangGraph workflow** (`orchestration/langgraph`), **one Deep Agent** (`agents/coding`, Deep Agents SDK `create_deep_agent`) and **one independent Python validation engine** (`validation/`). Do not add agent roles (no separate analyzer or planner agents) or agent services.

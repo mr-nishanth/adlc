@@ -1,6 +1,6 @@
 # ADR-021: Owner-scoped credentials and Jira-field-authoritative repository selection
 
-> 2026-12-10: superseded in part. One token, `APP_GITHUB_TOKEN`, is used for every repository; the per-owner tokens and the `GITHUB_PAT_*` settings were removed.
+> 2026-12-10: field-based repository selection superseded by [ADR-023](ADR-023-summary-keyword-repository-mapping.md) (Summary keywords only). Also superseded in part: one token, `APP_GITHUB_TOKEN`, is used for every repository; the per-owner tokens and the `GITHUB_PAT_*` settings were removed.
 
 Status: accepted (2026-12-03). Amends ADR-019 (live PAT resolution) and ADR-013 (multi-repository fan-out); ADR-020 unchanged.
 

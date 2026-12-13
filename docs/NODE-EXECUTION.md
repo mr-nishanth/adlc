@@ -59,7 +59,7 @@ No weakening of the sandbox: `--network none`, read-only root, non-root user, al
 
 ## Acceptance
 
-`scripts/linux_sandbox_acceptance.py --profile node` (hardening, dependency-bundle and validation tests of the Node image; the record must name the pinned image id), the cross-runtime test (the Node sandbox shares no mount, network or socket with the Python and browser runtimes) and the third image pull in `linux-sandbox-acceptance.yml`. Neither workflow has been dispatched yet.
+`scripts/linux_sandbox_acceptance.py --profile node` (hardening, dependency-bundle and validation tests of the Node image; the record must name the pinned image id), the cross-runtime test (the Node sandbox shares no mount, network or socket with the Python and browser runtimes) and the third image pull in `linux-sandbox-acceptance.yml`. `node-image-release` was dispatched (run 49073117262; the digest is in `release/node-image.json`), and the latest genuine Linux run of `linux-sandbox-acceptance.yml` (49082550852 on `c14699d`) passed the Node profile (27 tests) and the cross-runtime boundary (5 tests), none skipped.
 
 ## Deferred and known limits
 
