@@ -16,7 +16,7 @@ Configure one Jira webhook that sends issue creation events (every issue type) t
 
 No Jira custom field is needed to choose repositories (the only optional field is the "Add tests" checkbox, [below](#task-option-add-tests-optional)). The issue's repositories come **only** from the keywords at the start of its Summary, for example `[billing] Fix invoice rounding` or `[automation, billing] Migrate the workflow` ([ADR-023](decisions/ADR-023-summary-keyword-repository-mapping.md)). Keywords are mapped to repositories by an operator. Format, mapping commands and refusal codes: [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#choosing-repositories-summary-keywords).
 
-**Migration:** the former "Target Repositories" field and its setting are no longer read; remove the setting from `.env`. An issue without a declaration is refused with `repository_declaration_missing`; file a new issue.
+An issue without a declaration is refused with `repository_declaration_missing`; file a new issue.
 
 ## Task option: Add tests (optional)
 
