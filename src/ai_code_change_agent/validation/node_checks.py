@@ -398,14 +398,28 @@ class NodeChecks:
         baseline; the check ends after it): None when it passes there (the change made it fail),
         else BLOCKED. Only its exit decides; its output is never read."""
         run = f"npm run {command.command_id}"
+        unavailable = ReasonCode.CHECK_BASELINE_UNAVAILABLE.value
         try:
             await ctx.runtime.reset_work(ctx.handle)
+            restored = await ctx.runtime.manifest(ctx.handle, "work")
+            if restored.tree_hash != ctx.handle.baseline_tree_hash:
+                return _blocked(
+                    unavailable,
+                    f"{run} failed after the change and the tree before the change could not be "
+                    "restored exactly, so it was not run there",
+                )
             result = await ctx.runtime.run_command(ctx.handle, command)
         except WorkspaceError as exc:
             return _blocked(
-                ReasonCode.CHECK_BASELINE_UNAVAILABLE.value,
+                unavailable,
                 f"{run} failed after the change and could not be run on the tree before the "
                 f"change ({exc.code})",
+            )
+        except OSError:
+            return _blocked(
+                unavailable,
+                f"{run} failed after the change and the tree before the change could not be "
+                "restored (a file system error)",
             )
         if result.status is CommandStatus.PASSED:
             return None

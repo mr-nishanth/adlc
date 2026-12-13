@@ -161,6 +161,42 @@ async def test_a_base_tree_that_cannot_be_restored_is_blocked(
     assert trees.seen == ["after"]
 
 
+async def test_a_reset_that_leaves_the_tree_different_from_the_base_is_blocked_not_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def partial(self: DockerWorkspaceRuntime, handle: object) -> None:
+        return None  # the after-change tree is left as it was (files of the change remain)
+
+    monkeypatch.setattr(DockerWorkspaceRuntime, "reset_work", partial)
+    trees = Trees(JSX, after=1, base=1)
+    report, _, _ = await _validate(tmp_path, (JSX,), trees.runner, files=_files({"lint": "x"}))
+    syntax = _syntax(report)
+    assert (syntax.status, syntax.reason_code) == (
+        CheckStatus.BLOCKED,
+        "check_baseline_unavailable",
+    )
+    assert "restored" in (syntax.detail or "")
+    assert trees.seen == ["after"]  # never run on a tree that is not the base
+    assert report.decision is Decision.BLOCKED
+
+
+async def test_an_os_error_while_restoring_the_base_is_blocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(self: DockerWorkspaceRuntime, handle: object) -> None:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(DockerWorkspaceRuntime, "reset_work", broken)
+    trees = Trees(JSX, after=1, base=0)
+    report, _, _ = await _validate(tmp_path, (JSX,), trees.runner, files=_files({"lint": "x"}))
+    syntax = _syntax(report)
+    assert (syntax.status, syntax.reason_code) == (
+        CheckStatus.BLOCKED,
+        "check_baseline_unavailable",
+    )
+    assert trees.seen == ["after"]
+
+
 async def test_an_after_change_timeout_is_not_a_baseline_case(tmp_path: Path) -> None:
     trees = Trees(JSX, after=0, base=1)
     trees.after = ProcessResult(None, b"", b"", False, True)  # type: ignore[assignment]

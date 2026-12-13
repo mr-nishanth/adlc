@@ -117,7 +117,7 @@ async def test_typescript_and_jsx_are_never_given_to_node(
 ) -> None:
     status, reason, _ = await _check(tmp_path, path, content)
     assert status is CheckStatus.BLOCKED  # not parsed by node, and nothing else proves them
-    assert reason in {"typecheck_unavailable", "check_script_unavailable"}
+    assert reason == "check_script_unavailable"
 
 
 def test_node_itself_rejects_valid_typescript_and_jsx_which_is_why(tmp_path: Path) -> None:
