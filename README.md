@@ -85,8 +85,8 @@ Last updated 2026-12-13.
 
 A ticked box means it was seen working.
 
-- [x] Full test suite: 7404 passed, 0 failed, coverage 94.46%, threshold 90 (2026-12-13, local Floci and Docker)
-- [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py`. Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
+- [x] Full test suite: 7404 passed, 0 failed, coverage 94.46%, threshold 90 (controller run, 2026-12-13, local Floci and Docker; not re-run for this review)
+- [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py` (run id not recorded in the repository). Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
 - [x] Documentation checked against the code (2026-12-11); live, AWS and external claims were not re-checked
 - [x] Issue to draft PR, end to end, on local Floci with the worker on a Floci EC2 instance and a real model (Claude Haiku): signed webhook (forwarded locally, because Jira cannot reach a laptop), API Gateway, Lambda, DynamoDB, SQS, EC2 worker, Docker sandbox, agent, validation (39 tests), draft PR, Jira comment. About 2 minutes and USD 0.014
 - [x] `make aws-local-test`: Terraform apply, smoke checks, destroy
@@ -108,7 +108,7 @@ A ticked box means it was seen working.
 ### Not built yet
 
 - `/revise` on a closed PR (it is refused with `revision_pr_closed`)
-- Java repositories (planned next, Maven first, separate branch, waits for owner approval), and Node.js beyond JavaScript/TypeScript with npm and one root project (Gradle, pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
+- Java repositories (planned, P2; not built), and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
 - A uv workspace whose root has an empty dependency list gets no member dependencies installed
 
 ## Quick start
