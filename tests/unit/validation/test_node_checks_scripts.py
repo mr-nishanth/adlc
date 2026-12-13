@@ -319,9 +319,6 @@ WEAKEN = {
         "tsconfig.json", ChangeOp.MODIFY, b'{"compilerOptions":{"noCheck":true}}'
     ),
     "tsconfig-base": FileChange("tsconfig.base.json", ChangeOp.CREATE, b"{}"),
-    "eslint-flat": FileChange("eslint.config.mjs", ChangeOp.MODIFY, b"export default [];\n"),
-    "vite": FileChange("vite.config.ts", ChangeOp.MODIFY, b"export default {};\n"),
-    "jest-cjs": FileChange("jest.config.cjs", ChangeOp.MODIFY, b"module.exports = {};\n"),
     "tsconfig-deleted": FileChange("tsconfig.json", ChangeOp.DELETE, None),
 }
 
@@ -337,6 +334,63 @@ async def test_a_change_that_edits_the_config_its_check_reads_is_never_passed(
     syntax = _syntax(report)
     assert syntax.status is CheckStatus.FAILED and syntax.reason_code == "node_script_changed"
     assert not any(c[0] == "npm" for c in _commands(fake)) and report.decision is Decision.FAILED
+
+
+TOOL_CONFIGS = {
+    "eslint-flat": FileChange("eslint.config.mjs", ChangeOp.MODIFY, b"export default [];\n"),
+    "vite": FileChange("vite.config.js", ChangeOp.MODIFY, b"export default {};\n"),
+    "jest-cjs": FileChange("jest.config.cjs", ChangeOp.MODIFY, b"module.exports = {};\n"),
+}
+
+
+@pytest.mark.parametrize("weaker", TOOL_CONFIGS.values(), ids=TOOL_CONFIGS.keys())
+async def test_a_root_tool_config_cannot_be_edited_when_lint_or_build_judges(
+    tmp_path: Path, weaker: FileChange
+) -> None:
+    files = {**_files({"lint": "eslint ."}), weaker.path: b"{}"}
+    report, _, fake = await _validate(tmp_path, (JSX, weaker), files=files)
+    assert _syntax(report).reason_code == "node_script_changed"
+    assert not any(c[0] == "npm" for c in _commands(fake))
+
+
+@pytest.mark.parametrize("path", ["vite.config.ts", "tailwind.config.js", "next.config.mjs"])
+async def test_a_root_tool_config_is_a_subject_not_a_judge_of_the_typecheck(
+    tmp_path: Path, path: str
+) -> None:
+    config = FileChange(path, ChangeOp.MODIFY, b"export default {};\n")
+    files = {**_files({"typecheck": "tsc"}), path: b"{}"}
+    report, _, _ = await _validate(tmp_path, (TS, config), files=files)
+    assert _syntax(report).status is CheckStatus.PASSED  # same outcome for .ts and .js
+
+
+async def test_a_file_the_script_merely_names_as_input_stays_editable(tmp_path: Path) -> None:
+    entry = FileChange("src/index.js", ChangeOp.MODIFY, b"export const x = 1;\n")
+    files = {
+        **_files({"build": "webpack --mode production ./src/index.js src/app.jsx"}),
+        "src/index.js": b"1;\n",
+    }
+    report, _, fake = await _validate(tmp_path, (JSX, entry), files=files)
+    assert _syntax(report).status is CheckStatus.PASSED
+    assert any(c[0] == "npm" for c in _commands(fake))
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "eslint --config ./ci/eslint.js .",
+        "eslint -c ci/eslint.js .",
+        "tsc --noEmit --project=ci/eslint.js",
+        "sh scripts/check.sh && node ci/eslint.js",
+        "./ci/eslint.js",
+    ],
+)
+async def test_a_file_the_script_executes_or_reads_as_config_cannot_be_edited(
+    tmp_path: Path, script: str
+) -> None:
+    helper = FileChange("ci/eslint.js", ChangeOp.MODIFY, b"module.exports = {};\n")
+    files = {**_files({"lint": script}), "ci/eslint.js": b"1;\n", "scripts/check.sh": b"true\n"}
+    report, _, _ = await _validate(tmp_path, (JSX, helper), files=files)
+    assert _syntax(report).reason_code == "node_script_changed"
 
 
 async def test_a_file_the_selected_script_runs_cannot_be_edited_by_the_change(
@@ -466,6 +520,20 @@ async def test_a_file_name_outside_the_argv_policy_blocks_the_check(
 
 
 # --- T7: install-script attribution --------------------------------------------------------------
+
+
+async def test_a_stack_frame_inside_a_native_package_is_not_attribution(tmp_path: Path) -> None:
+    runner = FakeRunner()
+    _answer(
+        runner,
+        1,
+        b"Error: ENOENT: no such file or directory, open '/workspace/src/data.json'\n"
+        b"    at Object.openSync (node:fs:573:18)\n"
+        b"    at build (/workspace/node_modules/esbuild/lib/main.js:10:5)\n",
+    )
+    files = _files({"typecheck": "tsc"}, _lock("esbuild"))
+    report, _, _ = await _validate(tmp_path, (TS,), runner, files=files)
+    assert _syntax(report).status is CheckStatus.FAILED
 
 
 @pytest.mark.parametrize(

@@ -202,7 +202,10 @@ IMPLEMENTATION_SYSTEM = (
 _NODE_DEPENDENCIES = (
     "DEPENDENCIES: the repository's packages come only from its committed package-lock.json and\n"
     "are provided read-only; adding a package is not supported on this platform. Leave\n"
-    "`dependencies` EMPTY, and plan only changes that use packages the lockfile already holds."
+    "`dependencies` EMPTY, and plan only changes that use packages the lockfile already holds.\n"
+    "Do not plan edits to the files that configure the checks: package.json `scripts`,\n"
+    "tsconfig*.json, jsconfig*.json, files a check script runs, and (with a lint or build check)\n"
+    "root *.config.* and .eslintrc* files; such a change fails validation."
 )
 
 
@@ -225,9 +228,11 @@ _NODE_PACKAGES_ITEM = (
 _NODE_CHECK_ITEM = (
     "4. every JavaScript file you create or modify parses (check with `node --check <file>`);\n"
     "   TypeScript, JSX and TSX are judged only by the repository's own `typecheck`, `lint` or\n"
-    "   `build` script (run it as `npm run <name>`; never edit those scripts). No test will catch\n"
-    "   a mistake, so re-read your diff carefully against the Story and the code that calls what\n"
-    "   you changed."
+    "   `build` script (run it as `npm run <name>`; never edit those scripts,\n"
+    "   tsconfig*.json, jsconfig*.json or files a script runs; with a lint or build check also\n"
+    "   not root *.config.* or .eslintrc* files: such a change fails validation). No test will\n"
+    "   catch a mistake, so re-read your diff carefully against the Story and the code that calls\n"
+    "   what you changed."
 )
 
 

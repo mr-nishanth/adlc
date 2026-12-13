@@ -42,6 +42,7 @@ engine ever reaches them.
 import json
 import re
 from collections.abc import Sequence
+from itertools import pairwise
 from typing import Literal
 
 from ai_code_change_agent.application.workspaces.errors import WorkspaceError
@@ -89,7 +90,12 @@ _SCRIPT_NOTE = {
     "lint": f" (repository lint script; not a test; {WEAKER_PROOF}, not a type check)",
     "build": f" (repository build script; not a test; {WEAKER_PROOF}, not a type check)",
 }
+_FRAME = re.compile(r"\s+at ")  # a stack frame: it names where the error passed, not the cause
 _NPM_RUN = re.compile(r"npm\s+run(?:-script)?\s+([\w:.-]+)")
+_INTERPRETERS = frozenset({"node", "sh", "bash", "zsh", "ts-node", "tsx"})
+_CODE_FILE = re.compile(r".*\.(?:[cm]?[jt]s|sh)")  # a file an interpreter (or the shell) executes
+_CONFIG_FLAGS = ("--config", "-c", "--project", "-p", "--tsconfig")  # name a file that configures
+_SEGMENT_SPLIT = re.compile(r"&&|\|\||[;|]")
 _TS_CONFIG = re.compile(r"(?:ts|js)config(?:\.[\w.-]+)?\.json")  # any depth: they extend each other
 _TOOL_CONFIG = re.compile(  # at the repository root: vite/webpack/jest/eslint/... configuration
     r"[\w.-]+\.config\.[cm]?[jt]s|\.eslintrc(?:\.[\w]+)?"
@@ -152,8 +158,10 @@ def _scripts(raw: bytes) -> dict[str, str]:
 
 
 def _judge_files(scripts: dict[str, str], name: str) -> set[str]:
-    """The file names the selected script can run: every whitespace token of its text, of its
-    pre/post hooks and of the scripts it delegates to with `npm run` (exact names, ./ dropped)."""
+    """The files the selected script executes or reads as its configuration, in its text, its
+    pre/post hooks and the scripts it delegates to with `npm run` (exact names, ./ dropped): a
+    program it runs (`node x.js`, `./x.sh`) or a file given to a config flag (`-c x`). A file merely
+    named as input (`webpack ./src/index.js`) is the change's subject, not its judge."""
     seen: list[str] = []
     todo = [name]
     while todo and len(seen) < 16:
@@ -162,18 +170,48 @@ def _judge_files(scripts: dict[str, str], name: str) -> set[str]:
             continue
         seen.append(current)
         todo += [f"pre{current}", f"post{current}", *_NPM_RUN.findall(scripts[current])]
-    return {t.strip("'\"").removeprefix("./") for n in seen for t in scripts[n].split()}
+    return {_name(t) for n in seen for t in _executed(scripts[n])}
+
+
+def _name(token: str) -> str:
+    return token.strip("'\"").removeprefix("./")
+
+
+def _executed(text: str) -> list[str]:
+    found: list[str] = []
+    for segment in _SEGMENT_SPLIT.split(text):
+        words = segment.split()
+        if not words:
+            continue
+        runs_code = (
+            words[0] in _INTERPRETERS or "/" in words[0] or bool(_CODE_FILE.fullmatch(words[0]))
+        )
+        if "/" in words[0] or _CODE_FILE.fullmatch(words[0]):
+            found.append(words[0])
+        for previous, word in pairwise(words):
+            flag, _, inline = word.partition("=")
+            if inline and flag in _CONFIG_FLAGS:
+                found.append(inline)
+            elif previous in _CONFIG_FLAGS or (
+                runs_code and _CODE_FILE.fullmatch(_name(word)) and not word.startswith("-")
+            ):
+                found.append(word)
+    return found
 
 
 def _edited_judge(changes: Sequence[FileChange], scripts: dict[str, str], name: str) -> str | None:
-    """A changed path the selected check reads (a tsconfig, a root tool config, a file its script
-    names): editing it can weaken the check without touching package.json."""
+    """A changed path the selected check reads (a tsconfig at any depth, a file its script runs
+    or takes as configuration, and, for the lint and build checks only, a root tool config):
+    editing it can weaken the check without touching package.json. A typecheck reads only the
+    tsconfig files, so a root tool config is its subject, never its judge."""
     named = _judge_files(scripts, name)
     for change in changes:
         base = change.path.rpartition("/")[2]
         if (
             _TS_CONFIG.fullmatch(base)
-            or ("/" not in change.path and _TOOL_CONFIG.fullmatch(base))
+            or (
+                name != TYPECHECK_SCRIPT and "/" not in change.path and _TOOL_CONFIG.fullmatch(base)
+            )
             or change.path in named
         ):
             return change.path
@@ -370,7 +408,7 @@ class NodeChecks:
         rows = output.splitlines()
         # the error line and the three after it (node-gyp-build names the package on a later line)
         windows = [
-            "\n".join(rows[i : i + 4])
+            "\n".join(r for r in rows[i : i + 4] if not _FRAME.match(r))
             for i, line in enumerate(rows)
             if _MISSING.search(line) and not _TS_DIAGNOSTIC.search(line)
         ]

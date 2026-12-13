@@ -97,6 +97,7 @@ def test_the_node_implementation_prompt_names_node_checks_not_python() -> None:
         system = implementation_system(options, "node")
         assert "py_compile" not in system and "pip install" not in system
         assert "node --check" in system and "typecheck" in system and "npm install" in system
+        assert "tsconfig" in system and ".config." in system
     assert "py_compile" in implementation_system((), "python")  # Python is unchanged
     assert implementation_system((), "python") == IMPLEMENTATION_SYSTEM
 
@@ -108,6 +109,7 @@ def test_the_node_planning_prompt_names_the_lockfile_not_python_packages() -> No
         assert "Python" not in system and "pip install" not in system and "/opt/deps" not in system
         assert "package-lock.json" in system and "`dependencies` EMPTY" in system
         assert "adding a package is not supported" in system
+        assert "tsconfig" in system and ".config." in system and "package.json" in system
     assert planning_system((), "python") == PLANNING_SYSTEM  # Python is unchanged
     assert "Check which Python packages are importable" in planning_system((TaskOption.ADD_TESTS,))
 

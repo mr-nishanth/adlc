@@ -180,7 +180,7 @@ def test_a_bundle_root_below_a_symlinked_directory_still_verifies(tmp_path: Path
     "links",
     [
         {"escape": "../../outside"},  # leaves the tree
-        {"typescript/up": "..", "bad": "typescript/up/../../../outside"},  # inside only lexically
+        {"typescript/up": "..", "bad": "typescript/up/../x"},  # inside lexically, outside really
         {"abs": "/etc/passwd"},
     ],
     ids=["outside", "through-a-link", "absolute"],
