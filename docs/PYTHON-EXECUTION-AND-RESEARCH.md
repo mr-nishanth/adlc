@@ -72,6 +72,6 @@ See also [ADR-011](decisions/ADR-011-harness-side-reference-fetching.md).
 Only the registered adapters' languages are accepted: Python always, JavaScript and TypeScript when `WORKSPACE_NODE_IMAGE` is set (the list comes from `ADAPTER_LANGUAGES` in `execution_adapters.py`; there is no other setting). A repository in another language is refused with `repository_profile_unsupported`. Not built yet:
 
 - **JavaScript / TypeScript, beyond the first Node adapter** ([NODE-EXECUTION.md](NODE-EXECUTION.md)): test running and result parsing, `lint`/`build` as checks, pnpm, yarn, bun, monorepos.
-- **Java adapter:** the same parts for Maven or Gradle.
+- **Java adapter** (planned, P2; not implemented): the same parts for Maven or Gradle.
 
 Each needs its own `ExecutionAdapter`, profile template and `ADAPTER_LANGUAGES` entry.

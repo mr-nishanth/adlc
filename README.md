@@ -1,6 +1,6 @@
 # AI Code Change Agent
 
-Turns a Jira issue into a **draft pull request** on your Python repository. An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
+Turns a Jira issue into a **draft pull request** on your Python repository (or, optionally, a JavaScript/TypeScript npm repository, see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
 
 **Tests are opt-in.** By default ACCA does not write or run any test: it checks that the changed Python files compile, applies its safety checks and opens a draft pull request that says tests were not run. Tick **Add tests** on the Jira issue to have tests written and run ([how](#tests-are-opt-in)).
 
@@ -79,14 +79,14 @@ Tick **Add tests** when you create the issue. Only the checkbox counts: writing 
 
 ## Status
 
-Last updated 2026-12-12.
+Last updated 2026-12-13.
 
 ### Verified
 
 A ticked box means it was seen working.
 
-- [x] Full test suite: 6931 passed, coverage 94.42% (2026-12-12, local Floci and Docker)
-- [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, both approved images by digest), [run 48950123356](https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/48950123356) on commit `e27a761`: Python sandbox 106 tests, browser runtime 47 tests, boundary between the two runtimes 4 tests, none skipped, nothing left running. Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
+- [x] Full test suite: 7404 passed, 0 failed, coverage 94.46%, threshold 90 (2026-12-13, local Floci and Docker)
+- [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py`. Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
 - [x] Documentation checked against the code (2026-12-11); live, AWS and external claims were not re-checked
 - [x] Issue to draft PR, end to end, on local Floci with the worker on a Floci EC2 instance and a real model (Claude Haiku): signed webhook (forwarded locally, because Jira cannot reach a laptop), API Gateway, Lambda, DynamoDB, SQS, EC2 worker, Docker sandbox, agent, validation (39 tests), draft PR, Jira comment. About 2 minutes and USD 0.014
 - [x] `make aws-local-test`: Terraform apply, smoke checks, destroy
@@ -108,7 +108,7 @@ A ticked box means it was seen working.
 ### Not built yet
 
 - `/revise` on a closed PR (it is refused with `revision_pr_closed`)
-- Java repositories, and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md); the Node adapter is local-tested, its Linux acceptance and image release are not run yet)
+- Java repositories (planned next, Maven first, separate branch, waits for owner approval), and Node.js beyond JavaScript/TypeScript with npm and one root project (Gradle, pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
 - A uv workspace whose root has an empty dependency list gets no member dependencies installed
 
 ## Quick start

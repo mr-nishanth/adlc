@@ -1,6 +1,6 @@
 # Multi-repository issues
 
-One Jira issue can change several authorised **Python** repositories (for example a backend API plus a Python client, SDK or worker). Other languages (Node.js, React/Next.js, Android, Kotlin/Java, Flutter, iOS/Swift) are out of scope. Each repository is changed by its own **child execution**. A **parent execution** coordinates them deterministically; no model makes coordination or authorisation decisions.
+One Jira issue can change several authorised repositories (for example a backend API plus a Python client, SDK or worker). Each must be in a language an execution adapter exists for: Python, and JavaScript/TypeScript (npm) when `WORKSPACE_NODE_IMAGE` is set ([NODE-EXECUTION.md](NODE-EXECUTION.md); a mixed Python and Node fan-out is not verified end to end). Other languages (Android, Kotlin/Java, Flutter, iOS/Swift) are out of scope; Java is planned, not built. Each repository is changed by its own **child execution**. A **parent execution** coordinates them deterministically; no model makes coordination or authorisation decisions.
 
 ## Choosing repositories: Summary keywords
 

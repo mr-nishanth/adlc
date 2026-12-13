@@ -28,7 +28,7 @@ State machines (request, job, attempt, durable Jira report, multi-repository par
 
 ## Regenerating the diagrams
 
-The diagrams are built with the `stack-diagram` skill (from `caru-ini/stack-diagram`; the installed copy has skill folder hash `573ed9a5d8bf50f22ce49ee724bbc78066e13383`).
+The diagrams are built with the `stack-diagram` skill (an external skill, outside this repository, from `caru-ini/stack-diagram`; the installed copy has skill folder hash `573ed9a5d8bf50f22ce49ee724bbc78066e13383`).
 
 1. Edit the diagram's HTML source (or the skill's input for it) in `docs/architecture/diagrams/`.
 2. Build the HTML with the skill's `scripts/build.py`.

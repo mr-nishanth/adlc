@@ -103,7 +103,7 @@ A repository change to the token takes effect immediately for the next check (no
 ## Limitations
 
 - **No Jira-project guard** beyond the webhook's `JIRA_PROJECT_KEYS` filter. Anyone who can create an issue in an accepted project can use any enabled keyword. The token is the repository authorisation: keep a fine-grained token's selection minimal, run a separate deployment per trust boundary, and restrict who can write the mapping table.
-- **Python only.** One built-in default Python profile (toolchain, test command, limits) applies to every repository. There are no per-repository profiles.
+- **Python, plus JavaScript/TypeScript (npm) when `WORKSPACE_NODE_IMAGE` is set** ([NODE-EXECUTION.md](NODE-EXECUTION.md)). One built-in profile per toolchain (toolchain, test command, limits) applies to every repository of that language. There are no per-repository profiles.
 - **Repositories come only from the Summary keywords and the mapping table.** One repository is a single-repository issue; several are the multi-repository fan-out ([MULTI-REPOSITORY.md](MULTI-REPOSITORY.md)); every repository is authorised by the same live check with the token.
 - **Archived and rename edge cases.** After intake, an archive is reported as `repository_archived` and a rename as `repository_identity_changed`, by both the baseline read and the publisher. Redirects are never followed.
 - The built-in profile id is bound to its content: changing the standard profile makes in-flight attempts fail closed with `profile_version_unknown_rerun_the_story`.
