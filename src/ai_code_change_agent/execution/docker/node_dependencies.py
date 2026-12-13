@@ -114,7 +114,8 @@ def _tree_digest(root: Path, *, max_bytes: int) -> tuple[str, int]:
     relative links to a package's script); anything but a file, directory or link is refused."""
     digest = hashlib.sha256()
     total = entries = 0
-    top = os.path.realpath(root)
+    top = os.path.realpath(root)  # the root itself may sit below a link (ARTIFACT_ROOT=/tmp/...)
+    root = Path(top)
     for current, dirs, files in os.walk(root, followlinks=False):
         dirs.sort()
         for name in sorted([*dirs, *files]):
@@ -126,7 +127,7 @@ def _tree_digest(root: Path, *, max_bytes: int) -> tuple[str, int]:
             info = path.lstat()
             if stat.S_ISLNK(info.st_mode):
                 target = os.readlink(path)
-                inside = os.path.normpath(os.path.join(current, target))
+                inside = os.path.realpath(path)  # follows every link on the way, then must stay in
                 if os.path.isabs(target) or not (inside + os.sep).startswith(top + os.sep):
                     raise DependencyPolicyError(DependencyFailureCode.BUNDLE_CORRUPTED)
                 digest.update(f"l {rel} {target}\n".encode())

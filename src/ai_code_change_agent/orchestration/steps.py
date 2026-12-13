@@ -82,6 +82,7 @@ from ai_code_change_agent.application.jira.comment_lines import (
     safe_prose,
     shorten,
     validation_detail,
+    weaker_proof_note,
 )
 from ai_code_change_agent.application.jira.ports import JiraIssueReader
 from ai_code_change_agent.application.jira.story import story_of
@@ -135,7 +136,10 @@ from ai_code_change_agent.domain.dependencies.manifests import (
     CategorizedDependencies,
     ManifestDiscoveryResult,
 )
-from ai_code_change_agent.domain.dependencies.node_project import has_check_script
+from ai_code_change_agent.domain.dependencies.node_project import (
+    detect_node_project,
+    has_check_script,
+)
 from ai_code_change_agent.domain.dependencies.policy import (
     TESTS_NOT_SUPPORTED,
     DependencyFailureCode,
@@ -1249,9 +1253,16 @@ class CodeChangeSteps:
                 profile = await self._d.profiles.get(a.profile_version_id)
                 needed = packages_wanted(story.task_options, profile)
                 if needed and untestable(profile.toolchains):
-                    needed = has_check_script(
-                        baseline_tree
-                    )  # no tests: only for a repo script check
+                    # a Node project the platform cannot run is refused whatever its scripts
+                    # (never silently delivered); the bundle is prepared only for a script check
+                    try:
+                        await asyncio.to_thread(detect_node_project, baseline_tree)
+                    except DependencyPolicyError as exc:
+                        _log.warning(
+                            "repository_dependencies_refused", code=exc.code, detail=exc.detail
+                        )
+                        raise
+                    needed = has_check_script(baseline_tree)
                 discovered = ManifestDiscoveryResult()
                 missing = await self._unobtainable(a) if needed else None
                 if needed and missing is None:
@@ -2507,9 +2518,12 @@ def _validation_outcome(report: ValidationReport, issue_key: str, commands: str)
     """The delivered report's outcome and its command list for the Jira comment: PASSED, or the
     TESTS NOT RUN line of a change delivered without tests (never PASSED for it)."""
     if report.tests_not_run:
+        weaker = weaker_proof_note(report)
         return (
             f"{tests_not_run_line(issue_key, report.unobtainable)} "
-            "(only a syntax check and static checks)",
+            "(only a syntax check and static checks"
+            + (f"; the syntax check passed by: {weaker}" if weaker else "")
+            + ")",
             "none (tests were not run)",
         )
     return report.decision.value, commands

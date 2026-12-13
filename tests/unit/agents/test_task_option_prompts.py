@@ -99,3 +99,21 @@ def test_the_node_implementation_prompt_names_node_checks_not_python() -> None:
         assert "node --check" in system and "typecheck" in system and "npm install" in system
     assert "py_compile" in implementation_system((), "python")  # Python is unchanged
     assert implementation_system((), "python") == IMPLEMENTATION_SYSTEM
+
+
+def test_the_node_planning_prompt_names_the_lockfile_not_python_packages() -> None:
+    for options in ((), (TaskOption.ADD_TESTS,)):
+        system = planning_system(options, "node")
+        assert "importable" not in system and "import fastapi" not in system
+        assert "Python" not in system and "pip install" not in system and "/opt/deps" not in system
+        assert "package-lock.json" in system and "`dependencies` EMPTY" in system
+        assert "adding a package is not supported" in system
+    assert planning_system((), "python") == PLANNING_SYSTEM  # Python is unchanged
+    assert "Check which Python packages are importable" in planning_system((TaskOption.ADD_TESTS,))
+
+
+def test_the_node_implementation_prompt_does_not_point_at_python_package_dirs() -> None:
+    for options in ((), (TaskOption.ADD_TESTS,)):
+        system = implementation_system(options, "node")
+        assert "/opt/deps" not in system and "importable" not in system
+        assert "/workspace/node_modules" in system and "never run npm install" in system

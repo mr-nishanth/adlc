@@ -9,18 +9,24 @@ repository with a .js file are both judged correctly:
 
 - JavaScript (`.js`, `.mjs`, `.cjs`): `node --check <file>`, one invocation per file, parse only.
   node cannot parse TypeScript or JSX, so no other extension is ever given to it. A .js file that
-  node rejects with `Unexpected token '<'` is JSX (evidence from node itself): it is judged by the
-  repository script below instead of looping on a syntax error.
+  node rejects with `SyntaxError: Unexpected token '<'` may be JSX: only the repository's `lint` or
+  `build` script may judge it (a typecheck does not read .js), and its pass is labelled "weaker
+  proof" (nothing shows the script covered that file); without either script it is BLOCKED.
 - TypeScript (`.ts`, `.mts`, `.cts`, `.d.ts`, `tsconfig*.json`): only the repository's own
   `typecheck` script, run as `npm run typecheck`. None is never a pass.
 - JSX and TSX (`.jsx`, `.tsx`, JSX inside `.js`): the repository's first present script of
   `typecheck`, `lint`, `build`, run as `npm run <name>` (all three are in the command policy);
   none is BLOCKED. A lint or build pass says only that (the stage is named, never "typecheck").
   When TypeScript files are also changed the strict `typecheck` rule applies to the one run.
-- The script is the baseline's: a change that edits it is FAILED `node_script_changed`. It needs the
-  read-only dependency bundle (prepared whenever the repository has any of the three scripts).
-- A script check that fails while the lockfile has `hasInstallScript` packages (never run) and the
-  output names one of them next to a missing module/binary is BLOCKED
+- The judge is the baseline's: a change that edits the package.json `scripts` block (hooks and
+  delegated scripts included), a file the selected script names, a tsconfig/jsconfig, or a
+  root-level tool config (`*.config.{js,mjs,cjs,ts,...}`, eslint) is FAILED `node_script_changed`
+  whenever a script would judge it. A deleted file or a package.json change also needs the script.
+  It needs the read-only dependency bundle (prepared whenever the repository has any of the three
+  scripts).
+- A script check that fails while the lockfile has `hasInstallScript` packages (never run) and one
+  output line (or one of the next three) is a missing module/binary error naming that package itself
+  (`node_modules/<pkg>` or the quoted specifier `'<pkg>'`, never a TypeScript diagnostic) is BLOCKED
   `dependency_install_scripts_unsupported`: the environment cannot build it, not the change's fault.
 - allowJs/checkJs: JavaScript files are still only `node --check`ed; their type errors are judged
   only when a TypeScript-family file or tsconfig changes in the same change.
@@ -54,27 +60,40 @@ from ai_code_change_agent.domain.dependencies.node_project import (
 from ai_code_change_agent.domain.repositories.command_policy import CommandKind
 from ai_code_change_agent.validation.adapter import ChecksBlocked, ChecksContext, ChecksRun
 from ai_code_change_agent.validation.classification import ReasonCode
-from ai_code_change_agent.validation.schemas import CheckKind, CheckRecord, CheckStatus
+from ai_code_change_agent.validation.schemas import (
+    WEAKER_PROOF,
+    CheckKind,
+    CheckRecord,
+    CheckStatus,
+)
 
 JS_EXTENSIONS = (".js", ".mjs", ".cjs")  # the only files `node --check` is ever given
 TS_EXTENSIONS = (".ts", ".mts", ".cts")  # (.d.ts included) judged by the typecheck script only
 JSX_EXTENSIONS = (".jsx", ".tsx")  # judged by the first repository script of CHECK_SCRIPTS
-JSX_IN_JS = "Unexpected token '<'"  # what node says about JSX in a .js file
+JSX_IN_JS = re.compile(r"^SyntaxError: Unexpected token '<'\s*$", re.M)  # node on JSX in a .js file
 SYNTAX_TIMEOUT_SECONDS = 60
 SCRIPT_TIMEOUT_SECONDS = 600
 MAX_PACKAGE_JSON_BYTES = 1024 * 1024
 TYPECHECK_SCRIPT = "typecheck"
 _SCRIPT_KIND = {"typecheck": CommandKind.LINT, "lint": CommandKind.LINT, "build": CommandKind.BUILD}
 _MISSING = re.compile(
-    r"Cannot find module|MODULE_NOT_FOUND|ENOENT|not found|could not be found|binary"
-    r"|No native build|native (binding|build|module|addon)|Could not locate the bindings",
+    r"Cannot find (?:module|package)|MODULE_NOT_FOUND|ENOENT|could not be found"
+    r"|No native build|native (?:binding|build|module|addon)|Could not locate the bindings",
     re.I,
 )
+_TS_DIAGNOSTIC = re.compile(
+    r"\bTS\d{3,5}\b"
+)  # tsc's own "Cannot find module" is not a native build
 _SCRIPT_NOTE = {
     "typecheck": "",
-    "lint": " (repository lint script; not a test)",
-    "build": " (repository build script; not a test)",
+    "lint": f" (repository lint script; not a test; {WEAKER_PROOF}, not a type check)",
+    "build": f" (repository build script; not a test; {WEAKER_PROOF}, not a type check)",
 }
+_NPM_RUN = re.compile(r"npm\s+run(?:-script)?\s+([\w:.-]+)")
+_TS_CONFIG = re.compile(r"(?:ts|js)config(?:\.[\w.-]+)?\.json")  # any depth: they extend each other
+_TOOL_CONFIG = re.compile(  # at the repository root: vite/webpack/jest/eslint/... configuration
+    r"[\w.-]+\.config\.[cm]?[jt]s|\.eslintrc(?:\.[\w]+)?"
+)
 
 
 def _blocked(reason: str, detail: str) -> CheckRecord:
@@ -88,9 +107,16 @@ def _output(result: CommandResult) -> str:
 
 
 def _changed(changes: Sequence[FileChange], extensions: tuple[str, ...]) -> list[str]:
+    """Created and modified files only (the ones node can be given); deleted ones are not parsed."""
     return sorted(
         c.path for c in changes if c.op is not ChangeOp.DELETE and c.path.endswith(extensions)
     )
+
+
+def _touched(changes: Sequence[FileChange], extensions: tuple[str, ...]) -> list[str]:
+    """Every changed file of these extensions, a deleted one included: a deletion can break the
+    project, so it routes to the repository script like a modification."""
+    return sorted(c.path for c in changes if c.path.endswith(extensions))
 
 
 def _approved(
@@ -114,7 +140,7 @@ def _approved(
 
 
 def _scripts(raw: bytes) -> dict[str, str]:
-    """The non-empty repository scripts a check may run (name -> command text)."""
+    """Every string script of package.json (name -> command text); unreadable gives {}."""
     try:
         document = json.loads(raw)
     except ValueError:
@@ -122,11 +148,36 @@ def _scripts(raw: bytes) -> dict[str, str]:
     scripts = document.get("scripts") if isinstance(document, dict) else None
     if not isinstance(scripts, dict):
         return {}
-    return {
-        n: scripts[n]
-        for n in CHECK_SCRIPTS
-        if isinstance(scripts.get(n), str) and scripts[n].strip()
-    }
+    return {n: t for n, t in scripts.items() if isinstance(n, str) and isinstance(t, str)}
+
+
+def _judge_files(scripts: dict[str, str], name: str) -> set[str]:
+    """The file names the selected script can run: every whitespace token of its text, of its
+    pre/post hooks and of the scripts it delegates to with `npm run` (exact names, ./ dropped)."""
+    seen: list[str] = []
+    todo = [name]
+    while todo and len(seen) < 16:
+        current = todo.pop()
+        if current in seen or current not in scripts:
+            continue
+        seen.append(current)
+        todo += [f"pre{current}", f"post{current}", *_NPM_RUN.findall(scripts[current])]
+    return {t.strip("'\"").removeprefix("./") for n in seen for t in scripts[n].split()}
+
+
+def _edited_judge(changes: Sequence[FileChange], scripts: dict[str, str], name: str) -> str | None:
+    """A changed path the selected check reads (a tsconfig, a root tool config, a file its script
+    names): editing it can weaken the check without touching package.json."""
+    named = _judge_files(scripts, name)
+    for change in changes:
+        base = change.path.rpartition("/")[2]
+        if (
+            _TS_CONFIG.fullmatch(base)
+            or ("/" not in change.path and _TOOL_CONFIG.fullmatch(base))
+            or change.path in named
+        ):
+            return change.path
+    return None
 
 
 async def _read(ctx: ChecksContext, path: str, tree: Literal["baseline", "work"]) -> bytes | None:
@@ -148,6 +199,10 @@ def _is_ts_config(path: str) -> bool:
     return name.startswith("tsconfig") and name.endswith(".json")
 
 
+def _is_package_json(path: str) -> bool:
+    return path == "package.json"
+
+
 class NodeChecks:
     """`ValidationToolchain` for Node repositories."""
 
@@ -165,7 +220,6 @@ class NodeChecks:
         changes = ctx.data.changes
         stages: list[str] = []
         parsed = _changed(changes, JS_EXTENSIONS)
-        jsx_files = _changed(changes, JSX_EXTENSIONS)
         jsx_in_js: list[str] = []
         for path in parsed:
             command = _approved(
@@ -180,7 +234,7 @@ class NodeChecks:
             if result.status is CommandStatus.PASSED:
                 continue
             if result.status is CommandStatus.FAILED and result.reason is None:
-                if JSX_IN_JS in _output(result):  # JSX: the repository script judges it
+                if JSX_IN_JS.search(_output(result)):  # maybe JSX: lint or build may judge it
                     jsx_in_js.append(path)
                     continue
                 return CheckRecord(
@@ -195,41 +249,79 @@ class NodeChecks:
             )
         if len(parsed) > len(jsx_in_js):
             stages.append(f"node --check: {len(parsed) - len(jsx_in_js)} JavaScript file(s) parsed")
-        typed = _changed(changes, TS_EXTENSIONS) + [
-            c.path for c in changes if c.op is not ChangeOp.DELETE and _is_ts_config(c.path)
+        typed = _touched(changes, TS_EXTENSIONS) + [
+            c.path for c in changes if _is_ts_config(c.path) and not c.path.endswith(TS_EXTENSIONS)
         ]
-        jsx_files += jsx_in_js
-        if typed or jsx_files:
-            record = await self._script(ctx, strict=bool(typed), example=(typed or jsx_files)[0])
-            if isinstance(record, CheckRecord):
-                return record
-            stages.append(record)
+        # no node --check for these: JSX/TSX, any deleted JavaScript, and package.json itself
+        other = (
+            _touched(changes, JSX_EXTENSIONS)
+            + [
+                c.path
+                for c in changes
+                if c.op is ChangeOp.DELETE and c.path.endswith(JS_EXTENSIONS)
+            ]
+            + [c.path for c in changes if _is_package_json(c.path)]
+        )
+        ran: str | None = None
+        if typed or other:
+            outcome = await self._script(
+                ctx,
+                names=(TYPECHECK_SCRIPT,) if typed else CHECK_SCRIPTS,
+                example=(typed or other)[0],
+            )
+            if isinstance(outcome, CheckRecord):
+                return outcome
+            ran = outcome[0]
+            stages.append(outcome[1])
+        if jsx_in_js:  # only lint or build read a .js file as JSX; a typecheck does not
+            if ran not in {"lint", "build"}:
+                outcome = await self._script(
+                    ctx, names=("lint", "build"), example=jsx_in_js[0], strict=False
+                )
+                if isinstance(outcome, CheckRecord):
+                    return outcome
+                ran = outcome[0]
+                stages.append(outcome[1])
+            stages.append(
+                f"{', '.join(jsx_in_js)[:200]}: node rejected it as JavaScript (JSX?), judged "
+                f"only by npm run {ran}, which may not cover it ({WEAKER_PROOF} than parsing)"
+            )
         return CheckRecord(
             kind=CheckKind.SYNTAX,
             status=CheckStatus.PASSED,
             detail="; ".join(stages) if stages else "no JavaScript or TypeScript file to check",
         )
 
-    async def _script(self, ctx: ChecksContext, *, strict: bool, example: str) -> str | CheckRecord:
-        """One repository script run in the sandbox: the stage text when it passes, else the
-        record that ends the check. strict (TypeScript): only `typecheck`; else the first of
-        typecheck, lint, build. Always the baseline's script, unchanged by the change."""
+    async def _script(
+        self,
+        ctx: ChecksContext,
+        *,
+        names: tuple[str, ...],
+        example: str,
+        strict: bool | None = None,
+    ) -> tuple[str, str] | CheckRecord:
+        """One repository script run in the sandbox: (its name, the stage text) when it passes,
+        else the record that ends the check. `names` are the scripts that may judge, in order
+        (TypeScript: only typecheck). Always the baseline's script, unchanged by the change."""
+        strict = names == (TYPECHECK_SCRIPT,) if strict is None else strict
         unavailable = (
             ReasonCode.TYPECHECK_UNAVAILABLE if strict else ReasonCode.CHECK_SCRIPT_UNAVAILABLE
         ).value
         baseline = await _script_map(ctx, "baseline")
-        names = (TYPECHECK_SCRIPT,) if strict else CHECK_SCRIPTS
-        name = next((n for n in names if n in baseline), None)
+        name = next((n for n in names if baseline.get(n, "").strip()), None)
         if name is None:
-            wanted = "a typecheck script" if strict else "a typecheck, lint or build script"
+            wanted = "a " + ", ".join(names[:-1]) + (" or " if len(names) > 1 else "") + names[-1]
             return _blocked(
-                unavailable, f"{example[:120]} needs {wanted}, and the repository has none"
+                unavailable, f"{example[:120]} needs {wanted} script, and the repository has none"
             )
-        if (await _script_map(ctx, "work")).get(name) != baseline[name]:
+        edited = _edited_judge(ctx.data.changes, baseline, name)
+        if edited is None and await _script_map(ctx, "work") != baseline:
+            edited = "package.json"
+        if edited is not None:
             return CheckRecord(
                 kind=CheckKind.SYNTAX,
                 status=CheckStatus.FAILED,
-                detail=f"the change edits the {name} script that would judge it; leave it as is",
+                detail=f"the change edits {edited}, which the {name} check reads; leave it as is",
                 reason_code=ReasonCode.NODE_SCRIPT_CHANGED.value,
             )
         if ctx.data.dependency_dir is None:
@@ -241,7 +333,7 @@ class NodeChecks:
             return _blocked(unavailable, f"the command policy refuses the {name} script")
         result = await ctx.runtime.run_command(ctx.handle, command)
         if result.status is CommandStatus.PASSED:
-            return f"npm run {name}: passed{_SCRIPT_NOTE[name]}"
+            return name, f"npm run {name}: passed{_SCRIPT_NOTE[name]}"
         if result.status is CommandStatus.FAILED and result.reason is None:
             output = _output(result)
             blocked = await self._install_script_block(ctx, output)
@@ -264,16 +356,32 @@ class NodeChecks:
 
     @staticmethod
     async def _install_script_block(ctx: ChecksContext, output: str) -> CheckRecord | None:
-        """BLOCKED (never FAILED) when the failure names a lockfile package with an install script
-        (never run) next to a missing module or binary: the environment lacks its native build."""
+        """BLOCKED (never FAILED) when a missing-module or native-build error line, or one of the
+        next three, names a lockfile package with an install script (never run) as a module path
+        or a quoted specifier: the environment lacks its native build. A TypeScript diagnostic or
+        a repository file name never qualifies."""
         raw = await _read(ctx, "package-lock.json", "baseline")
         try:
             names = install_script_names(json.loads(raw)) if raw is not None else ()
         except ValueError:
             names = ()
-        if not names or _MISSING.search(output) is None:
+        if not names:
             return None
-        named = [n for n in names if re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", output)]
+        rows = output.splitlines()
+        # the error line and the three after it (node-gyp-build names the package on a later line)
+        windows = [
+            "\n".join(rows[i : i + 4])
+            for i, line in enumerate(rows)
+            if _MISSING.search(line) and not _TS_DIAGNOSTIC.search(line)
+        ]
+        named = [
+            n
+            for n in names
+            if any(
+                re.search(rf"node_modules/{re.escape(n)}(?![\w.-])|(['\"`]){re.escape(n)}\1", w)
+                for w in windows
+            )
+        ]
         if not named:
             return None
         return _blocked(

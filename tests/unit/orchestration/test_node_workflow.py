@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
 from ai_code_change_agent.application.dependencies.ports import (
@@ -36,6 +38,7 @@ FIXTURE = Path(__file__).parents[2] / "fixtures" / "node" / "ts"
 REGISTRY = "https://registry.npmjs.org/"
 PLAIN = {
     "package.json": json.dumps({"name": "plain", "scripts": {"start": "node src/app.js"}}).encode(),
+    "package-lock.json": b'{"lockfileVersion": 3, "packages": {}}',
     "src/app.js": b"module.exports = 1;\n",
     "README.md": b"# app\n",
 }
@@ -164,3 +167,34 @@ async def test_a_typescript_change_without_packages_to_run_it_is_never_delivered
 
 
 _: Any = None
+
+
+UNSUPPORTED = {
+    "foreign-lockfile": ({"yarn.lock": b"# yarn\n"}, "dependency_node_unsupported"),
+    "pnpm-lockfile": ({"pnpm-lock.yaml": b"lockfileVersion: 9\n"}, "dependency_node_unsupported"),
+    "workspaces": (
+        {"package.json": b'{"name": "m", "workspaces": ["a"], "scripts": {"start": "x"}}'},
+        "dependency_node_unsupported",
+    ),
+    "engines": (
+        {"package.json": b'{"name": "m", "engines": {"node": ">=26"}, "scripts": {"start": "x"}}'},
+        "dependency_node_unsupported",
+    ),
+    "second-package-json": ({"sub/package.json": b"{}"}, "dependency_manifest_conflict"),
+    "no-lockfile": ({"package-lock.json": None}, "dependency_manifest_invalid"),
+}
+
+
+@pytest.mark.parametrize("case", UNSUPPORTED.values(), ids=UNSUPPORTED.keys())
+async def test_an_unsupported_node_project_is_blocked_even_without_a_check_script(
+    tmp_path: Path, case: tuple[dict[str, bytes | None], str]
+) -> None:
+    """Detection runs for every Node attempt, not only when a typecheck, lint or build script
+    exists: a shape the platform cannot run is BLOCKED with its reason, never silently delivered."""
+    override, code = case
+    merged = {**PLAIN, **override}
+    files = {k: v for k, v in merged.items() if v is not None}
+    rig, preparer = await _node_rig(tmp_path, files, "src/app.js")
+    a = await run(rig)
+    assert (a.status, a.failure_code) == (S.BLOCKED, code)
+    assert preparer.calls == [] and rig.publisher.requests == []

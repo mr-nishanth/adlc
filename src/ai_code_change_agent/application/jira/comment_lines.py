@@ -9,7 +9,13 @@ from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.artifacts.redaction import find_secrets
 from ai_code_change_agent.application.jira.task_options import TASK_OPTION_UNRECOGNISED
 from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
-from ai_code_change_agent.validation.schemas import CheckStatus, CommandRecord, ValidationReport
+from ai_code_change_agent.validation.schemas import (
+    WEAKER_PROOF,
+    CheckKind,
+    CheckStatus,
+    CommandRecord,
+    ValidationReport,
+)
 
 WITHHELD = "[withheld: possible secret]"
 DETAIL_LINES = 8  # result lines in one comment; the rest is counted, never silently dropped
@@ -299,6 +305,17 @@ def evidence_summary(command: CommandRecord) -> str:
     if tests is not None and tests.attribution != "not_required":
         parts.append(f"change tests: {tests.introduced_passed} of {tests.introduced} passed")
     return "; ".join(parts)
+
+
+def weaker_proof_note(report: ValidationReport) -> str:
+    """The passed syntax check's own wording when a repository lint or build script was its only
+    judge (labelled as weaker proof); empty otherwise, so the pull request and the Jira comment
+    never read a lint or build pass as a typecheck."""
+    for check in report.checks:
+        is_passed_syntax = check.kind is CheckKind.SYNTAX and check.status is CheckStatus.PASSED
+        if is_passed_syntax and WEAKER_PROOF in (check.detail or ""):
+            return safe_line(check.detail or "", 400)
+    return ""
 
 
 def validation_detail(report: ValidationReport) -> str:

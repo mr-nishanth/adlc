@@ -11,6 +11,10 @@ from ai_code_change_agent.application.artifacts.redaction import storable_text
 from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
 from ai_code_change_agent.domain.dependencies.policy import Unobtainable
 
+WEAKER_PROOF = (
+    "weaker proof"  # a check's detail says so when a repository script was the only judge
+)
+
 
 class CheckKind(StrEnum):
     CHANGESET_PRESENT = "changeset_present"

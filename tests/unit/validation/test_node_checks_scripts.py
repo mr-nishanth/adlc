@@ -6,14 +6,17 @@ from pathlib import Path
 
 import pytest
 
+from ai_code_change_agent.application.delivery.pull_request import build_pull_request
 from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
 from ai_code_change_agent.domain.dependencies.node_project import (
     has_check_script,
     install_script_names,
 )
+from ai_code_change_agent.orchestration.steps import _validation_outcome
 from ai_code_change_agent.validation.eligibility import delivery_refusals
 from ai_code_change_agent.validation.schemas import CheckStatus, Decision
 from tests.unit.execution.fakes import FakeRunner
+from tests.unit.validation.test_delivery_without_tests import manifest_of
 from tests.unit.validation.test_node_checks import (
     FILES,
     JS,
@@ -138,13 +141,21 @@ async def test_a_real_syntax_error_in_js_is_still_failed_not_deferred(tmp_path: 
 # --- install-script packages -------------------------------------------------------------------
 
 ESBUILD_MISSING = b"Error: Cannot find module '/workspace/node_modules/esbuild/bin/esbuild'\n"
+GYP_MISSING = (
+    b"Error: No native build was found for platform=linux arch=x64 runtime=node\n"
+    b"    loaded from: /workspace/node_modules/esbuild\n"
+)
+ESBUILD_PACKAGE = (
+    b"Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'esbuild' imported from /w/vite.config.js\n"
+)
 
 
 @pytest.mark.parametrize(
     "stderr",
     [
         ESBUILD_MISSING,
-        b"error: ERR_MODULE_NOT_FOUND esbuild native binary\n",
+        ESBUILD_PACKAGE,
+        GYP_MISSING,  # node-gyp-build: the package is named on the next line
         b"spawn /workspace/node_modules/esbuild/bin/esbuild ENOENT\n",
     ],
 )
@@ -211,7 +222,6 @@ TS_CASES = {
     "mts": FileChange("src/m.mts", ChangeOp.CREATE, b"export const m = 1;\n"),
     "cts": FileChange("src/c.cts", ChangeOp.CREATE, b"export const c = 1;\n"),
     "dts": FileChange("src/types.d.ts", ChangeOp.CREATE, b"export type T = number;\n"),
-    "tsconfig": FileChange("tsconfig.json", ChangeOp.MODIFY, b'{"compilerOptions": {}}\n'),
 }
 
 
@@ -300,3 +310,198 @@ def test_bundle_is_prepared_whenever_a_repository_script_check_can_run(
 ) -> None:
     (tmp_path / "package.json").write_text(json.dumps({"scripts": scripts}))
     assert has_check_script(tmp_path) is expected
+
+
+# --- T7: the judge is not editable by the change ------------------------------------------------
+
+WEAKEN = {
+    "tsconfig": FileChange(
+        "tsconfig.json", ChangeOp.MODIFY, b'{"compilerOptions":{"noCheck":true}}'
+    ),
+    "tsconfig-base": FileChange("tsconfig.base.json", ChangeOp.CREATE, b"{}"),
+    "eslint-flat": FileChange("eslint.config.mjs", ChangeOp.MODIFY, b"export default [];\n"),
+    "vite": FileChange("vite.config.ts", ChangeOp.MODIFY, b"export default {};\n"),
+    "jest-cjs": FileChange("jest.config.cjs", ChangeOp.MODIFY, b"module.exports = {};\n"),
+    "tsconfig-deleted": FileChange("tsconfig.json", ChangeOp.DELETE, None),
+}
+
+
+@pytest.mark.parametrize("weaker", WEAKEN.values(), ids=WEAKEN.keys())
+async def test_a_change_that_edits_the_config_its_check_reads_is_never_passed(
+    tmp_path: Path, weaker: FileChange
+) -> None:
+    files = _files({"typecheck": "tsc", "lint": "eslint ."})
+    if weaker.op is not ChangeOp.CREATE:
+        files[weaker.path] = b"{}"
+    report, _, fake = await _validate(tmp_path, (TS, weaker), files=files)
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.FAILED and syntax.reason_code == "node_script_changed"
+    assert not any(c[0] == "npm" for c in _commands(fake)) and report.decision is Decision.FAILED
+
+
+async def test_a_file_the_selected_script_runs_cannot_be_edited_by_the_change(
+    tmp_path: Path,
+) -> None:
+    files = {**_files({"lint": "node ./scripts/lint.js --fix-none"}), "scripts/lint.js": b"1;\n"}
+    script = FileChange("scripts/lint.js", ChangeOp.MODIFY, b"process.exit(0);\n")
+    report, _, fake = await _validate(tmp_path, (JSX, script), files=files)
+    assert _syntax(report).reason_code == "node_script_changed"
+    assert not any(c[0] == "npm" for c in _commands(fake))
+
+
+async def test_a_file_that_is_not_part_of_the_script_stays_editable(tmp_path: Path) -> None:
+    other = FileChange("scripts/other.js", ChangeOp.MODIFY, b"module.exports = 1;\n")
+    files = {
+        **_files({"lint": "node scripts/lint.js", "start": "node scripts/other.js"}),
+        "scripts/other.js": b"1;\n",
+    }
+    report, _, _ = await _validate(tmp_path, (JSX, other), files=files)
+    assert _syntax(report).status is CheckStatus.PASSED
+
+
+@pytest.mark.parametrize(
+    "edited",
+    [
+        {"typecheck": "npm run tc", "tc": "true"},  # the script it delegates to
+        {"typecheck": "npm run tc", "tc": "tsc", "pretypecheck": "true"},  # a hook
+        {"typecheck": "npm run tc", "tc": "tsc", "start": "node x.js"},  # any scripts edit
+    ],
+    ids=["delegate", "hook", "other-script"],
+)
+async def test_the_whole_scripts_block_must_stay_as_it_was(
+    tmp_path: Path, edited: dict[str, str]
+) -> None:
+    files = _files({"typecheck": "npm run tc", "tc": "tsc"})
+    package = FileChange("package.json", ChangeOp.MODIFY, json.dumps({"scripts": edited}).encode())
+    report, _, fake = await _validate(tmp_path, (TS, package), files=files)
+    assert _syntax(report).reason_code == "node_script_changed" and fake.runs() == []
+
+
+# --- T7: JSX inside .js is only weaker proof ----------------------------------------------------
+
+
+async def test_jsx_in_js_with_only_a_typecheck_script_is_blocked_not_passed(
+    tmp_path: Path,
+) -> None:
+    runner = FakeRunner()
+    _answer(runner, 1, JSX_ERROR, only="--check")
+    report, _, fake = await _validate(
+        tmp_path, (JS_WITH_JSX,), runner, files=_files({"typecheck": "tsc"})
+    )
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.BLOCKED and syntax.reason_code == "check_script_unavailable"
+    assert _commands(fake) == [["node", "--check", "src/a.js"]]
+
+
+async def test_jsx_in_js_judged_by_a_lint_script_is_labelled_weaker_proof(tmp_path: Path) -> None:
+    runner = FakeRunner()
+    _answer(runner, 1, JSX_ERROR, only="--check")
+    files = _files({"typecheck": "tsc", "lint": "eslint ."})
+    report, _, fake = await _validate(tmp_path, (JS_WITH_JSX,), runner, files=files)
+    assert _commands(fake) == [["node", "--check", "src/a.js"], ["npm", "run", "lint"]]
+    detail = _syntax(report).detail or ""
+    assert _syntax(report).status is CheckStatus.PASSED
+    assert "src/a.js" in detail and "weaker proof" in detail
+
+
+async def test_jsx_in_js_beside_a_tsx_change_uses_the_script_that_ran(tmp_path: Path) -> None:
+    runner = FakeRunner()
+    _answer(runner, 1, JSX_ERROR, only="--check")
+    report, _, fake = await _validate(
+        tmp_path, (JS_WITH_JSX, TSX), runner, files=_files({"lint": "eslint ."})
+    )
+    assert _commands(fake) == [["node", "--check", "src/a.js"], ["npm", "run", "lint"]]
+    assert "weaker proof" in (_syntax(report).detail or "")
+
+
+async def test_a_source_line_echoing_the_message_is_not_taken_for_jsx(tmp_path: Path) -> None:
+    runner = FakeRunner()
+    _answer(runner, 1, b"src/a.js:1\n// Unexpected token '<'\nSyntaxError: Unexpected token '='\n")
+    report, _, _ = await _validate(tmp_path, (JS,), runner, files=_files({"lint": "eslint ."}))
+    assert _syntax(report).reason_code == "syntax_error"
+
+
+# --- T7: deleted files and package.json are checked too ----------------------------------------
+
+
+@pytest.mark.parametrize("path", ["src/b.ts", "src/view.tsx", "src/a.js"])
+async def test_deleting_a_code_file_runs_the_repository_check(tmp_path: Path, path: str) -> None:
+    change = FileChange(path, ChangeOp.DELETE, None)
+    files = {**_files({"typecheck": "tsc"}), "src/view.tsx": b"export const V = 1;\n"}
+    report, _, fake = await _validate(tmp_path, (change,), files=files)
+    assert _commands(fake) == [["npm", "run", "typecheck"]]
+    assert _syntax(report).status is CheckStatus.PASSED
+
+
+async def test_deleting_a_typescript_file_without_a_typecheck_script_is_blocked(
+    tmp_path: Path,
+) -> None:
+    change = FileChange("src/b.ts", ChangeOp.DELETE, None)
+    report, _, fake = await _validate(tmp_path, (change,), files=_files({"lint": "eslint ."}))
+    assert _syntax(report).reason_code == "typecheck_unavailable" and fake.runs() == []
+
+
+async def test_a_package_json_change_runs_the_repository_check(tmp_path: Path) -> None:
+    files = _files({"typecheck": "tsc"})
+    package = FileChange("package.json", ChangeOp.MODIFY, files["package.json"])
+    report, _, fake = await _validate(tmp_path, (package,), files=files)
+    assert _commands(fake) == [["npm", "run", "typecheck"]]
+    assert _syntax(report).status is CheckStatus.PASSED
+
+
+# --- T7: file names the shared argv policy refuses are BLOCKED, never skipped or passed --------
+
+
+@pytest.mark.parametrize(
+    "name", ["pages/[id].js", "src/@types/x.js", "src/a+b.js", "src/h\u00e9llo.js"]
+)
+async def test_a_file_name_outside_the_argv_policy_blocks_the_check(
+    tmp_path: Path, name: str
+) -> None:
+    change = FileChange(name, ChangeOp.CREATE, b"module.exports = 1;\n")
+    report, _, fake = await _validate(tmp_path, (change,), files=_files({"typecheck": "tsc"}))
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.BLOCKED and syntax.reason_code == "syntax_check_incomplete"
+    assert fake.runs() == []
+
+
+# --- T7: install-script attribution --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        b"src/esbuild.config.ts(2,20): error TS2307: Cannot find module './plugins'\n",
+        b"Error: Cannot find module 'esbuild/foo' imported from src/a.js\n",  # a subpath, not the binary
+        b"error TS2307: Cannot find module 'esbuild' or its corresponding type declarations.\n",
+        b"esbuild: build started\nError: ENOENT: no such file src/x.ts\n",  # two different lines
+        b"src/esbuild-plugin.ts: Cannot find module './esbuild.js'\n",  # a repository file name
+    ],
+    ids=["ts-diagnostic", "subpath", "ts-types", "other-line", "repo-file"],
+)
+async def test_a_repository_error_that_merely_mentions_an_install_script_package_is_failed(
+    tmp_path: Path, stderr: bytes
+) -> None:
+    runner = FakeRunner()
+    _answer(runner, 2, stderr)
+    files = _files({"typecheck": "tsc"}, _lock("esbuild"))
+    report, _, _ = await _validate(tmp_path, (TS,), runner, files=files)
+    syntax = _syntax(report)
+    assert syntax.status is CheckStatus.FAILED and syntax.reason_code == "typecheck_failed"
+
+
+# --- T7: the weaker-proof label reaches the pull request and the Jira comment -------------------
+
+
+async def test_the_lint_label_reaches_the_pull_request_and_the_jira_comment(
+    tmp_path: Path,
+) -> None:
+    report, d, _ = await _validate(tmp_path, (TSX,), files=_files({"lint": "eslint ."}))
+    assert report.tests_not_run
+    body = build_pull_request(manifest_of(report, d), report, draft=True).body
+    assert "repository lint script; not a test" in body and "weaker proof" in body
+    outcome, _ = _validation_outcome(report, "KAN-1", "")
+    assert "repository lint script; not a test" in outcome and "weaker proof" in outcome
+    typed, d2, _ = await _validate(tmp_path / "t", (TS,), files=_files({"typecheck": "tsc"}))
+    assert "weaker proof" not in build_pull_request(manifest_of(typed, d2), typed, draft=True).body
+    assert "weaker proof" not in _validation_outcome(typed, "KAN-1", "")[0]

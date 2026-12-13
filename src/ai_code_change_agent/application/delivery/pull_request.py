@@ -7,7 +7,7 @@ from ai_code_change_agent.application.artifacts.redaction import find_secrets
 from ai_code_change_agent.application.delivery.errors import DeliveryError
 from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
 from ai_code_change_agent.application.git_providers.delivery import PullRequestSpec
-from ai_code_change_agent.application.jira.comment_lines import evidence_summary
+from ai_code_change_agent.application.jira.comment_lines import evidence_summary, weaker_proof_note
 from ai_code_change_agent.application.jira.task_options import LABELS
 from ai_code_change_agent.domain.changes.models import TaskOption
 from ai_code_change_agent.domain.dependencies.policy import TESTS_NOT_SUPPORTED, Unobtainable
@@ -92,6 +92,8 @@ def build_pull_request(
     heading = "Static checks (tests NOT run)" if untested else "Independent validation"
     lines += ["", f"### {heading}", "", "| Check | Result |", "|---|---|"]
     lines += [f"| {c.kind.value} | {_result(c.status, untested)} |" for c in report.checks]
+    if untested and (weaker := weaker_proof_note(report)):  # a lint/build pass is not a typecheck
+        lines += ["", f"The syntax check passed by: {weaker}."]
     lines += [
         f"| command {safe(c.command_id)} | {c.outcome.value}"
         + (f" ({summary})" if (summary := evidence_summary(c)) else "")

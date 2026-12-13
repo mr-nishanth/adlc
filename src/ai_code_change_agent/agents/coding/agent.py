@@ -434,7 +434,7 @@ class CodingAgent:
             middleware.append(TodoListMiddleware())
         # the Story's task options adjust the test wording (never asking for a forbidden test)
         system = (
-            planning_system(task_options)
+            planning_system(task_options, toolchain)
             if planning
             else implementation_system(task_options, toolchain)
         )

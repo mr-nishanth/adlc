@@ -224,7 +224,9 @@ async def test_a_path_outside_the_command_policy_is_blocked_not_skipped(tmp_path
 
 async def test_only_created_and_modified_files_are_checked(tmp_path: Path) -> None:
     report, _, fake = await _validate(
-        tmp_path, (FileChange("src/a.js", ChangeOp.DELETE, None), DOC)
+        tmp_path,
+        (FileChange("notes.txt", ChangeOp.DELETE, None), DOC),
+        files={**FILES, "notes.txt": b"x"},
     )
     assert fake.runs() == [] and _syntax(report).status is CheckStatus.PASSED
     assert report.decision is Decision.NOT_VALIDATED, report.reasons

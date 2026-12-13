@@ -199,11 +199,29 @@ IMPLEMENTATION_SYSTEM = (
 )
 
 
-def planning_system(options: Collection[TaskOption] = ()) -> str:
-    """The planning system prompt; it asks for tests only with the "Add tests" task option."""
-    return _PLANNING_WITH_TESTS if TaskOption.ADD_TESTS in options else PLANNING_SYSTEM
+_NODE_DEPENDENCIES = (
+    "DEPENDENCIES: the repository's packages come only from its committed package-lock.json and\n"
+    "are provided read-only; adding a package is not supported on this platform. Leave\n"
+    "`dependencies` EMPTY, and plan only changes that use packages the lockfile already holds."
+)
 
 
+def planning_system(options: Collection[TaskOption] = (), toolchain: str = "python") -> str:
+    """The planning system prompt; it asks for tests only with the "Add tests" task option. The
+    Node toolchain has no Python package listing: its plans never add a package."""
+    system = _PLANNING_WITH_TESTS if TaskOption.ADD_TESTS in options else PLANNING_SYSTEM
+    if toolchain != "node":
+        return system
+    return system.replace(_PLAN_DEPENDENCIES, _NODE_DEPENDENCIES).replace(
+        _PLAN_NO_DEPENDENCIES, _NODE_DEPENDENCIES
+    )
+
+
+_NODE_PACKAGES_ITEM = (
+    "The repository's locked packages are read-only at /workspace/node_modules\n"
+    "when it has a typecheck, lint or build script; adding a package is not supported; "
+    "never run npm install."
+)
 _NODE_CHECK_ITEM = (
     "4. every JavaScript file you create or modify parses (check with `node --check <file>`);\n"
     "   TypeScript, JSX and TSX are judged only by the repository's own `typecheck`, `lint` or\n"
@@ -224,7 +242,8 @@ def implementation_system(options: Collection[TaskOption] = (), toolchain: str =
     return (
         system.replace(_IMPORT_ITEM, _NODE_CHECK_ITEM)
         .replace(_COMPILE_ITEM, _NODE_CHECK_ITEM)
-        .replace("never run pip install", "never run npm install")
+        .replace(_INSTALLED_ITEM, _NODE_PACKAGES_ITEM)
+        .replace(_NOT_INSTALLED_ITEM, _NODE_PACKAGES_ITEM)
     )
 
 

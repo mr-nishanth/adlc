@@ -13,6 +13,7 @@ from ai_code_change_agent.application.dependencies.ports import NodeProjectFiles
 from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
 from ai_code_change_agent.execution.docker.node_dependencies import (
     NodeDependencyPreparer,
+    _tree_digest,
     classify_npm_failure,
 )
 from ai_code_change_agent.execution.docker.process import ProcessResult
@@ -154,3 +155,42 @@ async def test_a_failed_npm_ci_reports_a_fixed_code_never_its_output(tmp_path: P
         await preparer(tmp_path, docker).prepare((project_request(FILES),))
     assert caught.value.code == "dependency_hash_mismatch"
     assert "secret" not in (caught.value.detail or "")
+
+
+def _tree(root: Path) -> Path:
+    modules = root / "node_modules"
+    (modules / "typescript" / "bin").mkdir(parents=True)
+    (modules / "typescript" / "bin" / "tsc").write_text("#!/usr/bin/env node\n")
+    (modules / ".bin").mkdir()
+    (modules / ".bin" / "tsc").symlink_to("../typescript/bin/tsc")
+    return modules
+
+
+def test_a_bundle_root_below_a_symlinked_directory_still_verifies(tmp_path: Path) -> None:
+    """ARTIFACT_ROOT may sit below a link (/tmp on macOS): the .bin shims are still inside."""
+    real = tmp_path / "real"
+    modules = _tree(real)
+    (tmp_path / "alias").symlink_to(real)
+    assert _tree_digest(tmp_path / "alias" / "node_modules", max_bytes=10**6) == _tree_digest(
+        modules, max_bytes=10**6
+    )
+
+
+@pytest.mark.parametrize(
+    "links",
+    [
+        {"escape": "../../outside"},  # leaves the tree
+        {"typescript/up": "..", "bad": "typescript/up/../../../outside"},  # inside only lexically
+        {"abs": "/etc/passwd"},
+    ],
+    ids=["outside", "through-a-link", "absolute"],
+)
+def test_a_link_that_leaves_the_tree_is_still_refused(
+    tmp_path: Path, links: dict[str, str]
+) -> None:
+    modules = _tree(tmp_path / "real")
+    for name, target in links.items():
+        (modules / name).symlink_to(target)
+    with pytest.raises(DependencyPolicyError) as raised:
+        _tree_digest(modules, max_bytes=10**6)
+    assert raised.value.code == "dependency_bundle_corrupted"
