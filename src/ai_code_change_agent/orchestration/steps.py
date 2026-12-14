@@ -1132,7 +1132,9 @@ class CodeChangeSteps:
             self._d.artifacts, self._scope(a), a.plan_ref, a.plan_sha256, ImplementationPlan
         )
         opaque = [o.path for o in source.baseline.opaque]
-        if any(opaque_conflict(c.path, opaque) for c in plan.changes):
+        if any(opaque_conflict(c.path, opaque) for c in plan.changes) or any(
+            opaque_conflict(t, opaque) for t in plan.tests
+        ):
             raise WorkflowPreconditionError(OPAQUE_PATH_TOUCHED)
 
     @asynccontextmanager
@@ -1162,7 +1164,7 @@ class CodeChangeSteps:
         if untestable(profile.toolchains) and _node_manifest_opaque(source):
             # npm ci needs the lockfile in the workspace: say so, never "package_lock_missing"
             raise DependencyPolicyError(
-                DependencyFailureCode.LIMIT_EXCEEDED, "node_manifest_or_lockfile_over_1_mib"
+                DependencyFailureCode.LIMIT_EXCEEDED, "node_manifest_or_lockfile_not_readable"
             )
         toolchain = single_toolchain(profile, self._d.toolchains)
         if toolchain is None:  # prepare blocked it; never another toolchain's image

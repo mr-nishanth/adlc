@@ -33,9 +33,11 @@ def _plan(path: str) -> ImplementationPlan:
     )
 
 
-async def _run(tmp_path: Path, *, plan_path: str, edits: dict[str, bytes]) -> Any:
+async def _run(
+    tmp_path: Path, *, plan_path: str, edits: dict[str, bytes], tests: tuple[str, ...] = ()
+) -> Any:
     rig = await make_rig(tmp_path, max_repairs=0, reader=StubReader(opaque=OPAQUE))
-    rig.agent.plan_result = _plan(plan_path)
+    rig.agent.plan_result = _plan(plan_path).model_copy(update={"tests": list(tests)})
     rig.agent.edits = [edits]
     await rig.runner.start(rig.attempt_id)
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
@@ -55,6 +57,15 @@ async def test_a_repository_with_opaque_entries_is_worked_on_and_reaches_final_a
     assert all(
         not (s.work / "link").exists() for s in rig.sandboxes.started
     )  # never in the sandbox
+
+
+async def test_a_plan_test_path_under_an_opaque_entry_fails_before_any_agent_work(
+    tmp_path: Path,
+) -> None:
+    _, att = await _run(
+        tmp_path, plan_path="app/greeting.py", edits={"app/greeting.py": GOOD}, tests=("link/t.py",)
+    )
+    assert (att.status, att.failure_code) == (S.FAILED, OPAQUE_PATH_TOUCHED)
 
 
 @pytest.mark.parametrize(
