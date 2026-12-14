@@ -1,23 +1,31 @@
 """Central redaction, per-kind policy and limits in front of any store."""
 
+import hashlib
 import uuid
 from pathlib import Path
 
 import pytest
+from pydantic import BaseModel
 
+from ai_code_change_agent.agents.coding.schemas import ImplementationPlan, PlannedChange
 from ai_code_change_agent.application.artifacts.errors import (
     ArtifactRedactionError,
-    ArtifactSecretError,
     ArtifactTooLargeError,
+)
+from ai_code_change_agent.application.artifacts.hashing import (
+    canonical_json,
+    load_verified,
+    store_model,
 )
 from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
 from ai_code_change_agent.application.artifacts.redaction import find_secrets, redact_text
 from ai_code_change_agent.application.artifacts.service import (
     REDACT_ON_SECRET,
-    REFUSE_ON_SECRET,
     STORE_VERBATIM,
     ArtifactService,
+    prepare_for_storage,
 )
+from ai_code_change_agent.application.multirepo.models import ContractDoc
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 
 K = ArtifactKind
@@ -92,11 +100,10 @@ def test_a_fine_grained_pat_is_redacted_from_artifact_text() -> None:
 
 
 def test_every_artifact_kind_has_exactly_one_policy() -> None:
-    assert set(K) == REFUSE_ON_SECRET | REDACT_ON_SECRET | STORE_VERBATIM
-    assert not REFUSE_ON_SECRET & REDACT_ON_SECRET
-    assert not STORE_VERBATIM & (REFUSE_ON_SECRET | REDACT_ON_SECRET)
-    # only untrusted input bytes, nothing platform-made: Story attachments and page screenshots
-    assert {K.JIRA_ATTACHMENT, K.BROWSER_SCREENSHOT} == STORE_VERBATIM
+    assert set(K) == REDACT_ON_SECRET | STORE_VERBATIM
+    assert not STORE_VERBATIM & REDACT_ON_SECRET
+    # untrusted binary input, plus the platform's own hashed documents (owner decision 2026-12-14)
+    assert {K.JIRA_ATTACHMENT, K.BROWSER_SCREENSHOT, *AS_WRITTEN_KINDS} == STORE_VERBATIM
 
 
 async def test_attachment_bytes_are_stored_verbatim_and_never_decoded(
@@ -108,16 +115,6 @@ async def test_attachment_bytes_are_stored_verbatim_and_never_decoded(
     assert await service.get(scope, meta.id) == binary and meta.redactions == 0
 
 
-@pytest.mark.parametrize("kind", sorted(REFUSE_ON_SECRET))
-async def test_artifacts_that_are_hashed_and_applied_are_refused_never_altered(
-    service: ArtifactService, kind: ArtifactKind
-) -> None:
-    with pytest.raises(ArtifactSecretError) as caught:
-        await service.put(SCOPE, kind, f"+ key = '{AWS}'".encode())
-    assert AWS not in repr(caught.value)
-    assert await service.list(SCOPE) == []  # nothing was stored
-
-
 @pytest.mark.parametrize("kind", sorted(REDACT_ON_SECRET))
 async def test_reports_and_evidence_are_stored_redacted_with_the_stored_hash(
     service: ArtifactService, kind: ArtifactKind
@@ -126,9 +123,74 @@ async def test_reports_and_evidence_are_stored_redacted_with_the_stored_hash(
     stored = await service.get(SCOPE, meta.id)
     assert GH.encode() not in stored and b"[REDACTED:github_token]" in stored
     assert meta.redactions == 1 and meta.redaction_version == "1"
-    import hashlib
 
     assert meta.sha256 == hashlib.sha256(stored).hexdigest()  # the hash of what was really stored
+
+
+SUMMARY_FALSE_POSITIVE = "builds the header {'tekion-api-token': tekion_token} for the call"
+REAL_LOOKING_KEY = "ghp_" + "a1B2c3D4e5f6G7h8I9j0K1l2M3n4O5p6Q7r8"[:36]
+AS_WRITTEN = [
+    SUMMARY_FALSE_POSITIVE,
+    'raises ValueError(\\"invalid token: expired_credential\\") on bad input',
+    'logs "password=hunter2hunter2" at warning',
+    'x password=abcdefgh"y',
+    'ends with token: abcdefgh"',
+    "truncated key -----BEGIN RSA PRIVATE KEY-----\nMIIEabc",
+    f"uses {REAL_LOOKING_KEY} as key",
+]
+AS_WRITTEN_KINDS = [
+    K.REPOSITORY_SNAPSHOT,
+    K.REPOSITORY_DEPENDENCIES,
+    K.IMPLEMENTATION_PLAN,
+    K.CHANGESET,
+    K.DELIVERY_MANIFEST,
+    K.CROSS_REPO_CONTRACT,
+]
+
+
+class _Doc(BaseModel):
+    summary: str
+    items: list[str]
+
+
+@pytest.mark.parametrize("kind", AS_WRITTEN_KINDS)
+@pytest.mark.parametrize("text", AS_WRITTEN)
+async def test_plans_contracts_and_the_like_are_stored_exactly_as_written(
+    service: ArtifactService, kind: ArtifactKind, text: str
+) -> None:
+    scope = ArtifactScope(uuid.uuid4(), uuid.uuid4())
+    doc = _Doc(summary=text, items=[text])
+    stored = await store_model(service, scope, kind, doc)
+    assert await service.get(scope, stored.ref) == canonical_json(doc)  # bytes unchanged
+    assert (await service.meta(scope, stored.ref)).redactions == 0
+    assert await load_verified(service, scope, stored.ref, stored.sha256, _Doc) == doc
+
+
+async def test_a_real_looking_key_in_a_plan_is_stored_unchanged_by_owner_decision(
+    service: ArtifactService,
+) -> None:
+    scope = ArtifactScope(uuid.uuid4(), uuid.uuid4())
+    plan = ImplementationPlan(
+        summary=f"uses {REAL_LOOKING_KEY}",
+        changes=[PlannedChange(path="src/app.py", operation="modify", purpose="wire it")],
+    )
+    stored = await store_model(service, scope, K.IMPLEMENTATION_PLAN, plan)
+    loaded = await load_verified(service, scope, stored.ref, stored.sha256, ImplementationPlan)
+    assert loaded == plan and REAL_LOOKING_KEY in loaded.summary
+    contract = ContractDoc(
+        parent_id="p",
+        repository_key="r",
+        attempt_id="a",
+        implementation_report_sha256="0" * 64,
+        contract=SUMMARY_FALSE_POSITIVE + REAL_LOOKING_KEY,
+    )
+    stored = await store_model(service, scope, K.CROSS_REPO_CONTRACT, contract)
+    assert await load_verified(service, scope, stored.ref, stored.sha256, ContractDoc) == contract
+
+
+def test_a_kind_without_a_policy_fails_closed() -> None:
+    with pytest.raises(ArtifactRedactionError):
+        prepare_for_storage("not_a_kind", b"{}")  # type: ignore[arg-type]
 
 
 async def test_clean_content_is_stored_unchanged(service: ArtifactService) -> None:
@@ -145,12 +207,12 @@ async def test_binary_content_cannot_be_scanned_so_it_is_refused(service: Artifa
 async def test_scanner_failure_fails_closed(
     service: ArtifactService, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def boom(_: str) -> list[object]:
+    def boom(_: str) -> tuple[str, int]:
         raise RuntimeError("scanner crashed")
 
-    monkeypatch.setattr("ai_code_change_agent.application.artifacts.service.find_secrets", boom)
+    monkeypatch.setattr("ai_code_change_agent.application.artifacts.service.redact_text", boom)
     with pytest.raises(ArtifactRedactionError):
-        await service.put(SCOPE, K.IMPLEMENTATION_PLAN, b"{}")
+        await service.put(SCOPE, K.VALIDATION_REPORT, b"{}")
     assert await service.list(SCOPE) == []
 
 
