@@ -140,6 +140,11 @@ async def _python_tree(
     return source_coverage.Tree(files, complete)
 
 
+# pytest exits 5 when it collects no tests: a base without tests is not a red base (the change may
+# add the first test), and 4 is a usage error that no base run can attribute.
+PYTEST_NO_TESTS_COLLECTED = frozenset({5})
+
+
 async def _attributed(ctx: ChecksContext, commands: list[CommandRecord]) -> list[CommandRecord]:
     """Every required command that failed for an attributable reason, run once on the untouched
     base tree (the work tree is reset: this runs after every command and the tree reads). Red
@@ -157,7 +162,7 @@ async def _attributed(ctx: ChecksContext, commands: list[CommandRecord]) -> list
         except CommandBlockedError:  # cannot be run again: the failure stands
             continue
         label = f"{record.kind} command {record.command_id}"
-        block = await failed_before_change(ctx, command, label)
+        block = await failed_before_change(ctx, command, label, PYTEST_NO_TESTS_COLLECTED)
         if block is None:
             continue
         evidence = record.evidence

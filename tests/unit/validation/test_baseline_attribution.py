@@ -63,6 +63,26 @@ async def test_red_on_the_base_is_blocked_before_change() -> None:
     assert "mvn test was already failing before the change" in block.detail
 
 
+async def test_a_base_exit_code_that_means_nothing_to_check_is_not_a_red_base() -> None:
+    """pytest exits 5 when the base has no tests yet (the change adds the first one): the failure
+    stays the change's, repairable, and it is not blamed on the base."""
+    base = result(CommandStatus.FAILED).__class__(
+        command_id="check", output_truncated=False, status=CommandStatus.FAILED, exit_code=5,
+        stdout=b"", stderr=b"", duration_ms=1, reason=None,
+    )  # fmt: skip
+    fakes = Fakes(base)
+    restore: Callable[[], Awaitable[bool]] = fakes.restore
+    run: Callable[[], Awaitable[CommandResult]] = fakes.run
+    assert (
+        await blocked_by_baseline(
+            "pytest", restore_base=restore, run_on_base=run, nothing_to_run=frozenset({5})
+        )
+        is None
+    )
+    # the same exit code without the opt-in is red, as before
+    assert await attribute(Fakes(base)) is not None
+
+
 @pytest.mark.parametrize(
     "base",
     [

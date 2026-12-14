@@ -80,9 +80,10 @@ BLOCKED_HINTS: dict[str, str] = {
         "a new issue"
     ),
     "check_baseline_unavailable": (
-        "the repository script that failed after the change could not be run to a verdict on the "
-        "tree before the change (a timeout, a missing tool or the sandbox), so the failure "
-        "cannot be attributed; an operator should check the worker host"
+        "the repository check (its tests, or its typecheck, lint or build script) that failed "
+        "after the change could not be run to a verdict on the tree before the change (a "
+        "timeout, a missing tool or the sandbox), so the failure cannot be attributed; an "
+        "operator should check the worker host"
     ),
     "dependency_install_scripts_unsupported": (
         "a check needs the native build of a package whose install script the platform never "

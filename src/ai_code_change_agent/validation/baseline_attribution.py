@@ -47,10 +47,13 @@ async def blocked_by_baseline(
     *,
     restore_base: Callable[[], Awaitable[bool]],
     run_on_base: Callable[[], Awaitable[CommandResult]],
+    nothing_to_run: frozenset[int] = frozenset(),
 ) -> BaselineBlock | None:
     """`label` names the check that failed after the change. `restore_base` resets the work tree
     to the baseline and returns whether it is exactly the baseline tree; `run_on_base` then runs
-    the same check there. None when the check passes on the base (the change made it fail)."""
+    the same check there. None when the check passes on the base (the change made it fail), or
+    when it exits with one of `nothing_to_run` (the tool's "found nothing to check", for example
+    pytest's 5 when the base has no tests yet: that is not a red base)."""
     unavailable = ReasonCode.CHECK_BASELINE_UNAVAILABLE.value
     try:
         if not await restore_base():
@@ -74,6 +77,8 @@ async def blocked_by_baseline(
         )
     if result.status is CommandStatus.PASSED:
         return None
+    if result.exit_code in nothing_to_run:
+        return None
     if result.status is CommandStatus.FAILED and result.reason is None:
         return BaselineBlock(
             ReasonCode.CHECK_FAILED_BEFORE_CHANGE.value,
@@ -88,7 +93,10 @@ async def blocked_by_baseline(
 
 
 async def failed_before_change(
-    ctx: ChecksContext, command: ApprovedCommand, label: str
+    ctx: ChecksContext,
+    command: ApprovedCommand,
+    label: str,
+    nothing_to_run: frozenset[int] = frozenset(),
 ) -> BaselineBlock | None:
     """`blocked_by_baseline` for one approved command on the validation workspace. The work
     tree is left as the baseline: nothing that needs the change applied may run after it."""
@@ -102,4 +110,5 @@ async def failed_before_change(
         label,
         restore_base=restore_base,
         run_on_base=lambda: ctx.runtime.run_command(ctx.handle, command),
+        nothing_to_run=nothing_to_run,
     )
