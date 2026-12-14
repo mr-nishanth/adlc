@@ -23,7 +23,11 @@ from ai_code_change_agent.execution.docker.process import ProcessResult
 from ai_code_change_agent.orchestration.langgraph.graph import build_graph
 from ai_code_change_agent.orchestration.langgraph.runner import WorkflowRunner
 from ai_code_change_agent.orchestration.repair import REPAIR_NO_PROGRESS
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps, TransientStepError
+from ai_code_change_agent.orchestration.steps import (
+    _CODE_ADVICE,
+    CodeChangeSteps,
+    TransientStepError,
+)
 from tests.support.workflow import GOOD, Rig, make_rig
 
 S = AttemptStatus
@@ -151,6 +155,19 @@ async def test_an_agent_budget_stop_ends_the_attempt_without_a_repair_cycle(
     att = await run(rig)
     assert att.failure_code == code and att.repair_count == 1 and runs == 2
     assert_not_delivered(rig, att)
+
+
+@pytest.mark.parametrize(
+    ("code", "setting"),
+    [
+        (MODEL_CALL_LIMIT_CODE, "DEEP_AGENT_MAX_MODEL_CALLS"),
+        (TOOL_CALL_LIMIT_CODE, "AGENT_MAX_TOOL_CALLS_PER_RUN"),
+        (RECURSION_LIMIT_CODE, "DEEP_AGENT_RECURSION_LIMIT"),
+    ],
+)
+def test_the_jira_advice_of_an_agent_budget_stop_names_its_setting(code: str, setting: str) -> None:
+    advice = _CODE_ADVICE[code]
+    assert advice.startswith("no, ") and setting in advice and "check why" in advice
 
 
 async def test_a_permanent_validation_failure_stops_at_once(tmp_path: Path) -> None:
