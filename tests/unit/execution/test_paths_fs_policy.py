@@ -53,7 +53,9 @@ def test_unsafe_path_error_is_a_value_error_for_schema_validators() -> None:
     [".git/config", ".github/workflows/ci.yml", ".env", ".env.local", "app/.secrets", "Dockerfile",
      "docker/Dockerfile.prod", "docker-compose.yml", "compose.yaml", "Jenkinsfile",
      "deploy/id_rsa", "certs/server.pem", "k/private.key", "build/release-ci.yml",
-     "bitbucket-pipelines.yml", ".gitmodules", "x/.hidden/y.txt"],
+     "bitbucket-pipelines.yml", ".gitmodules", "x/.hidden/y.txt", "docker-compose.prod.yml",
+     "deploy/compose.yml", "docker/dockerfile", "docker/Dockerfile.dev", "app.dockerfile",
+     "ops/docker-compose.override.yaml", "keys/id_ed25519"],
 )  # fmt: skip
 def test_protected_paths(path: str) -> None:
     assert is_protected(path)
@@ -61,7 +63,17 @@ def test_protected_paths(path: str) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["app/greeting.py", "tests/test_x.py", "README.md", "src/a/b.ts"],
+    [
+        "app/greeting.py",
+        "tests/test_x.py",
+        "README.md",
+        "src/a/b.ts",
+        "src/compose.ts",
+        "lib/compose.py",
+        "tools/dockerfile_parser.py",
+        "src/docker-composer.ts",
+        "docs/compose.md",
+    ],
 )
 def test_ordinary_paths_are_not_protected(path: str) -> None:
     assert not is_protected(path)

@@ -3,7 +3,6 @@ beyond the validated issue key)."""
 
 import re
 
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
 from ai_code_change_agent.application.delivery.errors import DeliveryError
 from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
 from ai_code_change_agent.application.git_providers.delivery import PullRequestSpec
@@ -15,11 +14,17 @@ from ai_code_change_agent.validation.schemas import CheckStatus, ValidationRepor
 
 _KEY = re.compile(r"[A-Z][A-Z0-9_]{1,31}-[0-9]{1,10}")
 _SAFE = re.compile(r"[A-Za-z0-9._/:@-]{1,300}")
+# a changed path is shown inside a code span: framework route names such as app/(auth)/[id]/page.tsx
+_SAFE_PATH = re.compile(r"[A-Za-z0-9._/:@()\[\]+$-]{1,300}")
 MAX_BODY = 60_000
 
 
 def safe(value: str) -> str:
     return value if _SAFE.fullmatch(value) else "(withheld: unsupported characters)"
+
+
+def safe_path(value: str) -> str:
+    return value if _SAFE_PATH.fullmatch(value) else "(withheld: unsupported characters)"
 
 
 def pull_request_title(issue_key: str) -> str:
@@ -88,7 +93,7 @@ def build_pull_request(
     if report.task_options:
         lines.append(f"| Task options (Jira) | {_option_labels(report)} |")
     lines += ["", "### Changed files", ""]
-    lines += [f"- `{safe(f.path)}` ({f.operation})" for f in report.changed_files[:200]]
+    lines += [f"- `{safe_path(f.path)}` ({f.operation})" for f in report.changed_files[:200]]
     heading = "Static checks (tests NOT run)" if untested else "Independent validation"
     lines += ["", f"### {heading}", "", "| Check | Result |", "|---|---|"]
     lines += [f"| {c.kind.value} | {_result(c.status, untested)} |" for c in report.checks]
@@ -120,7 +125,7 @@ def build_pull_request(
     if untested:  # the capture note is about test runs: none happened
         lines.pop()
     body = "\n".join(lines)
-    if len(body) > MAX_BODY or find_secrets(body):
+    if len(body) > MAX_BODY:
         raise DeliveryError("pr_text_rejected")
     return PullRequestSpec(pull_request_title(manifest.issue_key), body, draft=draft or untested)
 

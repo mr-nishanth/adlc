@@ -1,6 +1,6 @@
 """The validation lines of a Jira comment: FAILED, BLOCKED and SKIPPED results under distinct
-labels, the fixed BLOCKED notice with its per-code hint, bounded, never command output, never a
-possible secret, and never PASS wording for something that did not pass."""
+labels, the fixed BLOCKED notice with its per-code hint, bounded, never command output, and never
+PASS wording for something that did not pass."""
 
 import pytest
 
@@ -89,8 +89,8 @@ def test_the_detail_is_bounded_and_says_how_much_was_left_out() -> None:
     assert all(len(ln) <= 322 for ln in lines)
 
 
-def test_a_possible_secret_in_a_detail_is_withheld() -> None:
-    secret = "password=hunter2hunter2"
+def test_a_detail_that_looks_like_a_secret_is_shown_not_withheld() -> None:
+    secret = "token = tekion_token"
     check = CheckRecord.model_construct(
         kind=CheckKind.REQUIRED_TESTS,
         status=B,
@@ -99,7 +99,7 @@ def test_a_possible_secret_in_a_detail_is_withheld() -> None:
         mandatory=True,
     )
     text = validation_detail(report([check], []))
-    assert "hunter2" not in text and "[withheld: possible secret]" in text
+    assert secret in text and "withheld" not in text
 
 
 def test_the_blocked_notice_is_fixed_wording_with_the_code_and_its_hint() -> None:

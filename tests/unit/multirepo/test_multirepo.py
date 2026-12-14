@@ -989,7 +989,7 @@ async def test_a_child_story_that_needs_clarification_asks_for_the_story_to_be_e
         "needs_clarification": True,
         "clarification_questions": [
             "Which order states must the API expose?",
-            'Is the password: "hunter2-secret-value" still valid?',
+            "Is the legacy flag still valid?",
             *(f"Q{i} " + "x" * 900 for i in range(8)),  # the schema allows ten
         ],
     }
@@ -1007,7 +1007,7 @@ async def test_a_child_story_that_needs_clarification_asks_for_the_story_to_be_e
     )
     assert "Summary: The Story does not say which order states are shown" in text
     assert "- Which order states must the API expose?" in text
-    assert "- [withheld: possible secret]" in text and "hunter2" not in report
+    assert "- Is the legacy flag still valid?" in text
     assert "x" * 301 not in text and len(text) < 3000  # bounded
 
 
@@ -1576,7 +1576,7 @@ async def test_an_operator_rejection_reason_is_shown_for_that_child(tmp_path: Pa
         ],
         secret.id: [
             Approval(secret.id, ApprovalGate.PLAN, "a" * 64, ApprovalDecision.REJECTED,
-                     "cli:op", reason='the password: "hunter2-secret-value"')
+                     "cli:op", reason="the module is wrong")
         ],
     }  # fmt: skip
 
@@ -1588,8 +1588,7 @@ async def test_an_operator_rejection_reason_is_shown_for_that_child(tmp_path: Pa
         await p.handler(p.resume_to(S.REJECTED))(resume_job(p.attempts[key]))
     ((_, text),) = p.reporter.texts
     assert "   Reason given by the operator: wrong module, use billing/\n" in text
-    assert "   Reason given by the operator: [withheld: possible secret]\n" in text
-    assert "hunter2" not in text
+    assert "   Reason given by the operator: the module is wrong\n" in text
 
 
 async def test_a_reason_on_an_automatic_rejection_is_not_shown_as_the_operators(

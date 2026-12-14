@@ -18,7 +18,12 @@ _DRIVE = re.compile(r"^[A-Za-z]:")
 _PROTECTED_NAMES = frozenset(
     {"jenkinsfile", "id_rsa", "id_ed25519", "known_hosts", "authorized_keys"}
 )
-_PROTECTED_PREFIXES = ("dockerfile", "docker-compose", "compose.")
+# Container files by exact name: Dockerfile, Dockerfile.prod, app.dockerfile, docker-compose.yml,
+# docker-compose.prod.yaml, compose.yml. Source files that merely start with such a word
+# (compose.ts, dockerfile_parser.py) are ordinary code.
+_CONTAINER_FILE = re.compile(
+    r"dockerfile(?:\..+)?|.+\.dockerfile|(?:docker-)?compose(?:\..+)?\.ya?ml"
+)
 _PROTECTED_SUFFIXES = (
     ".pem",
     ".key",
@@ -81,7 +86,7 @@ def is_protected(path: str) -> bool:
     return (
         any(p.startswith(".") for p in parts)
         or name in _PROTECTED_NAMES
-        or name.startswith(_PROTECTED_PREFIXES)
+        or bool(_CONTAINER_FILE.fullmatch(name))
         or name.endswith(_PROTECTED_SUFFIXES)
     )
 

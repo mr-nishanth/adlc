@@ -1,12 +1,9 @@
-"""Lines of model-written text for a Jira comment: one line, bounded, never a possible secret.
-
-Stored plans are scanned as JSON, where escaping can hide a secret from the detector (an escaped
-quote ends an assigned value early); a comment holds the decoded text, so it is scanned again."""
+"""Lines of model-written text for a Jira comment: one line and bounded. The text is not scanned
+for secrets (a team decision: the repositories are scanned by the git host)."""
 
 import re
 
 from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
 from ai_code_change_agent.application.jira.task_options import TASK_OPTION_UNRECOGNISED
 from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
 from ai_code_change_agent.validation.schemas import (
@@ -17,7 +14,6 @@ from ai_code_change_agent.validation.schemas import (
     ValidationReport,
 )
 
-WITHHELD = "[withheld: possible secret]"
 DETAIL_LINES = 8  # result lines in one comment; the rest is counted, never silently dropped
 BLOCKED_HEADLINE = (
     "Validation could not be completed (BLOCKED). This is not a verdict on the generated code."
@@ -246,10 +242,8 @@ def shorten(line: str, limit: int) -> str:
 
 
 def safe_line(text: str, limit: int) -> str:
-    """`text` on one line, cut to `limit` characters; WITHHELD when the platform's secret detector
-    flags it. The whole text is scanned before the cut, so a cut never hides a secret."""
-    line = " ".join(text.split())
-    return WITHHELD if find_secrets(text) or find_secrets(line) else line[:limit]
+    """`text` on one line (whitespace and control characters collapsed), cut to `limit`."""
+    return " ".join(text.split())[:limit]
 
 
 def safe_prose(text: str, limit: int) -> str:

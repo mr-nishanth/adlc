@@ -289,6 +289,27 @@ async def test_the_pull_request_says_that_tests_were_not_run(tmp_path: Path) -> 
     assert "PASSED" not in spec.body and "Validated independently" not in spec.body
 
 
+async def test_a_path_that_looks_like_a_secret_does_not_fail_delivery(tmp_path: Path) -> None:
+    report, d, _ = await validate(tmp_path)
+    paths = ["docs/password:abcdefghij.md", "app/(auth)/[id]/page.tsx", "src/a b.py"]
+    changed = [report.changed_files[0].model_copy(update={"path": p}) for p in paths]
+    report = report.model_copy(update={"changed_files": changed})
+    body = build_pull_request(manifest_of(report, d), report).body
+    assert "- `docs/password:abcdefghij.md`" in body
+    assert "- `app/(auth)/[id]/page.tsx`" in body
+    assert "src/a b.py" not in body and "(withheld: unsupported characters)" in body
+
+
+async def test_a_body_over_the_size_limit_is_still_rejected(tmp_path: Path) -> None:
+    report, d, _ = await validate(tmp_path)
+    many = [report.changed_files[0].model_copy(update={"path": f"p/{i}.py"}) for i in range(200)]
+    report = report.model_copy(update={"changed_files": many, "commands": []})
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("ai_code_change_agent.application.delivery.pull_request.MAX_BODY", 500)
+        with pytest.raises(DeliveryError):
+            build_pull_request(manifest_of(report, d), report)
+
+
 async def test_a_failed_or_blocked_report_still_builds_no_pull_request(tmp_path: Path) -> None:
     report, d, _ = await validate(tmp_path)
     for decision in (Decision.FAILED, Decision.BLOCKED):
