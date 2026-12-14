@@ -18,11 +18,15 @@ class StoredArtifact:
     sha256: str
 
 
+def canonical_dumps(value: object) -> bytes:
+    """Same value, same bytes: sorted keys, no whitespace, ASCII only."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
+        "ascii"
+    )
+
+
 def canonical_json(model: BaseModel) -> bytes:
-    """Same model value, same bytes: sorted keys, no whitespace, ASCII only."""
-    return json.dumps(
-        model.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=True
-    ).encode("ascii")
+    return canonical_dumps(model.model_dump(mode="json"))
 
 
 def sha256_hex(content: bytes) -> str:

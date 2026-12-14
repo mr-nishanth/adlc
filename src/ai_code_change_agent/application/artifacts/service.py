@@ -6,10 +6,13 @@ except untrusted binary input, which is stored verbatim. The hash that is record
 the redacted bytes that were actually stored.
 """
 
+import json
+
 from ai_code_change_agent.application.artifacts.errors import (
     ArtifactRedactionError,
     ArtifactTooLargeError,
 )
+from ai_code_change_agent.application.artifacts.hashing import canonical_dumps
 from ai_code_change_agent.application.artifacts.models import (
     ArtifactKind,
     ArtifactMeta,
@@ -62,11 +65,39 @@ def prepare_for_storage(kind: ArtifactKind, content: bytes) -> tuple[bytes, int]
     try:
         text = content.decode("utf-8")
         if kind in REDACT_ON_SECRET:
-            cleaned, count = redact_text(text)
-            return cleaned.encode("utf-8"), count
+            try:
+                document = json.loads(text)
+            except ValueError:
+                cleaned, count = redact_text(text)
+                return cleaned.encode("utf-8"), count
+            return _redact_document(document, content)
     except Exception as exc:
         raise ArtifactRedactionError from exc
     raise ArtifactRedactionError
+
+
+def _redact_strings(value: object) -> tuple[object, int]:
+    """Redact every string value of a parsed document (keys are left alone), so a redaction can
+    never touch an escape sequence or a quote of the serialised JSON. A string never grows."""
+    if isinstance(value, str):
+        cleaned, count = redact_text(value)
+        return (cleaned[: len(value)] if count else value), count
+    if isinstance(value, list):
+        items = [_redact_strings(v) for v in value]
+        return [v for v, _ in items], sum(n for _, n in items)
+    if isinstance(value, dict):
+        pairs = {k: _redact_strings(v) for k, v in value.items()}
+        return {k: v for k, (v, _) in pairs.items()}, sum(n for _, n in pairs.values())
+    return value, 0
+
+
+def _redact_document(document: object, original: bytes) -> tuple[bytes, int]:
+    cleaned, count = _redact_strings(document)
+    if not count:
+        return original, 0  # untouched bytes stay byte-identical
+    out = canonical_dumps(cleaned)
+    json.loads(out)  # fail closed: broken bytes are never stored
+    return out, count
 
 
 class ArtifactService:
