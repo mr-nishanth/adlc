@@ -454,7 +454,7 @@ An automatic decision stores an `automatic_decision` artifact and an approval wi
 - `fetch_reference`: HTTPS only, exact allow-listed hosts from `config/reference_sources.yaml`, public IPs only, redirects re-checked, GET only, size cap (`integrations/web/fetcher.py:1-21`).
 - Middleware: `ContextEditingMiddleware` (`ClearToolUsesEdit`, trigger `LLM_CONTEXT_TOKENS // 2`, keep 5), `BoundStructuredOutputRetries` (limit 3), `ModelCallLimitMiddleware` (run limit `DEEP_AGENT_MAX_MODEL_CALLS`, exit `error`) (`agent.py:144-157`).
 - Tool trace: every tool call of a run (built-in filesystem and `execute` tools included) logs one `agent_tool_traced` event (`ToolTrace` middleware in `agents/coding/agent.py`): tool, thread id, outcome ok/error and a safe argument summary (paths and patterns; `execute` command; each redacted and cut to 120 characters; never file content, edit text or output; other tools: argument names only). It observes only. Use it to see what a run that ended with `agent_model_call_limit` was doing.
-- Limits per phase: `DEEP_AGENT_RECURSION_LIMIT` (250), wall clock `DEEP_AGENT_RUN_TIMEOUT_SECONDS` (5400) through `asyncio.timeout` (`agent.py:175-201`). Tool calls per run: `ToolCallLimitMiddleware(run_limit=AGENT_MAX_TOOL_CALLS_PER_RUN, exit_behavior="error")`; `RunUsageCounter` counts the model calls that reach the provider and the tool calls that execute, read by the step through `CodingAgent.run_usage(thread_id)` and added to the attempt (`record_agent_usage`, best effort, also after a failed run). Error codes: `agent_cost_budget_exceeded`, `agent_model_call_limit`, `agent_tool_call_limit`, `agent_recursion_limit` (`GraphRecursionError`), `agent_run_timeout`, `agent_output_invalid` (`agent.py`). All are terminal for the attempt: no job retry, no repair cycle.
+- Limits per phase: `DEEP_AGENT_RECURSION_LIMIT` (500), wall clock `DEEP_AGENT_RUN_TIMEOUT_SECONDS` (5400) through `asyncio.timeout` (`agent.py:175-201`). Tool calls per run: `ToolCallLimitMiddleware(run_limit=AGENT_MAX_TOOL_CALLS_PER_RUN, exit_behavior="error")`; `RunUsageCounter` counts the model calls that reach the provider and the tool calls that execute, read by the step through `CodingAgent.run_usage(thread_id)` and added to the attempt (`record_agent_usage`, best effort, also after a failed run). Error codes: `agent_cost_budget_exceeded`, `agent_model_call_limit`, `agent_tool_call_limit`, `agent_recursion_limit` (`GraphRecursionError`), `agent_run_timeout`, `agent_output_invalid` (`agent.py`). All are terminal for the attempt: no job retry, no repair cycle.
 
 ### 6.5 Model providers
 
@@ -998,7 +998,7 @@ The tables below are not complete. Jira attachment, browser, approval (`APPROVAL
 | `LLM_CONTEXT_TOKENS` | `128000` | no | no | W | usable context; drives context editing (:152) |
 | `LLM_REQUESTS_PER_MINUTE` | none (unlimited) | no | no | W | client-side pacing (:154) |
 | `LLM_PRICING_FILE` | none | no | no | W | JSON price override (:156) |
-| `DEEP_AGENT_RECURSION_LIMIT` | `250` | no | no | W | graph recursion limit per phase (:157) |
+| `DEEP_AGENT_RECURSION_LIMIT` | `500` | no | no | W | graph recursion limit per phase (:157) |
 | `DEEP_AGENT_MAX_MODEL_CALLS` | `80` | no | no | W | model calls per phase (:160) |
 | `LLM_MAX_COST_PER_PHASE_USD` | `2.0` | no | no | W | USD budget per phase (:161) |
 | `DEEP_AGENT_EXECUTE_TIMEOUT_SECONDS` | `300` | no | no | W | timeout of one `execute` command (:162) |

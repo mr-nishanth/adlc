@@ -275,7 +275,7 @@ Two providers only: `anthropic` (Claude API, local development and tests) and `b
 | `LLM_CONTEXT_TOKENS` | `128000` |  | worker | Model input window: drives summarisation (85%) and tool-output trimming (50%). Set as the model profile's `max_input_tokens`; Deep Agents keeps 10% after summarising, and the agent keeps the last five tool outputs. |
 | `LLM_REQUESTS_PER_MINUTE` | (unlimited) |  | worker | Client-side pacing of model calls (empty = unlimited). `InMemoryRateLimiter` on the model spaces calls before the provider rate-limits. |
 | `LLM_PRICING_FILE` | (built-in table) |  | worker, CLI | Optional JSON price list (absolute, `~/` or checkout-relative; empty = unset) that replaces the built-in table. Leave empty for `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`. See [Price file](#price-file-llm_pricing_file). Built-in table: `application/costs/pricing.py`, version `anthropic-api-2026-11-25`. |
-| `DEEP_AGENT_RECURSION_LIMIT` | `250` |  | worker | LangGraph recursion limit of one agent run. Each model call with tool calls costs about 6 graph steps (measured), so 250 ends a run after about 40 model calls, before `DEEP_AGENT_MAX_MODEL_CALLS` (80) can: it then ends `agent_recursion_limit`. To make the model-call limit the binding one, set this to at least 6 x `DEEP_AGENT_MAX_MODEL_CALLS` + 3. |
+| `DEEP_AGENT_RECURSION_LIMIT` | `500` |  | worker | LangGraph recursion limit of one agent run. Each model call with tool calls costs about 6 graph steps (measured), so 500 ends a run after about 82 model calls, just after `DEEP_AGENT_MAX_MODEL_CALLS` (80), which then ends the run first as `agent_model_call_limit`. If you raise the model-call limit, raise this to at least 6 x `DEEP_AGENT_MAX_MODEL_CALLS` + 3, or the run ends `agent_recursion_limit` first. |
 
 #### Price file (`LLM_PRICING_FILE`)
 
@@ -341,7 +341,7 @@ Five counters bound one issue; none of them resets another, and none is a substi
 |---|---|---|---|---|
 | Model calls | `DEEP_AGENT_MAX_MODEL_CALLS` (80) | provider calls in one agent phase run (the Deep Agent's ReAct loop: model call, tool calls, model call ...) | every model call | the run ends `agent_model_call_limit` |
 | Tool calls | `AGENT_MAX_TOOL_CALLS_PER_RUN` (200) | tool calls in one agent phase run | every tool call the model asks for | the run ends `agent_tool_call_limit` |
-| Graph steps | `DEEP_AGENT_RECURSION_LIMIT` (250) | LangGraph super-steps in one agent phase run (a model call that asks for tools costs about 6, measured: `steps = 6 x calls + 3`) | every step | the run ends `agent_recursion_limit`, first when this is below 6 x model calls + 3 (the defaults 250 and 80 are) |
+| Graph steps | `DEEP_AGENT_RECURSION_LIMIT` (500) | LangGraph super-steps in one agent phase run (a model call that asks for tools costs about 6, measured: `steps = 6 x calls + 3`) | every step | the run ends `agent_recursion_limit`, first when this is below 6 x model calls + 3 (the defaults 500 and 80 are not) |
 | Repair cycles | `AGENT_MAX_REPAIR_CYCLES` (3) | validated implementation cycles of one attempt, the first included | a `FAILED` validation with actionable feedback starts the next cycle (a `BLOCKED` one never does) | `FAILED` `validation_failed` |
 | Job attempts | `JOB_MAX_ATTEMPTS` (3) | runs of one job after a transient infrastructure or provider failure | a retryable failure (`TransientStepError`, unknown delivery outcome) | the job is `DEAD`; the attempt ends `job_attempts_exhausted` |
 
