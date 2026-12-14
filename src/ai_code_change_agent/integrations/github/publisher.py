@@ -10,7 +10,9 @@ pull request's own branch ref with `force: false`, to a commit whose parent is t
 branch's current head (a fast-forward; GitHub refuses anything else). There is no force, no
 history rewrite, no merge, no delete, no second pull request and no write to the default branch,
 and the only branches written hold the request's own issue key (`is_delivery_branch`). A branch
-that already exists with any other commit is `branch_conflict`: never overwritten.
+that already exists with any other commit is `branch_conflict`: never overwritten. A branch
+that GitHub refuses to create (HTTP 422) and that does not exist is `branch_rejected` (a repository
+rule on branch names or commit messages).
 Remote state is re-read before every write so a retry after an unknown outcome reconciles instead
 of duplicating.
 The repository is re-checked live (id, default branch, archived, access) before the first write
@@ -518,6 +520,8 @@ class GitHubPublisher:
             return
         if response.status_code == 422:  # created meanwhile: reuse only the identical commit
             existing = await self._get_ref(api, repo, branch)
+            if existing is None:  # refused by a repository rule (branch name, commit message...)
+                raise DeliveryError("branch_rejected")
             if existing != commit:
                 raise DeliveryError("branch_conflict")
             steps.append(DeliveryStep("ref", "REUSED", commit))

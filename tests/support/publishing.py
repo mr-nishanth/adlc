@@ -76,13 +76,13 @@ def publish_rig(
         branch="aica/shop-1-a1-0123456789ab",
         issue_key="SHOP-1",
         changes=changes,
-        commit_message="AI Code Change: SHOP-1 (attempt 1)\n",
+        commit_message="SHOP-1 implement Jira issue (attempt 1)\n",
         commit_time=datetime(2026, 1, 1, tzinfo=UTC),
         manifest_sha256="a" * 64,
         baseline=tuple(
             BaselineEntry(p, x, hashlib.sha256(c).hexdigest()) for p, (c, x) in files.items()
         ),
-        pull_request=PullRequestSpec("[SHOP-1] AI Code Change Agent change", "body"),
+        pull_request=PullRequestSpec("SHOP-1 implement Jira issue", "body"),
     )
     publisher = GitHubPublisher(
         auth=rig.auth,

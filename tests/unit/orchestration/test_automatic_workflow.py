@@ -151,6 +151,23 @@ async def test_a_branch_that_already_exists_is_explained_in_the_jira_comment(
     assert "Rename or delete that branch, or add {id} to GIT_BRANCH_FORMAT" in text
 
 
+async def test_a_branch_refused_by_a_repository_rule_is_explained_in_the_jira_comment(
+    tmp_path: Path,
+) -> None:
+    class Refused(workflow.RecordingPublisher):
+        async def publish(self, request: DeliveryRequest) -> DeliveryReceipt:
+            return DeliveryReceipt(DeliveryOutcome.DELIVERY_FAILED, failure_code="branch_rejected")
+
+    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig.deps.branch_format = "KAN/{key}"
+    rig.deps.publishers.register("github", Refused())
+    assert await run(rig) is S.FAILED
+    ((_, text),) = rig.reporter.reports
+    assert "Reason: branch_rejected" in text
+    assert "The git host refused to create branch KAN/SHOP-1 (HTTP 422)" in text
+    assert "requires the Jira key first" in text and "already exists" not in text
+
+
 async def test_an_earlier_pull_request_on_the_branch_is_explained_in_the_jira_comment(
     tmp_path: Path,
 ) -> None:
