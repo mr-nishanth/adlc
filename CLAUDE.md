@@ -24,6 +24,8 @@ make graphify-setup                                       # once per clone: pre-
 make graphify-refresh                                     # after a merge or rebase, or on a graph.json conflict; `make graphify-check` only verifies
 ```
 
+Running tests: while iterating, run only the affected tests (`uv run pytest path/to/test_file.py -q --no-cov`, plus `-k name`); unit tests (`tests/unit`) need no Docker. Run the full suite (`uv run pytest`, about 17 minutes, needs Floci up and Docker) once, as the final check before merge. Never run two full suites at the same time: they share Floci and the Docker host, and the containers of one run make the other's "left a container behind" tests fail. After a killed run, remove stray `aica-*` containers and networks (`docker ps -a | grep aica`) before the next full run.
+
 Do not:
 - read, print or modify secrets in `.env`;
 - perform real GitHub or Jira writes or real model calls without explicit authorisation;

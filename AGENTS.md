@@ -66,4 +66,5 @@ Rules for any coding agent working in this repository. Product: **AI Code Change
   - `uv run pytest` (coverage >= 90%; with Floci up and bootstrapped, so the DynamoDB, SQS and S3 tests run instead of skipping)
 
   Report exact results; never claim an unexecuted check.
+- Running tests: iterate on the affected tests only, run the full suite once before merge and never two at the same time (see CLAUDE.md).
 - Tests first for new behaviour. Real external calls (Jira writes, GitHub writes, model calls, real AWS) need explicit owner authorisation. AWS tests use explicit local endpoints and dummy credentials only (`tests/support/floci.py` or `AwsClients` with test Settings).

@@ -604,6 +604,11 @@ _CODE_ADVICE.update(
             "(AGENT_MAX_TOOL_CALLS_PER_RUN) without finishing; an operator must check why before "
             "raising it. " + _NEW_STORY
         ),
+        "agent_model_call_limit": (
+            "no, the agent used its model-call budget for one phase run "
+            "(DEEP_AGENT_MAX_MODEL_CALLS) without finishing; an operator must check why before "
+            "raising it (a harder issue may need a stronger LLM_MODEL). " + _NEW_STORY
+        ),
         "agent_recursion_limit": (
             "no, the agent reached its step limit for one phase run (DEEP_AGENT_RECURSION_LIMIT) "
             "without finishing; an operator must check why before raising it. " + _NEW_STORY
