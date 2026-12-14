@@ -82,6 +82,8 @@ def blob_bytes(bare: Path, commit_sha: str) -> dict[str, tuple[bytes, bool]]:
     for line in filter(None, listing.split("\0")):
         meta, path = line.split("\t", 1)
         mode, _kind, sha = meta.split()
+        if mode == "160000":
+            continue  # a submodule has no blob in this repository
         raw = subprocess.run(  # noqa: S603
             ["git", f"--git-dir={bare}", "cat-file", "blob", sha],  # noqa: S607
             env=_ENV, capture_output=True, check=True,

@@ -6,7 +6,9 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
+from ai_code_change_agent.application.git_providers.baseline import MAX_SNAPSHOT_FILE_BYTES
 from ai_code_change_agent.application.git_providers.delivery import (
     BaselineEntry,
     DeliveryReceipt,
@@ -40,9 +42,21 @@ class PublishRig:
         return await self.publisher.publish(self.request)
 
 
-def publish_rig(tmp_path: Path, changes: tuple[FileChange, ...] = CHANGES) -> PublishRig:
-    rig = reader_rig(tmp_path)
-    files = blob_bytes(rig.bare, rig.sha)
+def publish_rig(
+    tmp_path: Path,
+    changes: tuple[FileChange, ...] = CHANGES,
+    base_files: dict[str, bytes] | None = None,
+    **commit_kw: Any,
+) -> PublishRig:
+    """`base_files`, `symlinks` and `gitlinks` shape the base commit; the request's baseline holds
+    the readable files only (what the baseline reader would have returned)."""
+    rig = reader_rig(tmp_path, base_files, **commit_kw)
+    links = set(commit_kw.get("symlinks") or {})
+    files = {
+        p: v
+        for p, v in blob_bytes(rig.bare, rig.sha).items()
+        if p not in links and len(v[0]) <= MAX_SNAPSHOT_FILE_BYTES
+    }
     platform = {p: (x, hashlib.sha256(c).hexdigest()) for p, (c, x) in files.items()}
     baseline_hash = tree_hash((p, x, h) for p, (x, h) in platform.items())
     for c in changes:

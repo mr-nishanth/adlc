@@ -11,6 +11,10 @@ from typing import Any
 import pytest
 
 from ai_code_change_agent.application.delivery.errors import DeliveryError
+from ai_code_change_agent.application.git_providers.baseline import (
+    MAX_SNAPSHOT_FILE_BYTES,
+    OPAQUE_PATH_TOUCHED,
+)
 from ai_code_change_agent.application.git_providers.delivery import (
     BaselineEntry,
     DeliveryRequest,
@@ -21,6 +25,7 @@ from ai_code_change_agent.application.workspaces.models import ChangeOp, FileCha
 from ai_code_change_agent.integrations.github.publisher import GitHubPublisher
 from ai_code_change_agent.orchestration.transient import transient_cause
 from tests.support.fake_github import FAKE_PAT, Fault, later_policy, pat_auth
+from tests.support.github_repos import FILES
 from tests.support.publishing import IDENTITY, publish_rig
 
 
@@ -168,6 +173,51 @@ async def test_a_changed_file_whose_remote_bytes_differ_is_refused(tmp_path: Pat
     )
     receipt = await x.publish()
     assert receipt.failure_code == "baseline_mismatch" and x.hub.pulls == {}
+
+
+async def test_opaque_entries_are_carried_over_and_the_tree_sha_matches(tmp_path: Path) -> None:
+    big = b"x" * (MAX_SNAPSHOT_FILE_BYTES + 1)
+    x = publish_rig(
+        tmp_path,
+        base_files=FILES | {"big.bin": big},
+        symlinks={"link": "src/app.py"},
+        gitlinks={"vendor/lib": "a" * 40},
+        changes=(FileChange("src/app.py", ChangeOp.MODIFY, b"x = 1\n"),),
+    )
+    receipt = await x.publish()
+    assert receipt.outcome.value == "PULL_REQUEST_CREATED"
+    # git's own view of the delivered commit: opaque entries are byte-identical to the base
+    assert receipt.commit_sha
+    for path in ("link", "vendor/lib", "big.bin"):
+        assert x.hub.git("ls-tree", receipt.commit_sha, path) == x.hub.git("ls-tree", x.base, path)
+    assert x.hub.git("show", f"{receipt.commit_sha}:src/app.py") == "x = 1"
+
+
+@pytest.mark.parametrize(
+    "path", ["link", "link/inside.txt", "vendor", "vendor/lib", "big.bin", "big.bin/child"]
+)
+async def test_a_change_touching_an_opaque_path_is_refused_before_any_write(
+    tmp_path: Path, path: str
+) -> None:
+    big = b"x" * (MAX_SNAPSHOT_FILE_BYTES + 1)
+    x = publish_rig(
+        tmp_path,
+        base_files=FILES | {"big.bin": big},
+        symlinks={"link": "src/app.py"},
+        gitlinks={"vendor/lib": "a" * 40},
+        changes=(FileChange(path, ChangeOp.CREATE, b"x"),),
+    )
+    receipt = await x.publish()
+    assert receipt.failure_code == OPAQUE_PATH_TOUCHED
+    assert x.hub.writes() == [] and x.hub.pulls == {}
+
+
+async def test_an_entry_the_baseline_lacks_that_is_not_opaque_is_a_mismatch(
+    tmp_path: Path,
+) -> None:
+    x = publish_rig(tmp_path)
+    x = replace(x, request=replace(x.request, baseline=x.request.baseline[:-1]))
+    assert (await x.publish()).failure_code == "baseline_mismatch"
 
 
 async def test_a_server_error_on_a_write_is_an_unknown_outcome(tmp_path: Path) -> None:

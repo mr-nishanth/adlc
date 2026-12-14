@@ -20,6 +20,8 @@ from ai_code_change_agent.application.git_providers.baseline import (
     MAX_SNAPSHOT_FILE_BYTES,
     MAX_SNAPSHOT_FILES,
     MAX_SNAPSHOT_TOTAL_BYTES,
+    opaque_conflict,
+    opaque_reason,
 )
 from ai_code_change_agent.application.workspaces.errors import BaselineError
 from ai_code_change_agent.application.workspaces.paths import tree_hash
@@ -262,14 +264,61 @@ async def test_a_listing_with_a_wrong_shape_is_refused(tmp_path: Path) -> None:
     await fails(rig, "provider_response_invalid")
 
 
-async def test_a_symlink_refuses_the_snapshot(tmp_path: Path) -> None:
+async def test_a_symlink_is_kept_as_metadata_only(tmp_path: Path) -> None:
     rig = reader_rig(tmp_path, FILES, symlinks={"link": "src/app.py"})
-    await fails(rig, "unsupported_entry_symlink")
+    baseline = await rig.reader.read(IDENTITY, rig.sha)
+    assert [f.path for f in baseline.files] == sorted(FILES)  # never materialised
+    (entry,) = baseline.opaque
+    assert (entry.path, entry.mode, entry.reason) == ("link", "120000", "symlink")
+    assert entry.sha == git(rig.bare, "rev-parse", f"{rig.sha}:link")
+    expected = {p: v for p, v in blob_bytes(rig.bare, rig.sha).items() if p != "link"}
+    assert baseline.tree_hash == tree_hash(  # the platform hash covers materialised files only
+        (p, x, hashlib.sha256(c).hexdigest()) for p, (c, x) in expected.items()
+    )
 
 
-async def test_a_submodule_refuses_the_snapshot(tmp_path: Path) -> None:
+async def test_a_submodule_is_kept_as_metadata_only(tmp_path: Path) -> None:
     rig = reader_rig(tmp_path, FILES, gitlinks={"vendor/lib": "a" * 40})
-    await fails(rig, "unsupported_entry_submodule")
+    baseline = await rig.reader.read(IDENTITY, rig.sha)
+    assert [f.path for f in baseline.files] == sorted(FILES)
+    (entry,) = baseline.opaque
+    assert (entry.path, entry.mode, entry.sha, entry.reason) == (
+        "vendor/lib", "160000", "a" * 40, "submodule"
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("files", "extra", "code"),
+    [
+        (FILES, {"symlinks": {"l" * 256: "x"}}, "unsafe_path"),
+        (FILES, {"gitlinks": {"v" * 256: "a" * 40}}, "unsafe_path"),
+        ({"Docs/a.txt": b"1"}, {"symlinks": {"docs/b": "x"}}, "path_case_collision"),
+    ],
+)
+async def test_opaque_entries_still_pass_the_path_safety_checks(
+    tmp_path: Path, files: dict[str, bytes], extra: dict[str, Any], code: str
+) -> None:
+    await fails(reader_rig(tmp_path, files, **extra), code)
+
+
+def test_a_dot_git_component_is_refused_for_an_opaque_entry_too() -> None:
+    link = {"type": "blob", "mode": "120000", "sha": "a" * 40, "size": 1, "path": "x/.git/hook"}
+    entries: dict[str, Any] = {}
+    reader_module.GitHubBaselineReader._add(entries, link, "")
+    with pytest.raises(BaselineError) as err:
+        reader_module.GitHubBaselineReader._check_paths(entries)
+    assert err.value.code == "unsafe_path"  # git itself would not even index such a path
+
+
+def test_the_opaque_rule_and_conflicts_are_one_shared_predicate() -> None:
+    assert opaque_reason("blob", "120000", 3) == "symlink"
+    assert opaque_reason("commit", "160000", 0) == "submodule"
+    assert opaque_reason("blob", "100644", MAX_SNAPSHOT_FILE_BYTES + 1) == "oversize"
+    assert opaque_reason("blob", "100755", MAX_SNAPSHOT_FILE_BYTES) is None
+    assert opaque_conflict("a/b", ["a/b"]) == "a/b"  # itself
+    assert opaque_conflict("a/b/c", ["a/b"]) == "a/b"  # below a symlink or submodule
+    assert opaque_conflict("a", ["a/b"]) == "a/b"  # replacing a directory holding one
+    assert opaque_conflict("a/bc", ["a/b"]) is None
 
 
 async def test_paths_differing_only_in_case_refuse_the_snapshot(tmp_path: Path) -> None:
@@ -286,9 +335,22 @@ def test_the_fixed_limits_are_the_approved_values() -> None:
     assert MAX_SNAPSHOT_TOTAL_BYTES == 50 * 1024 * 1024
 
 
-async def test_a_file_over_one_mib_refuses_the_snapshot(tmp_path: Path) -> None:
-    rig = reader_rig(tmp_path, {"big.bin": b"x" * (MAX_SNAPSHOT_FILE_BYTES + 1)})
-    await fails(rig, "baseline_file_too_large")
+async def test_a_file_over_one_mib_is_kept_as_metadata_only(tmp_path: Path) -> None:
+    big = b"x" * (MAX_SNAPSHOT_FILE_BYTES + 1)
+    rig = reader_rig(tmp_path, FILES | {"big.bin": big})
+    baseline = await rig.reader.read(IDENTITY, rig.sha)
+    assert [f.path for f in baseline.files] == sorted(FILES)
+    (entry,) = baseline.opaque
+    assert (entry.path, entry.reason) == ("big.bin", "oversize")
+    assert entry.sha == git(rig.bare, "rev-parse", f"{rig.sha}:big.bin")
+
+
+async def test_opaque_entries_do_not_count_against_the_readable_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rig = reader_rig(tmp_path, {"a.txt": b"1", "b.txt": b"2"}, symlinks={"l1": "a", "l2": "b"})
+    monkeypatch.setattr(reader_module, "MAX_SNAPSHOT_FILES", 2)
+    assert len((await rig.reader.read(IDENTITY, rig.sha)).opaque) == 2
 
 
 async def test_a_file_of_exactly_one_mib_is_accepted(tmp_path: Path) -> None:

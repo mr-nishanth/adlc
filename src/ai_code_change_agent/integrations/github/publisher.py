@@ -36,6 +36,12 @@ from ai_code_change_agent.application.delivery.errors import (
     UNKNOWN_OUTCOME_CODE,
     DeliveryError,
 )
+from ai_code_change_agent.application.git_providers.baseline import (
+    OPAQUE_PATH_TOUCHED,
+    REGULAR_MODES,
+    opaque_conflict,
+    opaque_reason,
+)
 from ai_code_change_agent.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
@@ -75,7 +81,6 @@ PROVIDER_KEY = "github"
 _OWNER_NAME = re.compile(r"[A-Za-z0-9_.-]{1,100}")
 _SHA1 = re.compile(r"[0-9a-f]{40}")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
-_REGULAR = {"100644": False, "100755": True}
 _WRITE_PATHS = re.compile(r"/repos/[^/]+/[^/]+/(git/(blobs|trees|commits|refs)|pulls)")
 PR_HEAD_CHANGED = "pr_head_changed"
 PR_CLOSED = "revision_pr_closed"
@@ -360,19 +365,29 @@ class GitHubPublisher:
         if listing.get("truncated") is not False:
             raise DeliveryError("baseline_too_large")
         entries: dict[str, tuple[str, str]] = {}
+        opaque: set[str] = set()  # symlinks, submodules, oversize blobs: carried over untouched
         for item in listing.get("tree") or []:
             if item.get("type") == "tree":
                 continue
-            mode, sha = str(item.get("mode")), str(item.get("sha"))
-            if item.get("type") != "blob" or mode not in _REGULAR or not _SHA1.fullmatch(sha):
-                raise DeliveryError("baseline_mismatch")  # symlinks, submodules: not in Gate C
-            entries[str(item.get("path"))] = (mode, sha)
+            kind, mode, sha = str(item.get("type")), str(item.get("mode")), str(item.get("sha"))
+            size = item.get("size")
+            size = size if isinstance(size, int) and not isinstance(size, bool) else 0
+            path = str(item.get("path"))
+            if opaque_reason(kind, mode, size) is not None:
+                opaque.add(path)
+            elif kind != "blob" or mode not in REGULAR_MODES:
+                raise DeliveryError("baseline_mismatch")
+            if not _SHA1.fullmatch(sha):
+                raise DeliveryError("baseline_mismatch")
+            entries[path] = (mode, sha)
         baseline = {b.path: b for b in request.baseline}
-        if set(entries) != set(baseline) or any(
-            _REGULAR[entries[p][0]] != baseline[p].executable for p in entries
+        if set(entries) - opaque != set(baseline) or any(
+            REGULAR_MODES[entries[p][0]] != baseline[p].executable for p in baseline
         ):
             raise DeliveryError("baseline_mismatch")
         for c in request.changes:  # the bytes the patch was validated against
+            if opaque_conflict(c.path, opaque) is not None:
+                raise DeliveryError(OPAQUE_PATH_TOUCHED)  # never writes over an unread entry
             if c.op is ChangeOp.CREATE:
                 if c.path in entries:
                     raise DeliveryError("baseline_mismatch")

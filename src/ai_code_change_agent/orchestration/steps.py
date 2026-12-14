@@ -61,7 +61,11 @@ from ai_code_change_agent.application.errors import (
     ArtifactIntegrityError,
     WorkflowPreconditionError,
 )
-from ai_code_change_agent.application.git_providers.baseline import VerifiedBaseline
+from ai_code_change_agent.application.git_providers.baseline import (
+    OPAQUE_PATH_TOUCHED,
+    VerifiedBaseline,
+    opaque_conflict,
+)
 from ai_code_change_agent.application.git_providers.delivery import (
     BaselineEntry,
     DeliveryOutcome,
@@ -114,7 +118,10 @@ from ai_code_change_agent.application.workspaces.paths import (
     plan_test_path,
     validate_relative_path,
 )
-from ai_code_change_agent.application.workspaces.target_baseline import TargetBaselineProvider
+from ai_code_change_agent.application.workspaces.target_baseline import (
+    TargetBaselineProvider,
+    VerifiedBaselineSource,
+)
 from ai_code_change_agent.core.logging import bind_log_context, get_logger
 from ai_code_change_agent.domain.changes.errors import InvalidTransitionError
 from ai_code_change_agent.domain.changes.models import (
@@ -473,6 +480,10 @@ _CODE_ADVICE = {
     "dependency_network_error": (
         "no, fix the cause first: the package index was not reachable; check the proxy and "
         "network. " + _NEW_STORY
+    ),
+    OPAQUE_PATH_TOUCHED: (
+        "no, change the Story: it needs a symlink, a submodule or a file over 1 MiB, which the "
+        "agent never reads and cannot edit; ask for changes to other files. " + _NEW_STORY
     ),
     "dependency_manifest_conflict": (
         "no, fix the cause first: the repository has both uv.lock and poetry.lock while "
@@ -1111,6 +1122,22 @@ class CodeChangeSteps:
 
         return record
 
+    async def _refuse_opaque_plan(self, a: CodeChangeAttempt, source: Any) -> None:
+        """Refuse before any agent work when the approved plan reaches a symlink, a submodule or
+        an oversize file: the platform never read those, so it cannot change them."""
+        if not isinstance(source, VerifiedBaselineSource) or not source.baseline.opaque:
+            return
+        if not (a.plan_ref and a.plan_sha256):
+            return  # planning: nothing is planned yet
+        plan = await load_verified(
+            self._d.artifacts, self._scope(a), a.plan_ref, a.plan_sha256, ImplementationPlan
+        )
+        opaque = [o.path for o in source.baseline.opaque]
+        if any(opaque_conflict(c.path, opaque) for c in plan.changes) or any(
+            opaque_conflict(t, opaque) for t in plan.tests
+        ):
+            raise WorkflowPreconditionError(OPAQUE_PATH_TOUCHED)
+
     @asynccontextmanager
     async def _workspace(
         self, a: CodeChangeAttempt, *, writable: bool, dependency_dir: str | None = None
@@ -1121,6 +1148,7 @@ class CodeChangeSteps:
             base_commit_sha=a.base_commit_sha,
             target=a.target,
         )
+        await self._refuse_opaque_plan(a, source)
         spec = WorkspaceSpec(
             a.request_id,
             a.id,
@@ -1134,6 +1162,11 @@ class CodeChangeSteps:
         profile = await self._d.profiles.get(a.profile_version_id)
         if not profile.toolchains:  # never a silent default execution image
             raise WorkflowPreconditionError("profile_toolchain_missing")
+        if untestable(profile.toolchains) and _node_manifest_opaque(source):
+            # npm ci needs the lockfile in the workspace: say so, never "package_lock_missing"
+            raise DependencyPolicyError(
+                DependencyFailureCode.LIMIT_EXCEEDED, "node_manifest_or_lockfile_not_readable"
+            )
         toolchain = single_toolchain(profile, self._d.toolchains)
         if toolchain is None:  # prepare blocked it; never another toolchain's image
             raise WorkflowPreconditionError(NO_EXECUTION_IMAGE)
@@ -1837,6 +1870,9 @@ class CodeChangeSteps:
             base_commit_sha=a.base_commit_sha,
             target=a.target,
         )
+        opaque = [o.path for o in baseline.opaque]
+        if any(opaque_conflict(c.path, opaque) for c in changes):
+            raise WorkflowPreconditionError(OPAQUE_PATH_TOUCHED)  # before any delivery work
         result_hash = expected_manifest(_tree(baseline), changes).tree_hash
         return DeliveryManifest(
             issue_key=request.jira_issue_key,
@@ -2587,6 +2623,13 @@ def _minimal_failure_text(a: CodeChangeAttempt, issue_key: str, branch: str | No
         f"{_blocked_lines(a)}"
         "The detailed report could not be read; an operator must investigate.\n"
         f"Retryable: {advice}.\n" + _pull_request_line(a, branch)
+    )
+
+
+def _node_manifest_opaque(source: Any) -> bool:
+    """True when the npm project's root package.json or package-lock.json is an opaque entry."""
+    return isinstance(source, VerifiedBaselineSource) and any(
+        o.path in ("package.json", "package-lock.json") for o in source.baseline.opaque
     )
 
 

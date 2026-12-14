@@ -16,6 +16,7 @@ from ai_code_change_agent.agents.coding.schemas import ImplementationPlan, Imple
 from ai_code_change_agent.application.artifacts.service import ArtifactService
 from ai_code_change_agent.application.git_providers.baseline import (
     BaselineReaders,
+    OpaqueEntry,
     ProviderRepository,
     VerifiedBaseline,
 )
@@ -77,8 +78,11 @@ GOOD = b"def greet():\n    return 'Goodbye'\n"
 
 
 class StubReader:
-    def __init__(self, files: dict[str, bytes] | None = None) -> None:
+    def __init__(
+        self, files: dict[str, bytes] | None = None, opaque: tuple[OpaqueEntry, ...] = ()
+    ) -> None:
         self.files = dict(FILES if files is None else files)
+        self.opaque = opaque  # symlinks, submodules, oversize blobs: metadata only
         self.pins = 0
         self.repositories: list[ProviderRepository] = []  # every repository pinned or read
 
@@ -90,7 +94,9 @@ class StubReader:
     async def read(self, repository: ProviderRepository, commit_sha: str) -> VerifiedBaseline:
         self.repositories.append(repository)
         return VerifiedBaseline(
-            commit_sha, tuple(BaselineFile(p, c) for p, c in sorted(self.files.items()))
+            commit_sha,
+            tuple(BaselineFile(p, c) for p, c in sorted(self.files.items())),
+            self.opaque,
         )
 
 
