@@ -1,18 +1,16 @@
 """Artifact service: size limits, central redaction and policy in front of any ArtifactStore.
 
 Composition always wires adapters through this service, so redaction cannot be skipped by a caller.
-Every kind is **redacted** (a secret-looking match becomes `[REDACTED:<kind>]` and the run goes on),
-except untrusted binary input, which is stored verbatim. The hash that is recorded is the hash of
-the redacted bytes that were actually stored.
+Reports and evidence are **redacted**, and the hash that is recorded is the hash of the redacted
+bytes that were actually stored. Plans, contracts, changesets, manifests and the repository
+snapshot and dependency records are stored exactly as written (owner decision, 2026-12-14): no
+scan and no redaction, so a false positive can never fail an attempt or break a hashed document.
 """
-
-import json
 
 from ai_code_change_agent.application.artifacts.errors import (
     ArtifactRedactionError,
     ArtifactTooLargeError,
 )
-from ai_code_change_agent.application.artifacts.hashing import canonical_dumps
 from ai_code_change_agent.application.artifacts.models import (
     ArtifactKind,
     ArtifactMeta,
@@ -28,12 +26,6 @@ MetaList = list[ArtifactMeta]  # the class defines a method named `list`
 K = ArtifactKind
 REDACT_ON_SECRET: frozenset[ArtifactKind] = frozenset(
     {
-        K.REPOSITORY_SNAPSHOT,
-        K.REPOSITORY_DEPENDENCIES,
-        K.IMPLEMENTATION_PLAN,
-        K.CHANGESET,
-        K.DELIVERY_MANIFEST,
-        K.CROSS_REPO_CONTRACT,
         K.IMPLEMENTATION_REPORT,
         K.VALIDATION_REPORT,
         K.VALIDATION_EVIDENCE,
@@ -47,10 +39,25 @@ REDACT_ON_SECRET: frozenset[ArtifactKind] = frozenset(
         K.BROWSER_EVIDENCE,  # JSON metadata about a screenshot: never page text or form values
     }
 )
-# Untrusted input stored exactly as received (binary): never decoded, scanned or altered, never
-# delivered anywhere; only the coding agent sees it, framed as evidence.
-# BROWSER_SCREENSHOT is a PNG of an untrusted page, kept as captured (validated before storage).
-STORE_VERBATIM: frozenset[ArtifactKind] = frozenset({K.JIRA_ATTACHMENT, K.BROWSER_SCREENSHOT})
+# Stored exactly as received: never decoded, scanned or altered.
+# - JIRA_ATTACHMENT and BROWSER_SCREENSHOT are untrusted binary input (a Story attachment, a PNG of
+#   an untrusted page, validated before storage), never delivered anywhere; only the coding agent
+#   sees them, framed as evidence.
+# - The rest are documents the platform serialises itself (JSON written by `store_model`) and then
+#   hashes, approves or hands to other children. They are validated against their schema on every
+#   load, so no decode check is needed here.
+STORE_VERBATIM: frozenset[ArtifactKind] = frozenset(
+    {
+        K.JIRA_ATTACHMENT,
+        K.BROWSER_SCREENSHOT,
+        K.REPOSITORY_SNAPSHOT,
+        K.REPOSITORY_DEPENDENCIES,
+        K.IMPLEMENTATION_PLAN,
+        K.CHANGESET,
+        K.DELIVERY_MANIFEST,
+        K.CROSS_REPO_CONTRACT,
+    }
+)
 
 
 def prepare_for_storage(kind: ArtifactKind, content: bytes) -> tuple[bytes, int]:
@@ -65,39 +72,11 @@ def prepare_for_storage(kind: ArtifactKind, content: bytes) -> tuple[bytes, int]
     try:
         text = content.decode("utf-8")
         if kind in REDACT_ON_SECRET:
-            try:
-                document = json.loads(text)
-            except ValueError:
-                cleaned, count = redact_text(text)
-                return cleaned.encode("utf-8"), count
-            return _redact_document(document, content)
+            cleaned, count = redact_text(text)
+            return cleaned.encode("utf-8"), count
     except Exception as exc:
         raise ArtifactRedactionError from exc
     raise ArtifactRedactionError
-
-
-def _redact_strings(value: object) -> tuple[object, int]:
-    """Redact every string value of a parsed document (keys are left alone), so a redaction can
-    never touch an escape sequence or a quote of the serialised JSON. A string never grows."""
-    if isinstance(value, str):
-        cleaned, count = redact_text(value)
-        return (cleaned[: len(value)] if count else value), count
-    if isinstance(value, list):
-        items = [_redact_strings(v) for v in value]
-        return [v for v, _ in items], sum(n for _, n in items)
-    if isinstance(value, dict):
-        pairs = {k: _redact_strings(v) for k, v in value.items()}
-        return {k: v for k, (v, _) in pairs.items()}, sum(n for _, n in pairs.values())
-    return value, 0
-
-
-def _redact_document(document: object, original: bytes) -> tuple[bytes, int]:
-    cleaned, count = _redact_strings(document)
-    if not count:
-        return original, 0  # untouched bytes stay byte-identical
-    out = canonical_dumps(cleaned)
-    json.loads(out)  # fail closed: broken bytes are never stored
-    return out, count
 
 
 class ArtifactService:
