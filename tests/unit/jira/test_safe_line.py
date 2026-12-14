@@ -3,7 +3,7 @@ says so with an ellipsis, inside the same limit."""
 
 import pytest
 
-from ai_code_change_agent.application.jira.comment_lines import WITHHELD, safe_prose
+from ai_code_change_agent.application.jira.comment_lines import safe_prose
 
 
 def test_a_text_that_fits_is_unchanged_apart_from_its_whitespace() -> None:
@@ -45,5 +45,7 @@ def test_one_unbroken_token_is_cut_where_it_must_be() -> None:
     assert safe_prose("x" * 100, 20) == "x" * 17 + "..."
 
 
-def test_a_secret_beyond_the_cut_still_withholds_the_whole_text() -> None:
-    assert safe_prose("word " * 50 + "ghp_" + "a1B2" * 9, 40) == WITHHELD
+def test_secret_looking_text_is_shown_as_written_the_comment_is_not_scanned() -> None:
+    assert safe_prose("token = tekion_token", 600) == "token = tekion_token"
+    assert safe_prose("password: min_length_eight", 600) == "password: min_length_eight"
+    assert safe_prose("a\tb\nc", 600) == "a b c"

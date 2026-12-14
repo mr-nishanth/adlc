@@ -350,3 +350,67 @@ async def test_a_slow_host_lookup_never_blocks_the_event_loop() -> None:
     release.set()
     assert await asyncio.wait_for(refreshing, 5) is True
     assert hosts.addresses() == ["192.168.65.254"]
+
+
+@pytest.mark.parametrize(
+    "name", ["Add subscriber", "Sender settings", "Removable media", "Payee list"]
+)
+async def test_control_names_are_matched_as_whole_words_not_word_parts(name: str) -> None:
+    tools, port = await make_open()
+    out = await run(tools, "browser_click", role="button", name=name)
+    assert not out.startswith("REFUSED") and len(port.calls) == 1
+
+
+@pytest.mark.parametrize("path", ["/docs/cancellation-policy", "/products/removable-storage",
+                                  "/account/disabled-features"])  # fmt: skip
+async def test_a_longer_word_in_a_path_is_not_a_state_change(path: str) -> None:
+    from ai_code_change_agent.execution.browser import runner
+
+    url = "http://intranet.corp:8080" + path
+    assert not runner._changes_state(url)
+    tools, _ = await make_open()
+    assert not (await run(tools, "browser_open", url=url)).startswith("REFUSED")
+
+
+async def test_the_runner_and_the_agent_tools_judge_the_same_path_words() -> None:
+    from ai_code_change_agent.agents.coding.browser_tools import _sensitive_path
+    from ai_code_change_agent.execution.browser import runner
+
+    for word in sorted(runner._STATE_CHANGING_WORDS):
+        path = f"/account/{word}"
+        assert runner._changes_state("http://app.corp" + path), word
+        assert _sensitive_path(path), word
+    assert runner._changes_state("http://app.corp/log-out") and _sensitive_path("/log-out")
+    assert runner._changes_state("http://app.corp/deleteAccount")
+
+
+def test_the_agent_tools_path_words_are_exactly_the_runners() -> None:
+    import re
+
+    from ai_code_change_agent.agents.coding.browser_tools import _SENSITIVE_PATH
+    from ai_code_change_agent.execution.browser import runner
+
+    plain = re.search(r"end\\s\?session\|([a-z|]+)\)", _SENSITIVE_PATH.pattern)
+    assert plain
+    words = set(plain.group(1).split("|")) | {
+        "logout",
+        "signout",
+        "logoff",
+        "signoff",
+        "endsession",
+    }
+    assert words == set(runner._STATE_CHANGING_WORDS)
+
+
+@pytest.mark.parametrize("query", ["action=deleteaccount", "do=cancelorder", "op=removeitem"])
+def test_a_run_together_action_value_is_refused(query: str) -> None:
+    from ai_code_change_agent.execution.browser import runner
+
+    assert runner._changes_state("http://app.corp/items?" + query)
+
+
+def test_the_action_stems_do_not_widen_controls_paths_or_other_values() -> None:
+    from ai_code_change_agent.execution.browser import runner
+
+    assert not runner._changes_state("http://app.corp/docs/cancellation-policy")
+    assert not runner._changes_state("http://app.corp/items?q=deleteaccount&sort=cancelled")

@@ -42,16 +42,23 @@ MAX_LOGINS = 2  # attempts per phase: a wrong or locked account is not retried i
 # A click on a control with one of these names is refused: a HINT, not a boundary (a hostile page
 # can name its own buttons, and the words are English). The real controls are the read-only network
 # mode of the runner and the prompt rules; no human is present to approve a sensitive action.
+# Whole words, with their usual endings (Delete, Deleting, Payments, Approval), not word parts:
+# "Sender", "Add subscriber" and "Removable media" are ordinary names.
 _SENSITIVE = re.compile(
     r"(?i)\b(?:buy|purchas|pay|checkout|place\s+order|order\s+now|delet|remov|eras|destroy|"
-    r"publish|send|transfer|withdraw|approv|unsubscrib|deactivat|terminat|donat|subscri|"
+    r"publish|send|transfer|withdraw|approv|unsubscrib|deactivat|terminat|donat|"
     r"authoriz|revok|deploy|close\s+account|refund|archiv|log\s*out|logout|sign\s*out|signout|"
-    r"add\s+to\s+cart|submit\s+(?:order|payment)|(?:change|reset)\s+password)\w*"
+    r"add\s+to\s+cart|submit\s+(?:order|payment)|(?:change|reset)\s+password)"
+    r"(?:e|es|ed|ing|ion|ions|ation|ations|al|ment|ments|s|d|n|red|ring)?\b"
+    r"|\bsubscri(?:be|bes|bed|bing|ption|ptions)\b"
 )
 # Paths a GET must never open (a site may change state on GET); broader words are left to links.
+# Whole words of a path segment (plain_text turns / - _ into spaces): /account/cancel is refused,
+# /docs/cancellation-policy and /products/removable-storage are not. A test keeps these words
+# equal to the runner's _STATE_CHANGING_WORDS.
 _SENSITIVE_PATH = re.compile(
-    r"(?i)(?:log|sign)[\s_-]?(?:out|off)|delet|remov|destroy|unsubscrib|deactivat|terminat|"
-    r"revok|purg|cancel|disable|disconnect"
+    r"(?i)\b(?:(?:log|sign)\s?(?:out|off)|end\s?session|delete|remove|destroy|unsubscribe|"
+    r"deactivate|terminate|revoke|purge|cancel|disable|disconnect)\b"
 )
 # Roles of navigation and content, not of actions: never judged by name.
 _PASSIVE_ROLES = frozenset(

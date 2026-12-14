@@ -299,11 +299,9 @@ _FORM_TARGETS_JS = """el => {
   }));
   return {ok: true, action: f.action, submits: subs.length ? subs : [own]};
 }"""
-# a navigation to a path like these changes state on a badly built site: refused even by GET
-_STATE_CHANGING_PATH = re.compile(
-    r"(?i)(?:log|sign)[\s_-]?(?:out|off)|(?<![a-z0-9])end[\s_-]?session|delet|remov|destroy|"
-    r"unsubscrib|deactivat|terminat|revok|purg|cancel|disable|disconnect"
-)
+# A navigation to a path with one of these words as a whole word of a segment (/account/cancel,
+# /log-out, /deleteAccount) changes state on a badly built site: refused even by GET. Longer words
+# (/docs/cancellation-policy, /products/removable-storage) are not judged.
 # The same words, as whole words of a query parameter's NAME (?delete=1, ?logout) or of the VALUE
 # of a parameter that names an action (?action=remove, ?do=logout, ?op=cancel). A query word
 # elsewhere (?q=delete+account, ?include_disabled=1) is not judged: a search must stay possible.
@@ -314,6 +312,9 @@ _STATE_CHANGING_WORDS = frozenset(
         "deactivate", "terminate", "revoke", "purge", "cancel", "disable", "disconnect",
     }
 )  # fmt: skip
+# The value of an action parameter (?action=deleteaccount, ?do=cancelorder) is run together, so a
+# few high-risk stems are matched as substrings there only; never in control names or paths.
+_ACTION_STEMS = ("delet", "remov", "destroy", "logout", "signout", "cancel")
 _ACTION_KEYS = frozenset(
     {"action", "act", "do", "op", "operation", "cmd", "command", "task", "verb", "intent", "event"}
 )
@@ -388,7 +389,7 @@ def _query_changes_state(query: str) -> bool:
             return True
         bare = {k.lstrip("_") for k in keys}
         if bare & _ACTION_KEYS and (
-            _STATE_CHANGING_PATH.search(value) or _words(value) & _STATE_CHANGING_WORDS
+            _words(value) & _STATE_CHANGING_WORDS or any(s in value.lower() for s in _ACTION_STEMS)
         ):
             return True
         if bare & _WEAK_ACTION_KEYS and _words(value) & _STATE_CHANGING_WORDS:
@@ -403,7 +404,7 @@ def _changes_state(url: str) -> bool:
         parts = urlsplit(url)
     except ValueError:
         return True  # not judged: refused
-    if _STATE_CHANGING_PATH.search(_fixed_point(parts.path, unquote)):
+    if _words(_fixed_point(parts.path, unquote)) & _STATE_CHANGING_WORDS:
         return True
     return _query_changes_state(parts.query)
 

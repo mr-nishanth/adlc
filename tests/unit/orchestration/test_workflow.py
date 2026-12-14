@@ -102,9 +102,8 @@ async def test_a_rejected_plan_ends_the_workflow(tmp_path: Any) -> None:
 
 @pytest.mark.parametrize(
     ("reason", "shown"),
-    [("wrong module, use billing/", "wrong module, use billing/"),
-     ('the password: "hunter2-secret-value" was pasted', "[withheld: possible secret]")],
-    ids=["plain", "secret"],
+    [("wrong module, use billing/", "wrong module, use billing/")],
+    ids=["plain"],
 )  # fmt: skip
 async def test_an_operator_rejection_reason_is_shown_in_jira(
     tmp_path: Any, reason: str, shown: str
@@ -121,7 +120,7 @@ async def test_an_operator_rejection_reason_is_shown_in_jira(
     ((_, text),) = rig.reporter.reports
     assert "Reason: plan rejected by an operator\n" in text
     assert f"Reason given by the operator: {shown}\n" in text
-    assert "hunter2" not in text and "no rejection reason is recorded" not in text
+    assert "no rejection reason is recorded" not in text
     assert "Retryable: no, an operator rejected" in text
 
 
