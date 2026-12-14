@@ -26,6 +26,10 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from ai_code_change_agent.core.errors import ConfigurationError
 from ai_code_change_agent.core.reference_hosts import DEFAULT_SOURCES_FILE, load_reference_sources
+from ai_code_change_agent.domain.agent_limits import (
+    DEFAULT_MAX_MODEL_CALLS,
+    DEFAULT_RECURSION_LIMIT,
+)
 from ai_code_change_agent.domain.attachments import SUPPORTED_TYPES as ATTACHMENT_SUPPORTED_TYPES
 from ai_code_change_agent.domain.browser.destinations import (
     canonical_host,
@@ -291,10 +295,10 @@ class Settings(BaseSettings):
     # Optional JSON price list overriding application/costs/pricing.py (absolute, ~/ or relative to
     # the repository checkout).
     llm_pricing_file: Path | None = None
-    deep_agent_recursion_limit: int = Field(default=250, ge=10, le=5000)
+    deep_agent_recursion_limit: int = Field(default=DEFAULT_RECURSION_LIMIT, ge=10, le=5000)
     # Cost safety for any model: model calls and USD per agent phase run (planning,
     # implementation, correction). An attempt has at most 1 + AGENT_MAX_REPAIR_CYCLES phases.
-    deep_agent_max_model_calls: int = Field(default=80, ge=5, le=1000)
+    deep_agent_max_model_calls: int = Field(default=DEFAULT_MAX_MODEL_CALLS, ge=5, le=1000)
     llm_max_cost_per_phase_usd: float = Field(default=2.0, gt=0, le=1000)
     deep_agent_execute_timeout_seconds: int = Field(default=300, ge=5, le=3600)
     deep_agent_run_timeout_seconds: float = Field(default=5400, ge=60, le=86_400)  # per phase

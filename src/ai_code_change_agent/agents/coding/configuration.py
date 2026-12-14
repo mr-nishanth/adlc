@@ -4,6 +4,10 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from ai_code_change_agent.domain.agent_limits import (
+    DEFAULT_MAX_MODEL_CALLS,
+    DEFAULT_RECURSION_LIMIT,
+)
 from ai_code_change_agent.domain.changes.models import TaskOption
 
 
@@ -14,7 +18,7 @@ class AgentPhase(StrEnum):
 
 @dataclass(frozen=True)
 class CodingAgentConfig:
-    recursion_limit: int = 250
+    recursion_limit: int = DEFAULT_RECURSION_LIMIT
     # wall-clock budget for one phase (all model and tool calls together)
     run_timeout_seconds: float = 5400.0
     # Clear old tool outputs (no model call) once the prompt exceeds this many tokens; keeps the
@@ -22,7 +26,7 @@ class CodingAgentConfig:
     clear_tool_outputs_tokens: int = 60_000
     # Hard guard against runaway loops, for any model: model calls per phase run (the SDK's
     # recursion limit counts graph steps, not paid calls).
-    max_model_calls: int = 80
+    max_model_calls: int = DEFAULT_MAX_MODEL_CALLS
     # Tool calls per phase run (ToolCallLimitMiddleware, exit_behavior="error"): a run past it
     # ends with agent_tool_call_limit instead of looping on tools (AGENT_MAX_TOOL_CALLS_PER_RUN).
     max_tool_calls: int = 200
