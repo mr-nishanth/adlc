@@ -151,6 +151,25 @@ async def test_a_branch_that_already_exists_is_explained_in_the_jira_comment(
     assert "Rename or delete that branch, or add {id} to GIT_BRANCH_FORMAT" in text
 
 
+async def test_an_earlier_pull_request_on_the_branch_is_explained_in_the_jira_comment(
+    tmp_path: Path,
+) -> None:
+    class Taken(workflow.RecordingPublisher):
+        async def publish(self, request: DeliveryRequest) -> DeliveryReceipt:
+            return DeliveryReceipt(
+                DeliveryOutcome.DELIVERY_FAILED, failure_code="pull_request_conflict"
+            )
+
+    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig.deps.branch_format = "KAN/{key}"
+    rig.deps.publishers.register("github", Taken())
+    assert await run(rig) is S.FAILED
+    ((_, text),) = rig.reporter.reports
+    assert "Reason: pull_request_conflict" in text
+    assert "A pull request for branch KAN/SHOP-1 already exists from an earlier run" in text
+    assert "add {id} to GIT_BRANCH_FORMAT" in text
+
+
 async def test_a_long_summary_in_the_outcome_comment_ends_at_a_sentence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
