@@ -144,10 +144,11 @@ async def test_a_static_failure_is_never_hidden(tmp_path: Path) -> None:
 
 
 async def test_a_tamper_risk_still_blocks(tmp_path: Path) -> None:
+    # with "Add tests": a run without tests has no results to forge and is not scanned
     risky = FileChange(
         "app/greeting.py", ChangeOp.MODIFY, b"import os\n\ndef greet():\n    os._exit(0)\n"
     )
-    report, _, _ = await validate(tmp_path, (risky,))
+    report, _, _ = await validate(tmp_path, (risky,), ADD_TESTS)
     assert report.decision is Decision.BLOCKED
 
 
@@ -309,3 +310,20 @@ def test_the_commit_of_an_untested_change_says_so() -> None:
     }
     assert commit_message(**args, tests_run=False).endswith("Tests: not run\n")
     assert "Tests:" not in commit_message(**args)
+
+
+async def test_product_code_that_walks_frames_is_not_a_tamper_risk_when_no_test_runs(
+    tmp_path: Path,
+) -> None:
+    trace = FileChange("app/trace.py", ChangeOp.CREATE, b"import sys\nFRAME = sys._getframe(1)\n")
+    report, _, _ = await validate(tmp_path, (trace,), files=NO_TESTS_REPOSITORY)
+    assert check(report, CheckKind.TEST_EVIDENCE_INTEGRITY).status is CheckStatus.PASSED
+    assert report.decision is Decision.NOT_VALIDATED, report.reasons
+
+    # the same line with "Add tests" still blocks: the runner's results are at stake
+    report, _, _ = await validate(tmp_path, (trace,), options=ADD_TESTS)
+    blocked = check(report, CheckKind.TEST_EVIDENCE_INTEGRITY)
+    assert (blocked.status, blocked.reason_code) == (
+        CheckStatus.BLOCKED,
+        "test_evidence_tamper_risk",
+    )

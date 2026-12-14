@@ -82,3 +82,45 @@ def test_the_python_toolchain_does_not_allow_node_commands() -> None:
 
 def test_the_node_toolchain_does_not_allow_python_commands() -> None:
     assert check(K.TEST, "python", "-m", "pytest", "-q") != []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "pages/[id].js",
+        "pages/api/[...slug].js",
+        "app/(auth)/login/page.js",
+        "[...slug].js",
+        "src/@types/index.js",
+        "lib/a+b.mjs",
+    ],
+)
+def test_framework_route_paths_are_allowed_for_the_syntax_check(path: str) -> None:
+    assert check(K.BUILD, "node", "--check", path) == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "-[id].js",
+        "../[id].js",
+        "pages/../../x.js",
+        "pages/[id].ts",
+        "pages/$(id).js",
+        "pages/a b.js",
+        "pages/a;b.js",
+        "pages/`id`.js",
+        "pages/a|b.js",
+        "pages/a&b.js",
+        "pages/{a,b}.js",
+        "pages/a*.js",
+        "/abs/[id].js",
+    ],
+)
+def test_route_path_characters_do_not_open_the_policy(path: str) -> None:
+    assert check(K.BUILD, "node", "--check", path) != []
+
+
+def test_brackets_stay_refused_where_a_rule_has_no_use_for_them() -> None:
+    assert check(K.LINT, "ruff", "check", "a[1].py", family="python") != []
+    assert check(K.TEST, "pytest", "tests/test_a.py[x]", family="python") != []
