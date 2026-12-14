@@ -274,8 +274,8 @@ def pull_request_exists_line(branch: str) -> str:
     return (
         f"A pull request for branch {safe_line(branch, 200)} already exists from an earlier run "
         "(still open, or closed with this same change), and ACCA never reopens or replaces one. "
-        "Close or merge it and add {id} to GIT_BRANCH_FORMAT so that every attempt gets its own "
-        "branch name, or leave GIT_BRANCH_FORMAT unset.\n"
+        "Close or merge it and delete that branch before the rerun, or add {id} to "
+        "GIT_BRANCH_FORMAT if your branch rules allow it.\n"
     )
 
 
