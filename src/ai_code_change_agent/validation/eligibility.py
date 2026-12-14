@@ -57,7 +57,6 @@ MANDATORY_KINDS = frozenset(
         CheckKind.TEST_HARNESS,
         CheckKind.PLAN_SCOPE,
         CheckKind.CHANGE_LIMITS,
-        CheckKind.SECRETS,
         CheckKind.REBUILD_INTEGRITY,
         CheckKind.TEST_EVIDENCE_INTEGRITY,
         CheckKind.REQUIRED_TESTS,

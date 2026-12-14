@@ -57,7 +57,7 @@ def test_failed_blocked_and_skipped_results_have_distinct_labels() -> None:
                     detail="static_checks_failed",
                     reason_code="static_checks_failed",
                 ),
-                CheckRecord(kind=CheckKind.SECRETS, status=P),
+                CheckRecord(kind=CheckKind.PATH_SAFETY, status=P),
             ],
             [
                 cmd("lint", "FAILED", F, "command_failed"),
@@ -72,13 +72,13 @@ def test_failed_blocked_and_skipped_results_have_distinct_labels() -> None:
     assert "- skipped check commands (not run, not a pass): static_checks_failed" in text
     assert "- command lint: FAILED\n" in text
     assert "- blocked command test (exit 1): no_tests_found" in text
-    assert "secrets" not in text and "command ok" not in text  # passed results are not listed
+    assert "path_safety" not in text and "command ok" not in text  # passed results are not listed
     assert "RAW COMMAND OUTPUT" not in text  # never command output
     assert "PASS" not in text.replace("not a pass", "")  # never PASS wording for a skip
 
 
 def test_nothing_that_did_not_pass_means_no_detail() -> None:
-    assert validation_detail(report([CheckRecord(kind=CheckKind.SECRETS, status=P)], [])) == ""
+    assert validation_detail(report([CheckRecord(kind=CheckKind.PATH_SAFETY, status=P)], [])) == ""
 
 
 def test_the_detail_is_bounded_and_says_how_much_was_left_out() -> None:

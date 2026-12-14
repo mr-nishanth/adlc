@@ -57,7 +57,6 @@ from ai_code_change_agent.validation.schemas import (
     CommandRecord,
     ValidationReport,
 )
-from ai_code_change_agent.validation.security_scanner import secrets
 
 BaselineFactory = Callable[[], Awaitable[BaselineSource]]
 
@@ -277,7 +276,6 @@ class ValidationEngine:
             rules.test_harness_controls(changes, data.plan),
             rules.plan_scope(changes, data.plan),
             rules.change_limits(changes, data.profile),
-            secrets(changes),
         ]
         commands: list[CommandRecord] = []
         static_ok = all(c.status is CheckStatus.PASSED for c in checks)

@@ -23,7 +23,6 @@ class CheckKind(StrEnum):
     TEST_HARNESS = "test_harness"
     PLAN_SCOPE = "plan_scope"
     CHANGE_LIMITS = "change_limits"
-    SECRETS = "secrets"
     REBUILD_INTEGRITY = "rebuild_integrity"
     REQUIRED_TESTS = "required_tests"
     COMMANDS = "commands"

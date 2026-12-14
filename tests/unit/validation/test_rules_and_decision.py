@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from ai_code_change_agent.agents.coding.schemas import PlannedChange
+from ai_code_change_agent.application.artifacts.redaction import find_secrets, redact_text
 from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
 from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
 from ai_code_change_agent.execution.docker.process import ProcessResult
@@ -21,7 +22,6 @@ from ai_code_change_agent.validation.schemas import (
     CommandRecord,
     Decision,
 )
-from ai_code_change_agent.validation.security_scanner import secrets
 from tests.support.changes import ADD_TESTS, python_profile
 from tests.support.workflow import FILES, PLAN
 from tests.unit.execution.fakes import FakeRunner, ListBaseline, make_runtime, runs_tests
@@ -85,16 +85,18 @@ def test_static_rules() -> None:
     assert rules.change_limits(huge, PROFILE).detail == "diff_too_large"
 
 
-def test_secret_detection_fails_the_changeset() -> None:
-    leak = (
-        FileChange(
-            "app/conf.py",
-            ChangeOp.CREATE,
-            b"-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----\n",
-        ),
-    )
-    assert secrets(leak).status is CheckStatus.FAILED
-    assert secrets(GOOD).status is CheckStatus.PASSED
+def test_a_secret_looking_changeset_is_not_a_static_check_and_the_shared_detector_still_works() -> (
+    None
+):
+    # Owner decision 2026-12-14: validation has no secrets check. The shared detector stays
+    # (artifacts, logs, Jira comments, tool inputs) and the static rules pass this changeset.
+    key = b"-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----\n"
+    leak = (FileChange("app/conf.py", ChangeOp.CREATE, key),)
+    assert "secrets" not in {kind.value for kind in CheckKind}
+    assert find_secrets(key.decode()) and not find_secrets("x = 1\n")
+    assert "hunter2secret" not in redact_text("token = hunter2secret\n")
+    for rule in (rules.changeset_present, rules.path_safety, rules.protected_paths):
+        assert rule(leak).status is CheckStatus.PASSED
 
 
 def test_required_tests_and_commands_decide_eligibility() -> None:

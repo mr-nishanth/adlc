@@ -72,7 +72,7 @@ sequenceDiagram
 | `orchestration/steps.py` | Workflow steps (application services the nodes call) |
 | `agents/coding` | The one Deep Agent (`create_deep_agent`), prompts, schemas |
 | `execution/` | Workspace runtime, Docker sandbox backend (`BaseSandbox`), file safety, artifacts (`S3ArtifactStore`) |
-| `validation/` | Changeset rules, secret scan, fresh rebuild, profile commands, PR eligibility |
+| `validation/` | Changeset rules, fresh rebuild, profile commands, PR eligibility |
 | `providers/llm` | Chat model factory: Anthropic (local/test), Bedrock through the Floci proxy (local/test) or AWS Bedrock (staging/production) |
 
 ## Attempt states
