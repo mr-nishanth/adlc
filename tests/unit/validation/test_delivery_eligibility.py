@@ -122,8 +122,8 @@ async def test_a_report_for_another_changeset_or_base_is_refused(tmp_path: Path)
 
 async def test_an_internally_inconsistent_passed_report_is_refused(tmp_path: Path) -> None:
     report, attempt = await passed(tmp_path)
-    failing = CheckRecord(kind=CheckKind.SECRETS, status=CheckStatus.FAILED, detail="x")
-    checks = [failing if c.kind is CheckKind.SECRETS else c for c in report.checks]
+    failing = CheckRecord(kind=CheckKind.PLAN_SCOPE, status=CheckStatus.FAILED, detail="x")
+    checks = [failing if c.kind is CheckKind.PLAN_SCOPE else c for c in report.checks]
     assert "validation_report_inconsistent" in refusals(
         report.model_copy(update={"checks": checks}), attempt
     )

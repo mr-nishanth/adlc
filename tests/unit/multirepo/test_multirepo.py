@@ -1023,7 +1023,7 @@ async def test_a_child_that_failed_validation_reports_the_bounded_validation_det
         "checks": [
             {"kind": "plan_scope", "status": "FAILED",
              "detail": "outside the approved plan: app/extra.py"},
-            {"kind": "secrets", "status": "PASSED"},
+            {"kind": "path_safety", "status": "PASSED"},
         ],
         "commands": [
             {"command_id": "test", "kind": "test", "status": "FAILED", "exit_code": 1,
@@ -1041,7 +1041,7 @@ async def test_a_child_that_failed_validation_reports_the_bounded_validation_det
     assert "Validation detail:" in text
     assert "- plan_scope: outside the approved plan: app/extra.py" in text
     assert "- command test: FAILED" in text
-    assert "COMMAND OUTPUT" not in report and "secrets:" not in text
+    assert "COMMAND OUTPUT" not in report and "path_safety:" not in text
 
 
 BLOCKED_REPORT = {
@@ -1050,7 +1050,7 @@ BLOCKED_REPORT = {
     "checks": [
         {"kind": "required_tests", "status": "BLOCKED", "reason_code": "no_tests_found",
          "detail": "tests could not run: test (no_tests_found)"},
-        {"kind": "secrets", "status": "PASSED"},
+        {"kind": "path_safety", "status": "PASSED"},
     ],
     "commands": [
         {"command_id": "test", "kind": "test", "status": "FAILED", "exit_code": 5,

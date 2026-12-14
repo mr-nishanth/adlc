@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from ai_code_change_agent.application.artifacts.redaction import find_secrets
 from ai_code_change_agent.application.delivery.errors import DeliveryError
 from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
 from ai_code_change_agent.application.delivery.naming import commit_message
@@ -86,7 +87,7 @@ async def test_by_default_no_test_runs_and_the_changed_files_are_compiled(tmp_pa
         assert skipped.status is CheckStatus.SKIPPED and skipped.reason_code == NOT_REQUESTED
     for kind in (
         CheckKind.CHANGESET_PRESENT, CheckKind.PATH_SAFETY, CheckKind.PROTECTED_PATHS,
-        CheckKind.TEST_HARNESS, CheckKind.PLAN_SCOPE, CheckKind.CHANGE_LIMITS, CheckKind.SECRETS,
+        CheckKind.TEST_HARNESS, CheckKind.PLAN_SCOPE, CheckKind.CHANGE_LIMITS,
         CheckKind.REBUILD_INTEGRITY, CheckKind.TEST_EVIDENCE_INTEGRITY, CheckKind.TASK_OPTIONS,
         CheckKind.SYNTAX,
     ):  # fmt: skip
@@ -166,7 +167,7 @@ def test_only_unrequested_tests_make_the_not_validated_decision() -> None:
     other = CheckRecord(
         kind=CheckKind.REQUIRED_TESTS, status=CheckStatus.SKIPPED, reason_code="x_y"
     )
-    failed = CheckRecord(kind=CheckKind.SECRETS, status=CheckStatus.FAILED, detail="d")
+    failed = CheckRecord(kind=CheckKind.PLAN_SCOPE, status=CheckStatus.FAILED, detail="d")
     assert decide([passed, unasked])[0] is Decision.NOT_VALIDATED
     assert decide([passed, unasked, other])[0] is Decision.BLOCKED
     assert decide([passed, unasked, failed])[0] is Decision.FAILED
@@ -222,7 +223,7 @@ async def test_a_forged_report_is_refused_as_inconsistent(tmp_path: Path) -> Non
 
     for update in (
         {"commands": [claims]},
-        {"checks": skipped(CheckKind.SECRETS)},
+        {"checks": skipped(CheckKind.CHANGE_LIMITS)},
         {"checks": skipped(CheckKind.SYNTAX)},
         {"checks": without(CheckKind.SYNTAX)},
         {"checks": without(CheckKind.TASK_OPTIONS)},
@@ -231,6 +232,20 @@ async def test_a_forged_report_is_refused_as_inconsistent(tmp_path: Path) -> Non
         {"evidence_version": 0},
     ):
         assert REPORT_INCONSISTENT in refusals(report.model_copy(update=update), d), update
+
+
+async def test_a_secret_looking_line_is_no_longer_a_validation_failure(tmp_path: Path) -> None:
+    # Owner decision 2026-12-14: the delivery secrets check was removed. Every other check runs.
+    line = b"def greet():\n    token = 'hunter2secret'\n    return 'Bye'\n"
+    assert find_secrets(line.decode())  # the shared detector still sees it
+    change = FileChange("app/greeting.py", ChangeOp.MODIFY, line)
+    report, d, _ = await validate(tmp_path, (change,))
+    assert report.decision is Decision.NOT_VALIDATED and report.tests_not_run
+    assert all(c.status is not CheckStatus.FAILED for c in report.checks)
+    assert "secrets" not in {c.kind.value for c in report.checks}
+    for kind in (CheckKind.PATH_SAFETY, CheckKind.PLAN_SCOPE, CheckKind.REBUILD_INTEGRITY):
+        assert check(report, kind).status is CheckStatus.PASSED, kind
+    assert refusals(report, d) == []
 
 
 async def test_a_passed_report_is_deliverable_only_when_tests_were_asked_for(

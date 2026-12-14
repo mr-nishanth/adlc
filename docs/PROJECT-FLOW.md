@@ -11,7 +11,7 @@ AI Code Change Agent turns a Jira issue into reviewed-ready **draft pull request
 | Worker | `uv run ai-code-change worker` (host process; `make worker-start` / `make worker-stop`) | The trusted control plane: runs jobs, the workflow, Docker sandboxes, validation, GitHub delivery and Jira reporting. Holds the credentials |
 | Repository resolution | `application/repositories/summary_selection.py`, `live_resolver.py`, `application/multirepo/preflight.py` | Keywords at the start of the Jira Summary, looked up in the mapping table (the description is never a selection), then every repository checked live with the GitHub token (`APP_GITHUB_TOKEN`), all or nothing; the authorised target and a resolution snapshot are stored on the request. No registry (ADR-020, ADR-021, ADR-023) |
 | Coding agent | `agents/coding` (Deep Agents) | Plans (read-only sandbox), then implements (writable sandbox). Has no network and no credentials |
-| Validation engine | `validation/` | Rebuilds a fresh workspace from the pinned commit plus the changeset and checks paths, limits and secrets. Compiles the changed Python files, or, when the issue ticked "Add tests", runs the profile's test command offline. Decides PR eligibility |
+| Validation engine | `validation/` | Rebuilds a fresh workspace from the pinned commit plus the changeset and checks paths and limits. Compiles the changed Python files, or, when the issue ticked "Add tests", runs the profile's test command offline. Decides PR eligibility |
 | Multi-repo coordinator | `application/multirepo` | One child per repository of an issue: ordering, contracts, aggregation |
 
 ## Single-repository issue

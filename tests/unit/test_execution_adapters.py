@@ -203,9 +203,13 @@ async def test_an_unsupported_toolchain_is_blocked_and_nothing_executes(
     assert blocking_reason(report.checks) == UNSUPPORTED
     blocked = check(report, CheckKind.COMMANDS)
     assert blocked.status is B and blocked.mandatory and blocked.reason_code == UNSUPPORTED
-    assert not [c for c in report.checks if c.status is P and c.kind is not CheckKind.SECRETS
-                and c.kind in (CheckKind.REBUILD_INTEGRITY, CheckKind.REQUIRED_TESTS,
-                               CheckKind.SOURCE_COVERAGE, CheckKind.TEST_EVIDENCE_INTEGRITY)]  # fmt: skip
+    passed_kinds = {c.kind for c in report.checks if c.status is P}
+    assert not passed_kinds & {
+        CheckKind.REBUILD_INTEGRITY,
+        CheckKind.REQUIRED_TESTS,
+        CheckKind.SOURCE_COVERAGE,
+        CheckKind.TEST_EVIDENCE_INTEGRITY,
+    }
     assert python.calls == [] and fake.calls == [] and report.commands == []
     assert counting.created == 0 and runner.runs() == []
 
@@ -375,7 +379,7 @@ async def test_without_add_tests_only_the_syntax_check_is_called(tmp_path: Path)
 
 
 async def test_an_invalid_syntax_record_becomes_a_mandatory_block(tmp_path: Path) -> None:
-    fake = FakeChecks(syntax_record=CheckRecord(kind=CheckKind.SECRETS, status=P))
+    fake = FakeChecks(syntax_record=CheckRecord(kind=CheckKind.PATH_SAFETY, status=P))
     d = dataclasses.replace(data((APP,), profile("fake")), task_options=NO_OPTIONS)
     report, _, _ = await engine_run(tmp_path, {"fake": fake}, d)
     assert report.decision is Decision.BLOCKED
