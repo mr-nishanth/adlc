@@ -18,8 +18,11 @@ it is invalid, expired or revoked and fails at once.
    be exactly one listed file with the listed mode, size and Git blob SHA; anything unexpected,
    missing or different fails the read. There is no per-file fallback.
 
-Symlinks, submodules and other entry types refuse the whole snapshot. Limits: 5,000 files, 1 MiB
-per file, 50 MiB total. Repository content is never executed or interpreted.
+Symlinks, submodules and blobs over 1 MiB are kept as opaque entries (path, mode, Git object SHA;
+no content, `opaque_reason`): they are listed and covered by the root tree SHA check, never
+materialised and never read from the archive. Any other entry type refuses the whole snapshot.
+Limits: 5,000 readable files, 50 MiB of readable content in total. Path safety applies to every
+entry. Repository content is never executed or interpreted.
 """
 
 import asyncio
@@ -34,11 +37,14 @@ from urllib.parse import quote
 import httpx
 
 from ai_code_change_agent.application.git_providers.baseline import (
-    MAX_SNAPSHOT_FILE_BYTES,
     MAX_SNAPSHOT_FILES,
     MAX_SNAPSHOT_TOTAL_BYTES,
+    OPAQUE_SYMLINK,
+    REGULAR_MODES,
+    OpaqueEntry,
     ProviderRepository,
     VerifiedBaseline,
+    opaque_reason,
 )
 from ai_code_change_agent.application.workspaces.errors import BaselineError, UnsafePathError
 from ai_code_change_agent.application.workspaces.models import BaselineFile
@@ -70,16 +76,15 @@ RETRIES = (0.5, 1.0)  # bounded retries of idempotent reads on timeout, transpor
 REPOSITORY_EMPTY = "repository_empty"  # GitHub: "Git Repository is empty" (409) when pinning
 _SHA1 = re.compile(r"[0-9a-f]{40}")
 _OWNER_NAME = re.compile(r"[A-Za-z0-9_.-]{1,100}")
-_MODES = {"100644": False, "100755": True}
 Sleep = Callable[[float], Awaitable[None]]
 
 
 class _Entry:
-    __slots__ = ("executable", "mode", "sha", "size")
+    __slots__ = ("executable", "mode", "reason", "sha", "size")
 
-    def __init__(self, mode: str, sha: str, size: int) -> None:
-        self.mode, self.sha, self.size = mode, sha, size
-        self.executable = _MODES[mode]
+    def __init__(self, mode: str, sha: str, size: int, reason: str | None) -> None:
+        self.mode, self.sha, self.size, self.reason = mode, sha, size, reason
+        self.executable = REGULAR_MODES.get(mode, False)
 
 
 def _json(response: httpx.Response) -> Any:
@@ -181,7 +186,10 @@ class GitHubBaselineReader:
             root = await self._commit_tree(s, repository, commit_sha)
             entries = await self._listing(s, repository, root)
             files = await self._archive(s, repository, commit_sha, entries)
-        return VerifiedBaseline(commit_sha, files)
+        opaque = tuple(
+            OpaqueEntry(p, e.mode, e.sha, e.reason) for p, e in sorted(entries.items()) if e.reason
+        )
+        return VerifiedBaseline(commit_sha, files, opaque)
 
     # ----- identity --------------------------------------------------------------------------
     @staticmethod
@@ -316,27 +324,25 @@ class GitHubBaselineReader:
             raise BaselineError("unsafe_path") from None
         if kind == "tree" and mode == "040000":
             return f"{full}/", sha
-        if kind == "commit" or mode == "160000":
-            raise BaselineError("unsupported_entry_submodule")
-        if mode == "120000":
-            raise BaselineError("unsupported_entry_symlink")
-        if kind != "blob" or mode not in _MODES:
-            raise BaselineError("unsupported_entry")
-        size = item.get("size")
-        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
-            raise BaselineError("provider_response_invalid")
-        if size > MAX_SNAPSHOT_FILE_BYTES:
-            raise BaselineError("baseline_file_too_large")
+        size = 0  # a gitlink has no size
+        if not (kind == "commit" or mode == "160000"):
+            if kind != "blob" or (mode not in REGULAR_MODES and mode != "120000"):
+                raise BaselineError("unsupported_entry")
+            raw_size = item.get("size")
+            if not isinstance(raw_size, int) or isinstance(raw_size, bool) or raw_size < 0:
+                raise BaselineError("provider_response_invalid")
+            size = raw_size
         if full in entries:
             raise BaselineError("baseline_duplicate_path")
-        entries[full] = _Entry(mode, sha, size)
-        if len(entries) > MAX_SNAPSHOT_FILES:
-            raise BaselineError("baseline_too_many_files")
+        entries[full] = _Entry(str(mode), sha, size, opaque_reason(str(kind), str(mode), size))
         return None
 
     @staticmethod
     def _check_paths(entries: dict[str, _Entry]) -> None:
-        if sum(e.size for e in entries.values()) > MAX_SNAPSHOT_TOTAL_BYTES:
+        readable = [e for e in entries.values() if e.reason is None]  # opaque: metadata only
+        if len(readable) > MAX_SNAPSHOT_FILES:
+            raise BaselineError("baseline_too_many_files")
+        if sum(e.size for e in readable) > MAX_SNAPSHOT_TOTAL_BYTES:
             raise BaselineError("baseline_too_large")
         seen: dict[str, str] = {}
         for path in entries:
@@ -418,6 +424,7 @@ def _verify_archive(
 ) -> tuple[BaselineFile, ...]:
     raw = _gunzip(packed)
     files: dict[str, BaselineFile] = {}
+    seen_opaque: set[str] = set()
     prefix: str | None = None
     try:
         with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tar:
@@ -433,10 +440,19 @@ def _verify_archive(
                     raise BaselineError("archive_unexpected_entry")
                 rel = rel.rstrip("/") if member.isdir() else rel
                 if member.isdir():
+                    continue  # also how git archive writes a submodule
+                entry = entries.get(rel)
+                if entry is not None and entry.reason is not None:
+                    # opaque: only its kind and size are checked, the content is never read
+                    is_link = entry.reason == OPAQUE_SYMLINK
+                    if rel in seen_opaque or not (
+                        member.issym() if is_link else member.isreg() and member.size == entry.size
+                    ):
+                        raise BaselineError("archive_unexpected_entry")
+                    seen_opaque.add(rel)
                     continue
                 if not member.isreg():
                     raise BaselineError("archive_unexpected_entry")  # links, devices, fifos
-                entry = entries.get(rel)
                 if entry is None or rel in files:
                     raise BaselineError("archive_unexpected_entry")
                 if member.size != entry.size or bool(member.mode & 0o100) != entry.executable:
@@ -450,6 +466,8 @@ def _verify_archive(
                 files[rel] = BaselineFile(rel, content, entry.executable)
     except (tarfile.TarError, EOFError, OSError, ValueError, UnicodeError):
         raise BaselineError("archive_invalid") from None
-    if set(files) != set(entries):
+    expected = {p for p, e in entries.items() if e.reason is None}
+    present = {p for p, e in entries.items() if e.reason not in (None, "submodule")}
+    if set(files) != expected or seen_opaque != present:
         raise BaselineError("archive_incomplete")  # e.g. export-ignore: never silently partial
     return tuple(files[p] for p in sorted(files))

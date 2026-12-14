@@ -17,6 +17,7 @@ from ai_code_change_agent.application.dependencies.ports import (
     LockedPackage,
     NodeProjectFiles,
 )
+from ai_code_change_agent.application.git_providers.baseline import OpaqueEntry
 from ai_code_change_agent.domain.changes.states import AttemptStatus as S
 from ai_code_change_agent.domain.dependencies.policy import DependencyRequest
 from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
@@ -81,13 +82,17 @@ def _plan(path: str) -> ImplementationPlan:
 
 
 async def _node_rig(
-    tmp_path: Path, files: dict[str, bytes], path: str, *labels: str
+    tmp_path: Path,
+    files: dict[str, bytes],
+    path: str,
+    *labels: str,
+    opaque: tuple[OpaqueEntry, ...] = (),
 ) -> tuple[Rig, FakeNodePreparer]:
     rig = await make_rig(
         tmp_path,
         profile=node_profile_document(),
         approval_mode="automatic",
-        reader=StubReader(files),
+        reader=StubReader(files, opaque),
     )
     rig.deps.jira = OptionsJira(*labels)
     runner = rig.deps.runtime._runner  # type: ignore[attr-defined]
@@ -241,4 +246,17 @@ async def test_an_unsupported_node_project_is_blocked_even_without_a_check_scrip
     rig, preparer = await _node_rig(tmp_path, files, "src/app.js")
     a = await run(rig)
     assert (a.status, a.failure_code) == (S.BLOCKED, code)
+    assert preparer.calls == [] and rig.publisher.requests == []
+
+
+async def test_a_lockfile_over_one_mib_blocks_with_a_clear_code_not_a_missing_lockfile(
+    tmp_path: Path,
+) -> None:
+    """The lockfile is kept as metadata only, so npm ci could never see it: the run stops before
+    any agent work with the size-cap code, not with `package_lock_missing`."""
+    files = {k: v for k, v in PLAIN.items() if k != "package-lock.json"}
+    big = (OpaqueEntry("package-lock.json", "100644", "a" * 40, "oversize"),)
+    rig, preparer = await _node_rig(tmp_path, files, "src/app.js", opaque=big)
+    a = await run(rig)
+    assert (a.status, a.failure_code) == (S.BLOCKED, "dependency_limit_exceeded")
     assert preparer.calls == [] and rig.publisher.requests == []
