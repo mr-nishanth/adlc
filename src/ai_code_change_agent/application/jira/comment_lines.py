@@ -270,9 +270,9 @@ def branch_exists_line(branch: str) -> str:
 
 
 def branch_rejected_line(branch: str) -> str:
-    """Why `branch_rejected` stopped delivery: GitHub refused to create the branch (HTTP 422)."""
+    """Why `branch_rejected` stopped delivery: the git host refused to create the branch (422)."""
     return (
-        f"GitHub refused to create branch {safe_line(branch, 200)} (HTTP 422). Check the "
+        f"The git host refused to create branch {safe_line(branch, 200)} (HTTP 422). Check the "
         "repository's rules for branch names and commit messages (for example a rule that "
         "requires the Jira key first).\n"
     )

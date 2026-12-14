@@ -164,7 +164,7 @@ async def test_a_branch_refused_by_a_repository_rule_is_explained_in_the_jira_co
     assert await run(rig) is S.FAILED
     ((_, text),) = rig.reporter.reports
     assert "Reason: branch_rejected" in text
-    assert "GitHub refused to create branch KAN/SHOP-1 (HTTP 422)" in text
+    assert "The git host refused to create branch KAN/SHOP-1 (HTTP 422)" in text
     assert "requires the Jira key first" in text and "already exists" not in text
 
 
