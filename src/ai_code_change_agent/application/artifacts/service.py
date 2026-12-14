@@ -1,14 +1,13 @@
 """Artifact service: size limits, central redaction and policy in front of any ArtifactStore.
 
 Composition always wires adapters through this service, so redaction cannot be skipped by a caller.
-Kinds whose bytes are hashed and then approved or applied (plans, patches, manifests...) are never
-altered: a secret there **refuses** the artifact. Reports and evidence are **redacted**, and the
-hash that is recorded is the hash of the redacted bytes that were actually stored.
+Every kind is **redacted** (a secret-looking match becomes `[REDACTED:<kind>]` and the run goes on),
+except untrusted binary input, which is stored verbatim. The hash that is recorded is the hash of
+the redacted bytes that were actually stored.
 """
 
 from ai_code_change_agent.application.artifacts.errors import (
     ArtifactRedactionError,
-    ArtifactSecretError,
     ArtifactTooLargeError,
 )
 from ai_code_change_agent.application.artifacts.models import (
@@ -19,24 +18,19 @@ from ai_code_change_agent.application.artifacts.models import (
 from ai_code_change_agent.application.artifacts.ports import ArtifactStore
 from ai_code_change_agent.application.artifacts.redaction import (
     REDACTION_VERSION,
-    find_secrets,
     redact_text,
 )
 
 MetaList = list[ArtifactMeta]  # the class defines a method named `list`
 K = ArtifactKind
-REFUSE_ON_SECRET: frozenset[ArtifactKind] = frozenset(
+REDACT_ON_SECRET: frozenset[ArtifactKind] = frozenset(
     {
         K.REPOSITORY_SNAPSHOT,
         K.REPOSITORY_DEPENDENCIES,
         K.IMPLEMENTATION_PLAN,
         K.CHANGESET,
         K.DELIVERY_MANIFEST,
-        K.CROSS_REPO_CONTRACT,  # handed to other agents: a secret is refused, never redacted
-    }
-)
-REDACT_ON_SECRET: frozenset[ArtifactKind] = frozenset(
-    {
+        K.CROSS_REPO_CONTRACT,
         K.IMPLEMENTATION_REPORT,
         K.VALIDATION_REPORT,
         K.VALIDATION_EVIDENCE,
@@ -57,25 +51,19 @@ STORE_VERBATIM: frozenset[ArtifactKind] = frozenset({K.JIRA_ATTACHMENT, K.BROWSE
 
 
 def prepare_for_storage(kind: ArtifactKind, content: bytes) -> tuple[bytes, int]:
-    """The central policy: refuse, redact or reject. Used by the service and by test doubles, so a
-    fake can never be more permissive than production.
+    """The central policy: redact, store verbatim or reject. Used by the service and test doubles,
+    so a fake can never be more permissive than production.
 
     Fail closed: content that cannot be scanned as text, a scanner failure, or a kind without a
-    policy is refused.
+    policy is rejected.
     """
     if kind in STORE_VERBATIM:
         return content, 0
     try:
         text = content.decode("utf-8")
-        if kind in REFUSE_ON_SECRET:
-            if find_secrets(text):
-                raise ArtifactSecretError
-            return content, 0
         if kind in REDACT_ON_SECRET:
             cleaned, count = redact_text(text)
             return cleaned.encode("utf-8"), count
-    except ArtifactSecretError:
-        raise
     except Exception as exc:
         raise ArtifactRedactionError from exc
     raise ArtifactRedactionError

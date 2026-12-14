@@ -26,12 +26,6 @@ class ArtifactRedactionError(ArtifactError):
     code = "redaction_failed"
 
 
-class ArtifactSecretError(ArtifactError):
-    """A secret-looking value was found in an artifact that must not be altered."""
-
-    code = "secret_detected"
-
-
 class ArtifactStorageError(ArtifactError):
     code = "artifact_storage_error"
     # True only for an outage a later run can clear (an S3 5xx, throttling or a connection
