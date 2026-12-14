@@ -66,6 +66,7 @@ from ai_code_change_agent.domain.dependencies.node_project import (
 )
 from ai_code_change_agent.domain.repositories.command_policy import CommandKind
 from ai_code_change_agent.validation.adapter import ChecksBlocked, ChecksContext, ChecksRun
+from ai_code_change_agent.validation.baseline_attribution import failed_before_change
 from ai_code_change_agent.validation.classification import ReasonCode
 from ai_code_change_agent.validation.schemas import (
     WEAKER_PROOF,
@@ -394,46 +395,10 @@ class NodeChecks:
     async def _failed_before_change(
         ctx: ChecksContext, command: ApprovedCommand
     ) -> CheckRecord | None:
-        """The same script, once, on the untouched base tree (the work tree reset to the
-        baseline; the check ends after it): None when it passes there (the change made it fail),
-        else BLOCKED. Only its exit decides; its output is never read."""
-        run = f"npm run {command.command_id}"
-        unavailable = ReasonCode.CHECK_BASELINE_UNAVAILABLE.value
-        try:
-            await ctx.runtime.reset_work(ctx.handle)
-            restored = await ctx.runtime.manifest(ctx.handle, "work")
-            if restored.tree_hash != ctx.handle.baseline_tree_hash:
-                return _blocked(
-                    unavailable,
-                    f"{run} failed after the change and the tree before the change could not be "
-                    "restored exactly, so it was not run there",
-                )
-            result = await ctx.runtime.run_command(ctx.handle, command)
-        except WorkspaceError as exc:
-            return _blocked(
-                unavailable,
-                f"{run} failed after the change and could not be run on the tree before the "
-                f"change ({exc.code})",
-            )
-        except OSError:
-            return _blocked(
-                unavailable,
-                f"{run} failed after the change and the tree before the change could not be "
-                "restored (a file system error)",
-            )
-        if result.status is CommandStatus.PASSED:
-            return None
-        if result.status is CommandStatus.FAILED and result.reason is None:
-            return _blocked(
-                ReasonCode.CHECK_FAILED_BEFORE_CHANGE.value,
-                f"{run} was already failing before the change (it fails on the untouched base "
-                "commit too), so ACCA cannot tell whether the change made it worse",
-            )
-        return _blocked(
-            ReasonCode.CHECK_BASELINE_UNAVAILABLE.value,
-            f"{run} failed after the change and did not run to a verdict on the tree before the "
-            f"change ({result.reason or result.status.value})",
-        )
+        """The shared baseline attribution (validation/baseline_attribution.py) for one script:
+        None when it passes on the untouched base tree (the change made it fail), else BLOCKED."""
+        block = await failed_before_change(ctx, command, f"npm run {command.command_id}")
+        return None if block is None else _blocked(block.reason_code, block.detail)
 
     @staticmethod
     async def _install_script_block(ctx: ChecksContext, output: str) -> CheckRecord | None:

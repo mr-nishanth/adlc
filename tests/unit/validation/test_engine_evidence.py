@@ -40,7 +40,7 @@ from tests.support.result_frames import (
     launcher_module,
     payload,
 )
-from tests.unit.execution.fakes import FakeRunner, ListBaseline, make_runtime
+from tests.unit.execution.fakes import FakeRunner, ListBaseline, make_runtime, work_tree_edited
 
 B, F, P = CheckStatus.BLOCKED, CheckStatus.FAILED, CheckStatus.PASSED
 FILES = {
@@ -183,6 +183,8 @@ async def test_a_failing_run_keeps_the_exit_code_classifier_and_records_counts(
     runner = FakeRunner()
 
     def failing(argv: list[str]) -> ProcessResult:
+        if not work_tree_edited(argv, "app/greeting.py", FILES["app/greeting.py"]):
+            return ProcessResult(0, b"1 passed\n", b"", False, False)  # the untouched base is green
         nonce = json.loads(runner.stdins[-1].split(b"\n")[0])["nonce"]  # type: ignore[union-attr]
         body = launcher_module().encode_frame(
             nonce, payload(exit_code=1, exitstatus=1, outcomes={"passed": 0, "failed": 1})
