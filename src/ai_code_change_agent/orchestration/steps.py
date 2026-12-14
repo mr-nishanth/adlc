@@ -632,6 +632,7 @@ _EXHAUSTED_ADVICE = (
 PR_HEAD_CHANGED = "pr_head_changed"  # a revision found the pull request moved (ADR-022)
 BRANCH_CONFLICT = "branch_conflict"  # the delivery branch name is taken by other commits
 PULL_REQUEST_CONFLICT = "pull_request_conflict"  # an earlier pull request holds the branch name
+BRANCH_REJECTED = "branch_rejected"  # GitHub refused to create the branch (a repository rule)
 # a revision attempt that ended before any agent ran gave its reservation back (ADR-022)
 SLOT_UNUSED_LINE = "No revision slot was used."
 # a revision attempt without the comment/pull request re-check wired never runs or pushes
@@ -2354,7 +2355,7 @@ class CodeChangeSteps:
             return await self._validation_detail(a)
         if a.failure_code == REQUIRED_PERMISSION_MISSING:
             return await self._permission_detail(a)
-        if a.failure_code in (BRANCH_CONFLICT, PULL_REQUEST_CONFLICT) and (
+        if a.failure_code in (BRANCH_CONFLICT, PULL_REQUEST_CONFLICT, BRANCH_REJECTED) and (
             a.manifest_ref and a.manifest_sha256
         ):
             manifest = await load_verified(

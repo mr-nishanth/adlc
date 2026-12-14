@@ -528,7 +528,7 @@ class Coordinator:
         try:
             attempt = await self._changes.get_attempt(c.attempt_id)
             scope = ArtifactScope(attempt.request_id, c.attempt_id)
-            if code in ("branch_conflict", "pull_request_conflict") and (
+            if code in ("branch_conflict", "pull_request_conflict", "branch_rejected") and (
                 attempt.manifest_ref and attempt.manifest_sha256
             ):
                 manifest = await load_verified(

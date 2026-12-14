@@ -269,6 +269,15 @@ def branch_exists_line(branch: str) -> str:
     )
 
 
+def branch_rejected_line(branch: str) -> str:
+    """Why `branch_rejected` stopped delivery: GitHub refused to create the branch (HTTP 422)."""
+    return (
+        f"GitHub refused to create branch {safe_line(branch, 200)} (HTTP 422). Check the "
+        "repository's rules for branch names and commit messages (for example a rule that "
+        "requires the Jira key first).\n"
+    )
+
+
 def pull_request_exists_line(branch: str) -> str:
     """Why `pull_request_conflict` stopped delivery, and what a person can do about it."""
     return (
@@ -281,6 +290,8 @@ def pull_request_exists_line(branch: str) -> str:
 
 def conflict_line(code: str, branch: str) -> str:
     """The Jira line for a delivery stopped by an existing branch or pull request."""
+    if code == "branch_rejected":
+        return branch_rejected_line(branch)
     return (
         pull_request_exists_line(branch)
         if code == "pull_request_conflict"

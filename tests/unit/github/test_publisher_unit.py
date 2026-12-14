@@ -255,6 +255,31 @@ async def test_a_ref_created_concurrently_with_the_same_commit_is_reused(tmp_pat
     assert receipt.outcome.value == "PULL_REQUEST_CREATED"
 
 
+async def test_a_ref_refused_by_a_repository_rule_is_branch_rejected_not_a_conflict(
+    tmp_path: Path,
+) -> None:
+    x = publish_rig(tmp_path)
+    x.hub.faults.append(
+        Fault("POST", r"/git/refs$", status=422, body={"message": "Commit message rule"})
+    )
+    receipt = await x.publish()
+    assert receipt.outcome.value == "DELIVERY_FAILED"
+    assert receipt.failure_code == "branch_rejected" and receipt.branch is None
+    assert x.hub.ref(x.request.branch) is None and x.hub.pulls == {}
+    assert transient_cause(DeliveryError(receipt.failure_code)) is None
+
+
+async def test_a_ref_created_concurrently_with_another_commit_is_a_conflict(
+    tmp_path: Path,
+) -> None:
+    x = publish_rig(tmp_path)
+    x.hub.git("update-ref", f"refs/heads/{x.request.branch}", x.base)  # taken by another commit
+    x.hub.faults.append(Fault("GET", r"/git/ref/heads/", status=404))  # looked absent at first
+    receipt = await x.publish()
+    assert receipt.failure_code == "branch_conflict"
+    assert x.hub.ref(x.request.branch) == x.base and x.hub.pulls == {}
+
+
 async def test_a_pull_request_that_cannot_be_re_read_is_not_claimed(tmp_path: Path) -> None:
     x = publish_rig(tmp_path)
     x.hub.faults.append(Fault("GET", r"/pulls/\d+$", status=404))
