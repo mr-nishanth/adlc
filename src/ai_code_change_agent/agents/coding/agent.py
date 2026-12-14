@@ -70,6 +70,7 @@ from ai_code_change_agent.agents.coding.token_estimate import (
     media_block,
     summarization_token_counter,
 )
+from ai_code_change_agent.application.artifacts.redaction import redact_text
 from ai_code_change_agent.application.browser.ports import BrowserPort
 from ai_code_change_agent.application.errors import WorkflowError
 from ai_code_change_agent.core.logging import get_logger
@@ -155,6 +156,66 @@ class RunUsageCounter(AgentMiddleware[Any, Any, Any]):
     async def awrap_tool_call(self, request: Any, handler: Callable[[Any], Awaitable[Any]]) -> Any:
         self.usage.tool_calls += 1
         return await handler(request)
+
+
+# Per tool, the arguments that are safe to log; any other tool logs its argument names only. Never
+# file content, an edit's old/new text or command output.
+_TRACED_ARGS = {
+    "write_file": ("file_path",),
+    "edit_file": ("file_path",),
+    "read_file": ("file_path",),
+    "ls": ("path",),
+    "glob": ("pattern", "path"),
+    "grep": ("pattern", "path"),
+    "execute": ("command",),
+}
+_TRACE_CHARS = 120
+
+
+def traced_args(tool: str, args: Any) -> dict[str, str]:
+    """The bounded, redacted argument summary of one tool call, for `agent_tool_traced`."""
+    if not isinstance(args, dict):
+        return {}
+    keys = _TRACED_ARGS.get(tool)
+    if keys is None:
+        return {"arguments": ",".join(sorted(str(k) for k in args))[:_TRACE_CHARS]}
+    return {k: redact_text(str(args[k]))[0][:_TRACE_CHARS] for k in keys if k in args}
+
+
+class ToolTrace(AgentMiddleware[Any, Any, Any]):
+    """One `agent_tool_traced` log event per executed tool call (built-in filesystem and execute
+    tools included), to diagnose a run that loops until a budget ends it. Observes only: the call
+    and its result pass through unchanged."""
+
+    def __init__(self, thread_id: str) -> None:
+        super().__init__()
+        self._thread_id = thread_id
+
+    def _trace(self, request: Any, outcome: str) -> None:
+        call = request.tool_call
+        name = str(call.get("name"))
+        _log.info(
+            "agent_tool_traced", tool=name, thread_id=self._thread_id,
+            args=traced_args(name, call.get("args")), outcome=outcome,
+        )  # fmt: skip
+
+    def wrap_tool_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+        try:
+            result = handler(request)
+        except Exception:
+            self._trace(request, "error")
+            raise
+        self._trace(request, "error" if getattr(result, "status", None) == "error" else "ok")
+        return result
+
+    async def awrap_tool_call(self, request: Any, handler: Callable[[Any], Awaitable[Any]]) -> Any:
+        try:
+            result = await handler(request)
+        except Exception:
+            self._trace(request, "error")
+            raise
+        self._trace(request, "error" if getattr(result, "status", None) == "error" else "ok")
+        return result
 
 
 # The SDK's two retried structured-output errors (langchain agents/structured_output.py), as it
@@ -444,6 +505,7 @@ class CodingAgent:
             # covers it. Outside the counter, which counts every attempt.
             middleware.append(ModelFallbackMiddleware(self._fallback_model))
         middleware.append(counter)
+        middleware.append(ToolTrace(thread_id))
         if not planning:
             middleware.append(TodoListMiddleware())
         # the Story's task options adjust the test wording (never asking for a forbidden test)
