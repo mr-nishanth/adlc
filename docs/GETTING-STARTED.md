@@ -40,6 +40,8 @@ Acceptance: a test in tests/test_cart.py covers it; existing tests still pass.
 
 with the mapping `shop` -> `acme/shop-service`. **One** repository is a single-repository run; several (`[shop, billing] Title`) are a multi-repository issue in declared order. Format, mapping commands, aliases, snapshot behaviour and the declaration and mapping failure codes: [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#choosing-repositories-summary-keywords).
 
+Step-by-step guide with worked examples (single, parallel, dependent with a published contract) and how roles and descriptions reach the agent: [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#create-a-multi-repository-issue).
+
 **Migrating existing issues:** the Jira repository field is no longer read, and neither is a `Repository:` description line. Add the mappings, then file a new issue whose Summary starts with the declaration.
 
 If intake cannot start, the Jira comment says `Reason: <code> (<detail>)`, `Fix: ...` and `Retryable: no`. Repository access codes and fixes:
