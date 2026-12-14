@@ -164,6 +164,7 @@ _TRACED_ARGS = {
     "write_file": ("file_path",),
     "edit_file": ("file_path",),
     "read_file": ("file_path",),
+    "delete": ("file_path",),
     "ls": ("path",),
     "glob": ("pattern", "path"),
     "grep": ("pattern", "path"),
@@ -192,12 +193,15 @@ class ToolTrace(AgentMiddleware[Any, Any, Any]):
         self._thread_id = thread_id
 
     def _trace(self, request: Any, outcome: str) -> None:
-        call = request.tool_call
-        name = str(call.get("name"))
-        _log.info(
-            "agent_tool_traced", tool=name, thread_id=self._thread_id,
-            args=traced_args(name, call.get("args")), outcome=outcome,
-        )  # fmt: skip
+        try:  # observing must never replace the tool's own result or exception
+            call = request.tool_call
+            name = str(call.get("name"))
+            _log.info(
+                "agent_tool_traced", tool=name, thread_id=self._thread_id,
+                args=traced_args(name, call.get("args")), outcome=outcome,
+            )  # fmt: skip
+        except Exception:
+            return
 
     def wrap_tool_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
         try:
