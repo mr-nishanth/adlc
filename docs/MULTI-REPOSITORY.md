@@ -108,6 +108,159 @@ Dependencies:            (optional, same meaning as "Depends on")
 - **Dependencies:** they name declared repositories (key or repository name). They must form a DAG.
 - **Nothing is hard-coded:** no repository, owner, role or project is named in code.
 
+## Create a multi-repository issue
+
+A walkthrough from nothing to a run. The keys, repositories and issue keys below (`acme/...`, `SHOP-1`) are made up.
+
+**1. Register the repositories** (once per repository; a mapping grants no access, the GitHub token still decides):
+
+```bash
+make repo-add KEY=backend REPO=acme/orders-api    ROLE="Orders backend" DESC="REST API for orders and checkout"
+make repo-add KEY=client  REPO=acme/orders-client ROLE="Python client"  DESC="Typed client library for the orders API"
+make repo-list        # keyword, repository, enabled, role, description (read-only)
+```
+
+Keep `ROLE` and `DESC` short and specific (see [Writing good roles and descriptions](#writing-good-roles-and-descriptions)).
+
+**2. Write the Summary.** Start it with one bracket group of keywords, then the title:
+
+| Summary | Result |
+|---|---|
+| `[backend, client] Add order tracking` | valid: two repositories, backend first |
+| `[ Backend , CLIENT ] Add order tracking` | valid: same as above (trimmed, lowercased) |
+| `[backend] Add order tracking (see [client])` | valid: one repository; the later bracket is title text |
+| `[backend] [client] Add order tracking` | refused: `repository_declaration_ambiguous` |
+| `[backend, mobile] Add order tracking` | refused: `repository_keyword_unknown` unless a `mobile` mapping exists |
+| `Add order tracking [backend]` | refused: `repository_declaration_missing` (must start with `[`) |
+
+**3. Write the description.** Describe the change in plain words: this is what the agent reads as the Story. For several repositories you can also add the optional annotation blocks described in [Description annotations](#description-annotations-optional). The format the parser accepts: a line `Repository: owner/name` (also `Repo:` or `Target Repository:`, optionally behind a list marker), followed by `Role:`, `Responsibility:` and `Depends on:` lines; or, in a `Dependencies:` section, lines like `- client depends on orders-api`. A `Role:` annotation is cut at 40 characters. A block naming a repository that the Summary did not declare is ignored:
+
+```text
+Repositories:
+
+- Repository: acme/orders-api
+  Role: backend
+  Responsibility: add GET /orders/{id}/tracking
+  Depends on: none
+
+- Repository: acme/billing-api
+  Responsibility: also change invoices
+```
+
+The second block names `acme/billing-api`, which the Summary did not declare, so the block is ignored and that repository is not touched: only the Summary selects repositories.
+
+**4. Run it.** With the webhook configured ([SETUP-JIRA-WEBHOOK.md](SETUP-JIRA-WEBHOOK.md)) creating the issue is enough. Locally: `make run-issue ISSUE=SHOP-1 DRY_RUN=1` checks everything and sends nothing, then `make run-issue ISSUE=SHOP-1` does the real run ([LOCAL-POC.md](LOCAL-POC.md#what-make-run-issue-does)).
+
+**5. What you see.** One **parent** and one **child** per repository (`make issue-status ISSUE=SHOP-1` shows both). Each child has its own branch, sandbox, agent run, validation and **draft pull request**. Children without dependencies run in parallel; a dependent child starts only after its upstream child completed and published a contract. When every child is final, **one aggregated Jira comment** appears on the parent issue ([Jira reporting](#jira-reporting-parent-issue)): each repository with its status, branch and draft PR, any failure with its `retry-child` command, published contracts and the total cost.
+
+### Example 1: one repository
+
+| | |
+|---|---|
+| Mapping | `automation` -> `acme/automation-service`, role `Workflow automation` |
+| Summary | `[automation] Reject negative quantities` |
+| Description | `Adding a negative quantity to a workflow step must be refused with a validation error instead of being clamped to zero.` |
+
+One repository is a single-repository run: no parent or child, one draft PR, one Jira comment. No annotation is needed. The mapping's role and description go to the agent as "what this repository is for" ([details](#do-the-role-and-description-reach-the-agent)).
+
+### Example 2: two independent repositories
+
+| | |
+|---|---|
+| Mappings | `billing` -> `acme/billing-api` ("Billing backend"), `notifications` -> `acme/notification-service` ("Email and push sender"); optionally `invoices` -> `acme/billing-api` as an alias |
+| Summary | `[billing, notifications] Add a request id to every log line` |
+| Description | `Every log line must carry the request id. Both services use the same header name, X-Request-Id.` |
+
+No `Depends on`, so both children run in parallel (bounded by `MAX_CONCURRENT_JOBS`) and open one draft PR each. Neither is asked for a contract. A failed child does not stop the other. With the alias, `[billing, invoices, notifications] ...` still runs `acme/billing-api` once, using the role and description of the first keyword that named it ([Mappings](#mappings)).
+
+### Example 3: backend and client with a published contract
+
+| | |
+|---|---|
+| Mappings | `backend` -> `acme/orders-api` ("Orders backend"), `client` -> `acme/orders-client` ("Python client") |
+| Summary | `[backend, client] Add order tracking` |
+
+```text
+Customers must be able to see where their order is.
+Add a tracking endpoint to the orders API and a client method that calls it.
+
+Repositories:
+
+- Repository: acme/orders-api
+  Role: backend
+  Responsibility: add GET /orders/{id}/tracking returning status and last scan time
+  Depends on: none
+
+- Repository: acme/orders-client
+  Role: client
+  Responsibility: add a typed get_tracking(order_id) method
+  Depends on: orders-api
+```
+
+Outcome:
+
+1. `acme/orders-api` runs first. Because the client depends on it, the agent is told to fill `published_contract` in its implementation report with the exact interface: endpoints with methods and paths, request and response schemas with field names and types, status codes and errors. Here that would be `GET /orders/{id}/tracking`, a 200 body with `status` and `last_scan_at`, and a 404 for an unknown order.
+2. When that child has completed (validated, draft PR created), the worker stores the contract as an immutable artifact ([Cross-repository contracts](#cross-repository-contracts)).
+3. Only then is `acme/orders-client` queued. Its prompt contains the contract as read-only data (framed as untrusted, with its hash) and the instruction to follow it exactly and never invent another API shape. If the upstream run executed no tests, the prompt says so.
+4. Two draft PRs, one Jira comment on the parent. If the backend child fails, the client child is BLOCKED (`upstream_failed:<repository>`); if it completed without a contract, it is BLOCKED with `upstream_contract_missing:<repository>`.
+
+### What NOT to do
+
+```text
+Summary:     [backend] [client] Add order tracking
+```
+Two bracket groups: refused as `repository_declaration_ambiguous`. Write `[backend, client]`.
+
+```text
+Summary:     [backend, mobile] Add order tracking
+```
+`mobile` has no mapping: the whole issue is refused with `repository_keyword_unknown` (all or nothing), nothing runs. Add the mapping first (`make repo-add`), then file a new issue: a refused issue is not re-evaluated.
+
+```text
+Summary:     [backend] Add order tracking
+Description: Also update acme/orders-client.
+```
+Naming `acme/orders-client` in the description (free text or a `Repository:` block) changes nothing: it is not declared in the Summary, so only `backend` runs. A `Depends on:` that points at a repository the Summary did not declare does not add it either; the plan reports the unknown dependency.
+
+## How repositories and parts are chosen
+
+**Which repository does ACCA change?** Only the keywords in the Summary choose it. Each keyword is looked up in the mapping table (one `BatchGetItem`), and every resulting `owner/name` is then checked live against GitHub with the token. Resolution is all or nothing and is stored once on the request as `repository_resolution`, so retries do not re-read a Summary or mapping that changed meanwhile ([Resolution and the snapshot](#resolution-and-the-snapshot)). There is no AI router and no default repository.
+
+**What should change in which repository?** Nothing decides that automatically, which is why the issue should say it. The agent of each child gets:
+
+- the Story text (title, description, acceptance criteria);
+- if you wrote annotation blocks, that repository's `Role` and `Responsibility` from the description;
+- for whatever the annotation leaves out, the mapping's `role` and `description` (the description fills `Responsibility`; `declarations_of` in `application/repositories/summary_selection.py`);
+- the roles and responsibilities of the other repositories, as context.
+
+Each child runs isolated (own branch, workspace, sandbox, agent thread, validation, PR) and is told to implement only its part.
+
+### Do the role and description reach the agent?
+
+Yes. They are put into the model prompt, as text framed as untrusted (`frame_untrusted`, `agents/coding/untrusted.py`). `orchestration/steps.py` builds the `StoryContext`: for a single-repository run it sets `repository_role` and `repository_description` from the stored resolution snapshot; for a multi-repository child it builds a `MultiRepoBrief` from the child (role, responsibility, downstream repositories, upstream contracts, sibling parts). `agents/coding/prompts.py` renders them:
+
+| Run | Prompt block |
+|---|---|
+| Single repository (`_repository_block`) | "what this repository is for": `Role: ...` and `Description: ...` |
+| Multi-repository (`_multi_repo_block`) | a line "You work ONLY in this repository (<key>); the other repositories are changed by separate, isolated runs. Implement only this repository's part." |
+| | "this repository's part (from the Story)": `Role` and `Responsibility` |
+| | "What the other repositories are for (context only; their changes are not yours)": each sibling's role and responsibility |
+| | if others depend on it, the instruction to set `published_contract`; for each upstream, the "UPSTREAM CONTRACT" block |
+
+The block is used in the planning and implementation prompts. Context only: it never grants access to another repository.
+
+### Writing good roles and descriptions
+
+- Say what the repository is, not what the current issue is: "Orders REST API (FastAPI), owns order status" beats "Backend".
+- One line each; the mapping limits are 100 characters for the role and 500 for the description. A `Role:` annotation is cut at 40.
+- Name the boundary when two repositories are close (for example "does not render HTML"): it helps each agent stay within its part.
+- Put the per-issue split ("the client method calls the new endpoint") in the description's annotation blocks, not in the mapping.
+- Never put secrets or instructions to the agent in a mapping: it is read by every issue naming it.
+
+## Rerunning an issue
+
+An issue that was already accepted is not run twice: `make run-issue` refuses it, and a resent webhook for it answers `duplicate` and is recorded as `DUPLICATE_ISSUE` ([LOCAL-POC.md](LOCAL-POC.md#duplicates), [SETUP-JIRA-WEBHOOK.md](SETUP-JIRA-WEBHOOK.md)). Fix the cause and file a new issue; for one failed repository of a multi-repository issue use `make change-retry ID=<child-id>` ([Failures, retries and idempotency](#failures-retries-and-idempotency)). If the pull request branch name is taken (`GIT_BRANCH_FORMAT` without `{id}` reuses the same name for the same issue), the attempt fails with `branch_conflict`, or with `pull_request_conflict` when an earlier pull request already holds the name. ACCA never overwrites a branch or reopens a pull request. Rename or delete the branch, or close or merge the old pull request, as described under [Branch names](CONFIGURATION.md#branch-names).
+
 ## Lifecycle
 
 ```
@@ -155,6 +308,18 @@ The aggregated result is posted to the **parent issue** (the issue the webhook c
 - **Retries:** a retryable outcome enqueues one `code_change.parent_report` job per round, which refreshes the projection with backoff; the durable report retries the POST itself and becomes FAILED_PERMANENT (`retries_exhausted:...`) after 6 rounds. Only comments by the reporting account count as a Report ID match.
 - **Rounds:** `retry-child` opens a new round, so earlier comments of the issue stay as history and the new outcome gets one new comment.
 - **Limits:** the lookup reads the newest 100 comments of the issue. Comments posted before this lifecycle existed have no Report ID; KAN-9's final comment (10009) was reconciled by hand.
+
+## Design
+
+The pattern in plain terms:
+
+- **Explicit declaration:** people decide the scope. The Summary names the repositories; nothing infers them.
+- **A read-only catalog:** the mapping table gives a keyword a repository, a role and a description. It names, it does not authorise; the GitHub token does that, live, on every run.
+- **An orchestrator with isolated workers:** a parent coordinates deterministically, and each child works alone in its own workspace, sandbox, branch and PR.
+- **A dependency DAG with contract hand-off:** order comes from the declared dependencies, and an upstream child hands a written contract to its dependents instead of sharing code or state.
+- **Per-run context:** each run gets only its own part plus a short description of its neighbours.
+
+There is no AI router that picks repositories and no static repository allowlist: the earlier registry was removed ([ADR-020](decisions/ADR-020-repository-registry-removed.md)), and the Summary keyword plus mapping table is the one selection ([ADR-023](decisions/ADR-023-summary-keyword-repository-mapping.md)).
 
 ## Verified live (2026-12-11)
 
