@@ -22,7 +22,7 @@ _PROTECTED_NAMES = frozenset(
 # docker-compose.prod.yaml, compose.yml. Source files that merely start with such a word
 # (compose.ts, dockerfile_parser.py) are ordinary code.
 _CONTAINER_FILE = re.compile(
-    r"dockerfile(?:\..+)?|.+\.dockerfile|(?:docker-)?compose(?:\..+)?\.ya?ml"
+    r"dockerfile(?:[.-].+)?|.+\.dockerfile|(?:docker-)?compose(?:[.-].+)?\.ya?ml"
 )
 _PROTECTED_SUFFIXES = (
     ".pem",

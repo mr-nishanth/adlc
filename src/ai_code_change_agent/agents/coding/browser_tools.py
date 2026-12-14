@@ -54,8 +54,8 @@ _SENSITIVE = re.compile(
 )
 # Paths a GET must never open (a site may change state on GET); broader words are left to links.
 # Whole words of a path segment (plain_text turns / - _ into spaces): /account/cancel is refused,
-# /docs/cancellation-policy and /products/removable-storage are not. Keep it equal to the runner's
-# _STATE_CHANGING_WORDS.
+# /docs/cancellation-policy and /products/removable-storage are not. A test keeps these words
+# equal to the runner's _STATE_CHANGING_WORDS.
 _SENSITIVE_PATH = re.compile(
     r"(?i)\b(?:(?:log|sign)\s?(?:out|off)|end\s?session|delete|remove|destroy|unsubscribe|"
     r"deactivate|terminate|revoke|purge|cancel|disable|disconnect)\b"

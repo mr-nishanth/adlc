@@ -382,3 +382,35 @@ async def test_the_runner_and_the_agent_tools_judge_the_same_path_words() -> Non
         assert _sensitive_path(path), word
     assert runner._changes_state("http://app.corp/log-out") and _sensitive_path("/log-out")
     assert runner._changes_state("http://app.corp/deleteAccount")
+
+
+def test_the_agent_tools_path_words_are_exactly_the_runners() -> None:
+    import re
+
+    from ai_code_change_agent.agents.coding.browser_tools import _SENSITIVE_PATH
+    from ai_code_change_agent.execution.browser import runner
+
+    plain = re.search(r"end\\s\?session\|([a-z|]+)\)", _SENSITIVE_PATH.pattern)
+    assert plain
+    words = set(plain.group(1).split("|")) | {
+        "logout",
+        "signout",
+        "logoff",
+        "signoff",
+        "endsession",
+    }
+    assert words == set(runner._STATE_CHANGING_WORDS)
+
+
+@pytest.mark.parametrize("query", ["action=deleteaccount", "do=cancelorder", "op=removeitem"])
+def test_a_run_together_action_value_is_refused(query: str) -> None:
+    from ai_code_change_agent.execution.browser import runner
+
+    assert runner._changes_state("http://app.corp/items?" + query)
+
+
+def test_the_action_stems_do_not_widen_controls_paths_or_other_values() -> None:
+    from ai_code_change_agent.execution.browser import runner
+
+    assert not runner._changes_state("http://app.corp/docs/cancellation-policy")
+    assert not runner._changes_state("http://app.corp/items?q=deleteaccount&sort=cancelled")

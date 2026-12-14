@@ -312,6 +312,9 @@ _STATE_CHANGING_WORDS = frozenset(
         "deactivate", "terminate", "revoke", "purge", "cancel", "disable", "disconnect",
     }
 )  # fmt: skip
+# The value of an action parameter (?action=deleteaccount, ?do=cancelorder) is run together, so a
+# few high-risk stems are matched as substrings there only; never in control names or paths.
+_ACTION_STEMS = ("delet", "remov", "destroy", "logout", "signout", "cancel")
 _ACTION_KEYS = frozenset(
     {"action", "act", "do", "op", "operation", "cmd", "command", "task", "verb", "intent", "event"}
 )
@@ -385,7 +388,9 @@ def _query_changes_state(query: str) -> bool:
         if _words(name) & _STATE_CHANGING_WORDS:
             return True
         bare = {k.lstrip("_") for k in keys}
-        if bare & _ACTION_KEYS and (_words(value) & _STATE_CHANGING_WORDS):
+        if bare & _ACTION_KEYS and (
+            _words(value) & _STATE_CHANGING_WORDS or any(s in value.lower() for s in _ACTION_STEMS)
+        ):
             return True
         if bare & _WEAK_ACTION_KEYS and _words(value) & _STATE_CHANGING_WORDS:
             return True

@@ -793,10 +793,6 @@ async def test_clarification_questions_in_the_jira_comment_are_bounded(tmp_path:
     assert "Summary: S yyy" in text and "y" * 299 not in text
 
 
-# Stored plans are scanned as JSON, where an escaped quote hides this assignment from the
-# detector; the comment holds the decoded text, so it is scanned again before posting.
-
-
 def test_files_the_plan_itself_names_as_needing_change_join_its_changes() -> None:
     plan = plan_with(
         findings=[

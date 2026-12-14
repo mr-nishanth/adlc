@@ -53,7 +53,7 @@ def test_unsafe_path_error_is_a_value_error_for_schema_validators() -> None:
     [".git/config", ".github/workflows/ci.yml", ".env", ".env.local", "app/.secrets", "Dockerfile",
      "docker/Dockerfile.prod", "docker-compose.yml", "compose.yaml", "Jenkinsfile",
      "deploy/id_rsa", "certs/server.pem", "k/private.key", "build/release-ci.yml",
-     "bitbucket-pipelines.yml", ".gitmodules", "x/.hidden/y.txt", "docker-compose.prod.yml",
+     "bitbucket-pipelines.yml", ".gitmodules", "x/.hidden/y.txt", "docker-compose.prod.yml", "docker-compose-prod.yml", "Dockerfile-prod",
      "deploy/compose.yml", "docker/dockerfile", "docker/Dockerfile.dev", "app.dockerfile",
      "ops/docker-compose.override.yaml", "keys/id_ed25519"],
 )  # fmt: skip
