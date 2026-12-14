@@ -382,7 +382,7 @@ class RepositoryDependenciesDoc(BaseModel):
 
 def _storable_inventory(inventory: RepositoryInventory) -> RepositoryInventory:
     """The inventory as it is stored: bounded, and withheld whole should the artifact scanner
-    see a secret in it (the artifact is refuse-on-secret: it must never fail an attempt)."""
+    see a secret in it (a precaution of its own: the artifact itself is stored as written)."""
     compacted = compact_inventory(inventory, MAX_STORED_INVENTORY_CHARS)
     probe = canonical_json(RepositoryDependenciesDoc(inventory=compacted))
     if find_secrets(probe.decode("ascii")):
