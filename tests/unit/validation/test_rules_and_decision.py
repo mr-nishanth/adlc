@@ -24,7 +24,13 @@ from ai_code_change_agent.validation.schemas import (
 )
 from tests.support.changes import ADD_TESTS, python_profile
 from tests.support.workflow import FILES, PLAN
-from tests.unit.execution.fakes import FakeRunner, ListBaseline, make_runtime, runs_tests
+from tests.unit.execution.fakes import (
+    FakeRunner,
+    ListBaseline,
+    make_runtime,
+    runs_tests,
+    work_tree_edited,
+)
 
 PROFILE = RepositoryProfile.model_validate(python_profile())
 GOOD = (FileChange("app/greeting.py", ChangeOp.MODIFY, b"def greet():\n    return 'Bye'\n"),)
@@ -241,7 +247,9 @@ def outcome_for(target: str, result: ProcessResult | BaseException, runner: Fake
 
     def answer(cli: list[str]) -> ProcessResult | BaseException:
         hit = runs_tests(cli) if target == "test" else cli[-len(argv) :] == argv
-        return result if hit else runner.honest(cli)
+        # red only with the change applied: the untouched base tree is green (attribution)
+        edited = work_tree_edited(cli, "app/greeting.py", FILES["app/greeting.py"])
+        return result if hit and edited else runner.honest(cli)
 
     return answer
 

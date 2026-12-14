@@ -175,8 +175,10 @@ async def test_partial_skip_passes(tmp_path: Path) -> None:
 
 
 async def test_partial_fail_is_failed(tmp_path: Path) -> None:
-    base = {**BASE, "tests/test_b.py": b"def test_b():\n    assert 1 == 2\n"}
-    report = await validate(tmp_path, (TOUCH,), base)
+    # the failing test arrives with the change: one that is red on the base too is attributed to
+    # the repository (BLOCKED check_failed_before_change, validation/baseline_attribution.py)
+    red = FileChange("tests/test_b.py", ChangeOp.CREATE, b"def test_b():\n    assert 1 == 2\n")
+    report = await validate(tmp_path, (TOUCH, red))
     assert outcome(report) == (F, "tests_failed")
 
 
@@ -551,7 +553,9 @@ async def test_a_failing_subtest_counts_as_a_failed_test(tmp_path: Path) -> None
         b"        for i in range(2):\n            with self.subTest(i=i):\n"
         b"                self.assertEqual(i, 0)\n"
     )
-    report = await validate(tmp_path, (TOUCH,), {**BASE, "tests/test_sub.py": body})
+    report = await validate(
+        tmp_path, (TOUCH, FileChange("tests/test_sub.py", ChangeOp.CREATE, body))
+    )  # created by the change: a base-tree failure would be attributed to the repository
     rec = test_of(report)
     assert (rec.outcome, rec.reason_code) == (F, "tests_failed")
     assert rec.evidence is not None and rec.evidence.runner is not None

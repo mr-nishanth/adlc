@@ -41,7 +41,7 @@ from tests.support.changes import python_profile
 from tests.support.jira_reports import MemoryReportStore
 from tests.support.result_frames import captured, honest
 from tests.support.workflow import UNTESTED_FILES, StubReader, make_rig
-from tests.unit.execution.fakes import runs_tests
+from tests.unit.execution.fakes import runs_tests, work_tree_edited
 
 S = AttemptStatus
 # what a single-repository failure comment advises: a failure reaching Jira is final for the
@@ -606,7 +606,9 @@ def _container(target: str, result: Any) -> Any:
 
     def answer(cli: list[str]) -> Any:
         hit = runs_tests(cli) if target == "test" else cli[-len(argv) :] == argv
-        return result if hit else honest
+        # red only with the change applied: the untouched base tree is green (attribution)
+        edited = work_tree_edited(cli, "app/greeting.py", workflow.FILES["app/greeting.py"])
+        return result if hit and edited else honest
 
     return answer
 

@@ -131,3 +131,13 @@ async def created(
 
 
 _ = asyncio
+
+
+def work_tree_edited(cli: list[str], path: str, baseline: bytes) -> bool:
+    """Whether the work tree mounted by this `docker run` holds `path` other than `baseline`:
+    the change is applied (a baseline attribution run sees the untouched tree)."""
+    mounts = [a for a in cli if a.startswith("type=bind,src=") and a.endswith(",dst=/workspace")]
+    if not mounts:
+        return False
+    work = Path(mounts[0][len("type=bind,src=") : -len(",dst=/workspace")])
+    return (work / path).read_bytes() != baseline

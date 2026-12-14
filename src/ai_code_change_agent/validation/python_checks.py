@@ -1,11 +1,17 @@
 """The Python validation toolchain: for a Story asking for tests, baseline collection, pytest and
 the profile's Python commands, and source coverage; otherwise a compile check of the changed
-files. The engine owns the workspace, the rebuild proof and the decision."""
+files. The engine owns the workspace, the rebuild proof and the decision.
+
+Baseline attribution (validation/baseline_attribution.py): a test or profile command that fails
+after the change is run once more, lazily, on the untouched base tree. Red there too is BLOCKED
+`check_failed_before_change` (the repository is red: no repair cycle); a base run without a
+verdict is BLOCKED `check_baseline_unavailable`; green there keeps the FAILED record (repairable).
+A changed file that does not compile is never attributed: that is always the agent's."""
 
 import asyncio
 from dataclasses import dataclass
 
-from ai_code_change_agent.application.workspaces.errors import WorkspaceError
+from ai_code_change_agent.application.workspaces.errors import CommandBlockedError, WorkspaceError
 from ai_code_change_agent.application.workspaces.models import (
     ApprovedCommand,
     ChangeOp,
@@ -13,11 +19,19 @@ from ai_code_change_agent.application.workspaces.models import (
     FileChange,
     TreeManifest,
 )
+from ai_code_change_agent.application.workspaces.policy import authorise_command
 from ai_code_change_agent.domain.repositories.command_policy import CommandKind
 from ai_code_change_agent.validation import source_coverage
 from ai_code_change_agent.validation.adapter import ChecksBlocked, ChecksContext, ChecksRun
+from ai_code_change_agent.validation.baseline_attribution import failed_before_change
 from ai_code_change_agent.validation.classification import ReasonCode
-from ai_code_change_agent.validation.schemas import CheckKind, CheckRecord, CheckStatus
+from ai_code_change_agent.validation.schemas import (
+    OUTPUT_TAIL_MAX,
+    CheckKind,
+    CheckRecord,
+    CheckStatus,
+    CommandRecord,
+)
 from ai_code_change_agent.validation.test_evidence import (
     BaselineTests,
     ChangeFocus,
@@ -30,6 +44,17 @@ MAX_CONFTEST_BYTES = 256 * 1024
 SYNTAX_ARGV = ("python", "-I", "-m", "py_compile")
 SYNTAX_BATCH = 50  # files per command (the command policy's bound)
 SYNTAX_TIMEOUT_SECONDS = 120
+# Failures a red repository can cause on its own, which the agent cannot fix within the plan:
+# tests, collection, lint/format/build commands. Never a changed-file, test-selection, changeset
+# or timeout outcome (those are the change's, or have no verdict to compare).
+ATTRIBUTABLE = frozenset(
+    {
+        ReasonCode.TESTS_FAILED.value,
+        ReasonCode.TESTS_COLLECTION_ERROR.value,
+        ReasonCode.COMMAND_FAILED.value,
+        ReasonCode.STATIC_CHECKS_FAILED.value,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -115,6 +140,48 @@ async def _python_tree(
     return source_coverage.Tree(files, complete)
 
 
+# pytest exits 5 when it collects no tests: a base without tests is not a red base (the change may
+# add the first test), and 4 is a usage error that no base run can attribute.
+PYTEST_NO_TESTS_COLLECTED = frozenset({5})
+
+
+async def _attributed(ctx: ChecksContext, commands: list[CommandRecord]) -> list[CommandRecord]:
+    """Every required command that failed for an attributable reason, run once on the untouched
+    base tree (the work tree is reset: this runs after every command and the tree reads). Red
+    there too, or no verdict there: BLOCKED instead of FAILED. Nothing failed: no base run."""
+    out = list(commands)
+    for index, record in enumerate(commands):
+        if not (
+            record.required
+            and record.outcome is CheckStatus.FAILED
+            and record.reason_code in ATTRIBUTABLE
+        ):
+            continue
+        try:
+            command = authorise_command(ctx.data.profile, ctx.policy, record.command_id)
+        except CommandBlockedError:  # cannot be run again: the failure stands
+            continue
+        label = f"{record.kind} command {record.command_id}"
+        block = await failed_before_change(ctx, command, label, PYTEST_NO_TESTS_COLLECTED)
+        if block is None:
+            continue
+        evidence = record.evidence
+        out[index] = record.model_copy(
+            update={
+                "outcome": CheckStatus.BLOCKED,
+                "reason_code": block.reason_code,
+                "repair_eligible": False,
+                "output_tail": f"{block.detail}\n{record.output_tail}"[:OUTPUT_TAIL_MAX],
+                "evidence": None
+                if evidence is None
+                else evidence.model_copy(
+                    update={"verification": "rejected", "reason_code": block.reason_code}
+                ),
+            }
+        )
+    return out
+
+
 class PythonChecks:
     """`ValidationToolchain` for Python repositories."""
 
@@ -154,7 +221,7 @@ class PythonChecks:
         evidence = source_coverage.Evidence(
             tree, frozenset(passed_files), frozenset(collected_files)
         )
-        return ChecksRun(commands, evidence)
+        return ChecksRun(await _attributed(ctx, commands), evidence)
 
     async def syntax_check(self, ctx: ChecksContext) -> CheckRecord:
         """Compile every created or modified .py file in the sandbox (py_compile: nothing is

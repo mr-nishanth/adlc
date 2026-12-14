@@ -28,7 +28,13 @@ from ai_code_change_agent.validation.schemas import (
 )
 from tests.support.changes import ADD_TESTS, python_profile
 from tests.support.result_frames import focus, honest_response, launcher_module, payload
-from tests.unit.execution.fakes import FakeRunner, ListBaseline, make_runtime, runs_tests
+from tests.unit.execution.fakes import (
+    FakeRunner,
+    ListBaseline,
+    make_runtime,
+    runs_tests,
+    work_tree_edited,
+)
 
 B, F, P, SK = CheckStatus.BLOCKED, CheckStatus.FAILED, CheckStatus.PASSED, CheckStatus.SKIPPED
 FILES = {
@@ -329,7 +335,7 @@ async def test_unsupported_technology_is_blocked_even_when_tests_fail(tmp_path: 
 
 async def test_lint_failure_with_unsupported_technology_keeps_the_block(tmp_path: Path) -> None:
     def run(cli: list[str]) -> Any:
-        if "ruff" in cli:
+        if "ruff" in cli and work_tree_edited(cli, "app/greeting.py", FILES["app/greeting.py"]):
             return ProcessResult(1, b"E501 line too long\n", b"", False, False)
         return passing("tests/test_greeting.py")(cli)
 
