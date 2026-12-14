@@ -124,7 +124,7 @@ make local-prepare               # Floci (local AWS) and the webhook Lambda
 make repo-add KEY=shop REPO=owner/shop-service ROLE="Shop backend" DESC="Orders API"
 ```
 
-Create a Jira issue whose Summary starts with `[shop]`, then:
+Create a Jira issue whose Summary starts with `[shop]` (for several repositories, `[api, client]`: [how to create a multi-repository issue](docs/MULTI-REPOSITORY.md#create-a-multi-repository-issue)), then:
 
 ```bash
 make run-issue ISSUE=KAN-123 DRY_RUN=1   # checks only, sends nothing

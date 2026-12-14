@@ -76,7 +76,7 @@ you change it, approvals still waiting for delivery stop being accepted.
 [shop] Checkout fails with a 500 on an empty cart      Bug, one repository
 ```
 
-The issue type never matters; only the `[keyword]` declaration and the project (`JIRA_PROJECT_KEYS`) do.
+The issue type never matters; only the `[keyword]` declaration and the project (`JIRA_PROJECT_KEYS`) do. For several repositories (valid and invalid forms, description annotations, dependencies and contracts, worked examples) see [Create a multi-repository issue](MULTI-REPOSITORY.md#create-a-multi-repository-issue). An issue that was already accepted is refused by `run-issue`; see [Rerunning an issue](MULTI-REPOSITORY.md#rerunning-an-issue).
 
 ### Dry run, then the real run
 
