@@ -30,7 +30,7 @@ def safe_path(value: str) -> str:
 def pull_request_title(issue_key: str) -> str:
     if not _KEY.fullmatch(issue_key):
         raise DeliveryError("pr_text_rejected")
-    return f"[{issue_key}] AI Code Change Agent change"
+    return f"{issue_key} implement Jira issue"  # the key first: a repository rule may require it
 
 
 def tests_not_run_line(issue_key: str, unobtainable: Unobtainable | None = None) -> str:

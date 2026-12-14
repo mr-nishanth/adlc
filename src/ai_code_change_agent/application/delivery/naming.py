@@ -13,12 +13,13 @@ def commit_message(
     revision_number: int | None = None,
     tests_run: bool = True,
 ) -> str:
-    """No text written by a model or a Story: identifiers, hashes and fixed lines only. A commit
+    """No text written by a model or a Story: identifiers, hashes and fixed lines only. The subject
+    starts with the Jira key (a repository rule may require it). A commit
     made without running tests says so (a revision cannot rewrite its pull request's body)."""
     revision = f", review revision {revision_number}" if revision_number else ""
     untested = "" if tests_run else "Tests: not run\n"
     return (
-        f"AI Code Change: {issue_key} (attempt {attempt_number}{revision})\n\n"
+        f"{issue_key} implement Jira issue (attempt {attempt_number}{revision})\n\n"
         f"Base-Commit: {base_commit_sha}\n"
         f"Plan-SHA256: {plan_sha256}\n"
         f"Changeset-SHA256: {changeset_sha256}\n"
