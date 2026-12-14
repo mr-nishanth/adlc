@@ -105,7 +105,10 @@ def protected_paths(changes: Sequence[FileChange]) -> CheckRecord:
 
 def test_harness_controls(changes: Sequence[FileChange], plan: ImplementationPlan) -> CheckRecord:
     """A harness control file is allowed only when the approved plan names that exact path."""
+    # a `tests` entry reads "path: description": it names the path before the colon (as plan_scope
+    # accepts it), so a new conftest.py listed that way is approved here too
     listed = {change.path for change in plan.changes} | set(plan.tests)
+    listed |= {p for e in plan.tests if (p := plan_test_path(e))}
     bad = [c.path for c in changes if is_test_harness_control(c.path) and c.path not in listed]
     return CheckRecord(
         kind=CheckKind.TEST_HARNESS,
@@ -157,11 +160,19 @@ def added_lines(new: bytes | None, old: bytes | None) -> list[str]:
 
 
 def test_evidence_tamper(
-    changes: Sequence[FileChange], baseline_text: Mapping[str, bytes]
+    changes: Sequence[FileChange], baseline_text: Mapping[str, bytes], *, tests_run: bool = True
 ) -> CheckRecord:
     """BLOCKED (never repaired) when a line the change adds to a .py file matches a pattern that
     can manipulate test results. `baseline_text` holds the baseline content of modified files; a
-    modified file whose baseline could not be read counts every line as added."""
+    modified file whose baseline could not be read counts every line as added. When no test runs
+    (`tests_run` False: no "Add tests", or the packages cannot be obtained) there are no results
+    to forge and the changed code is only compiled, never executed: nothing is scanned."""
+    if not tests_run:
+        return CheckRecord(
+            kind=CheckKind.TEST_EVIDENCE_INTEGRITY,
+            status=P,
+            detail="not applicable: no tests run for this attempt",
+        )
     hits: list[str] = []
     for c in changes:
         if c.op is ChangeOp.DELETE or not c.path.endswith(".py"):
