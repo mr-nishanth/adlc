@@ -29,8 +29,8 @@ from ai_code_change_agent.application.errors import ArtifactIntegrityError
 from ai_code_change_agent.application.jira.comment_lines import (
     blocked_by_validation,
     blocked_notice,
-    branch_exists_line,
     clarification_detail,
+    conflict_line,
     safe_prose,
     validation_detail,
 )
@@ -528,12 +528,14 @@ class Coordinator:
         try:
             attempt = await self._changes.get_attempt(c.attempt_id)
             scope = ArtifactScope(attempt.request_id, c.attempt_id)
-            if code == "branch_conflict" and attempt.manifest_ref and attempt.manifest_sha256:
+            if code in ("branch_conflict", "pull_request_conflict") and (
+                attempt.manifest_ref and attempt.manifest_sha256
+            ):
                 manifest = await load_verified(
                     self._artifacts, scope, attempt.manifest_ref, attempt.manifest_sha256,
                     DeliveryManifest,
                 )  # fmt: skip
-                return branch_exists_line(manifest.branch).splitlines()
+                return conflict_line(code, manifest.branch).splitlines()
             # the same detail as a single-repository comment: validation failures, a repair that
             # made no progress, and an attempt validation BLOCKED (with the fixed BLOCKED notice)
             if blocked_by_validation(attempt.status.value, attempt.failure_code):
