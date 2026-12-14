@@ -545,7 +545,6 @@ _QUALITY_ARGV = {
 }
 _QUALITY_KIND = {"test": "test", "lint": "lint", "format": "format_check", "types": "lint"}
 _OK = ProcessResult(0, b"ok", b"", False, False)
-_KEY = b"-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----\n"
 
 
 def _quality_profile() -> dict[str, Any]:
@@ -600,7 +599,6 @@ BOUNDARY: dict[str, Boundary] = {
     ),
     "docker_crash": ("test", OSError("daemon gone"), None, "validation_infrastructure_unavailable"),
     "runtime_error": ("test", RuntimeError("runner bug"), None, "runtimeerror"),
-    "secret_detected": (None, None, {"app/greeting.py": _KEY}, "validation_failed"),
     "protected_file_modified": (
         None,
         None,
@@ -617,6 +615,19 @@ _REPAIRED = {"validation_failed"}
 _RETRYABLE = {"validation_infrastructure_unavailable"}
 # Validation that could not prove anything ends BLOCKED (never a verdict on the change).
 _BLOCKED = {"validation_infrastructure_unavailable", "validation_command_not_found"}
+
+
+async def test_a_secret_looking_line_is_no_longer_a_validation_failure(tmp_path: Path) -> None:
+    # Owner decision 2026-12-14: the delivery secrets check was removed; every other check still runs.
+    rig = await make_rig(
+        tmp_path, approval_mode="automatic", max_repairs=1, profile=_quality_profile()
+    )
+    rig.agent.edits = [{"app/greeting.py": b"def greet():\n    token = 'hunter2secret'\n"}]
+    assert await run(rig) is S.COMPLETED
+    att = await rig.deps.changes.get_attempt(rig.attempt_id)
+    assert att.failure_code is None and att.repair_count == 0
+    (published,) = rig.publisher.requests
+    assert published.pull_request is not None and published.pull_request.draft
 
 
 @pytest.mark.parametrize("case", list(BOUNDARY))

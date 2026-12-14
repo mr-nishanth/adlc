@@ -78,7 +78,7 @@ def build_pull_request(
         lines += [
             f"> **{tests_not_run_line(manifest.issue_key, report.unobtainable)}.** {ran} The "
             "platform's syntax check of the changed files and its static checks (scope, protected "
-            f"paths, secrets, {untouched}rebuild) passed. Nothing shows that the "
+            f"paths, {untouched}rebuild) passed. Nothing shows that the "
             "change behaves correctly or that existing behaviour still works: review and test "
             f"it yourself.{advice}",
             "",

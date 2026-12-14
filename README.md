@@ -37,7 +37,7 @@ On AWS, the worker reads its secrets from Secrets Manager and sends its logs to 
 | Offline sandbox | Safe to run generated code | Docker with no network, no credentials, non-root, read-only system |
 | Dependencies | The tests need packages (**Add tests** only) | The worker prepares a hash-locked wheel bundle, mounted read-only |
 | Documentation search | The agent needs current library docs | Two tools limited to trusted documentation hosts, run outside the sandbox |
-| Independent validation | Do not trust the agent's own report | A fresh container rebuilds the change and checks it (scope, protected paths, secrets, size limits, compile); it alone decides whether a PR is allowed |
+| Independent validation | Do not trust the agent's own report | A fresh container rebuilds the change and checks it (scope, protected paths, size limits, compile); it alone decides whether a PR is allowed |
 | Tests on request | Your repository has tests, or you want them | Tick **Add tests**: the agent writes tests and the repository's tests must pass (if the packages cannot be installed at all, the draft PR says tests were not run). Otherwise no test file is touched and no test runs |
 | Repair cycles | A first attempt does not compile or fails its tests | The failure goes back to the agent (3 cycles by default) |
 | Approval gates | Control what gets published | Plan and final gate, automatic by default; in staging and production a person approves the final one |

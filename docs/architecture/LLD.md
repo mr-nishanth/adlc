@@ -74,7 +74,7 @@ src/ai_code_change_agent/
     s3_artifacts.py       S3ArtifactStore
     artifacts.py          shared artifact codec and root check (S3 is the production store)
     fs.py
-  validation/             engine.py, rules.py, decision.py, git_inspector.py, security_scanner.py, test_runner.py, schemas.py
+  validation/             engine.py, rules.py, decision.py, git_inspector.py, test_runner.py, schemas.py
   integrations/
     aws/                  AwsClients (DynamoDB, SQS, S3, STS), identity.py (GetCallerIdentity), S3 helpers
     github/               PAT auth, HTTP policy, live repository check, baseline reader, publisher, verify, gitobj
@@ -521,7 +521,7 @@ Default seccomp, no Docker socket, no host paths, no credentials (`sandbox.py:7-
 
 Tests are opt-in (7.4.7): unless the issue ticked "Add tests", no profile command runs and the changed `.py` files are only compiled. What this section says about running tests applies to attempts that asked for them.
 
-`ValidationEngine` (`validation/engine.py`) rebuilds a fresh workspace from the baseline, applies the changeset, proves tree = baseline + changes, runs the profile commands in new containers (`docker run --rm`, same hardening, `--tmpfs /tmp:rw,noexec,nosuid,size=64m`), checks protected paths, test-harness control files and secrets (`validation/rules.py`; `validation/security_scanner.py`) and decides. Static checks run before any command. A static failure skips command execution.
+`ValidationEngine` (`validation/engine.py`) rebuilds a fresh workspace from the baseline, applies the changeset, proves tree = baseline + changes, runs the profile commands in new containers (`docker run --rm`, same hardening, `--tmpfs /tmp:rw,noexec,nosuid,size=64m`), checks protected paths, and test-harness control files (`validation/rules.py`) and decides. There is no secrets check (owner decision 2026-12-14, [SECURITY.md](../SECURITY.md)). Static checks run before any command. A static failure skips command execution.
 
 `is_test_harness_control` matches the file name, lowercased, at any depth: `conftest.py`, `pytest.ini`, `pytest.toml`, `tox.ini`, `setup.cfg`, `pyproject.toml`, `noxfile.py`. These names are not in `is_protected`, so a plan may list them. `test_harness_controls` fails when a changed path is one of those names and that exact path is not in `plan.changes` or `plan.tests`. The check detail is `test_harness_control_unapproved: <paths>`. `CheckKind.TEST_HARNESS` is `test_harness`. Listing `tests/conftest.py` does not approve `tests/unit/conftest.py`. `plan_scope` allows a test file when its path equals a `plan.tests` entry or the entry's leading path (`tests/test_x.py: what it covers`, from `plan_test_path`; never for delete, traversal, absolute, protected or negated entries), and `complete_plan_scope` adds such a leading test-module path to `changes`. `complete_plan_scope` can add a path that the plan text says changes when the path is not `is_protected`. A harness file is not protected, so a plan that names one can pick it up before approval; the approved plan then lists it and this check allows it.
 

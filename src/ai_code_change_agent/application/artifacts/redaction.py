@@ -1,7 +1,7 @@
 """Central secret detection and redaction.
 
-One scanner is used by artifact storage (redact or refuse) and, later, by validation (secret scan of
-a diff). Patterns are deliberately conservative: a false positive blocks or masks, a false negative
+One scanner is used by artifact storage (redact or refuse), logs, Jira comments and agent tool
+inputs. Patterns are deliberately conservative: a false positive blocks or masks, a false negative
 leaks, so unclear cases are treated as secrets.
 """
 
