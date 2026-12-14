@@ -530,7 +530,7 @@ async def test_a_package_json_change_runs_the_repository_check(tmp_path: Path) -
 
 
 @pytest.mark.parametrize(
-    "name", ["pages/[id].js", "src/@types/x.js", "src/a+b.js", "src/h\u00e9llo.js"]
+    "name", ["src/h\u00e9llo.js", "pages/my page.js", "src/a;b.js", "src/$(x).js"]
 )
 async def test_a_file_name_outside_the_argv_policy_blocks_the_check(
     tmp_path: Path, name: str

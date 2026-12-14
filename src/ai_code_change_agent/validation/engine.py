@@ -290,7 +290,9 @@ class ValidationEngine:
             checks.append(run.rebuild)
             if run.test_files is not None:
                 checks.append(run.test_files)
-            checks.append(rules.test_evidence_tamper(changes, run.baseline_text))
+            checks.append(
+                rules.test_evidence_tamper(changes, run.baseline_text, tests_run=add_tests)
+            )
             if run.rebuild.status is not CheckStatus.PASSED:
                 if add_tests:
                     checks += await _unsupported(adapter, changes)

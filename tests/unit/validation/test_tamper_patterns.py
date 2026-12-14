@@ -6,7 +6,7 @@ import pytest
 
 from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
 from ai_code_change_agent.validation import rules
-from ai_code_change_agent.validation.schemas import CheckStatus
+from ai_code_change_agent.validation.schemas import CheckKind, CheckStatus
 
 check_tamper = rules.test_evidence_tamper
 
@@ -67,3 +67,13 @@ def test_added_lines_that_can_forge_results_are_blocked(line: str) -> None:
 def test_ordinary_conftest_lines_pass(line: str) -> None:
     change = FileChange("tests/conftest.py", ChangeOp.CREATE, f"{line}\n    pass\n".encode())
     assert check_tamper([change], {}).status is CheckStatus.PASSED
+
+
+PRODUCT = FileChange("app/trace.py", ChangeOp.CREATE, b"import sys\nframe = sys._getframe(1)\n")
+
+
+def test_without_tests_there_are_no_results_to_forge_so_nothing_is_scanned() -> None:
+    assert check_tamper([PRODUCT], {}).status is CheckStatus.BLOCKED  # tests run (the default)
+    skipped = check_tamper([PRODUCT], {}, tests_run=False)
+    assert (skipped.status, skipped.reason_code) == (CheckStatus.PASSED, None)
+    assert skipped.kind is CheckKind.TEST_EVIDENCE_INTEGRITY

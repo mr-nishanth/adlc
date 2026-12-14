@@ -16,13 +16,16 @@ from ai_code_change_agent.domain.repositories.errors import Finding
 POLICY_ID = "default-v1"
 POLICY_VERSION = "1"
 
-_SAFE_TOKEN = re.compile(r"[A-Za-z0-9_./=:,@+-]{1,200}")
+# Brackets and parentheses are for framework route paths (pages/[id].js, app/(auth)/page.js,
+# [...slug].js). Commands run as an argv list (docker run, no shell), so they are plain characters;
+# each rule still restricts its own positionals, so pytest and ruff paths do not accept them.
+_SAFE_TOKEN = re.compile(r"[A-Za-z0-9_./=:,@+()\[\]-]{1,200}")
 _CWD = re.compile(r"\.|[A-Za-z0-9_][A-Za-z0-9_./-]{0,150}")
 _ENV_VALUE = re.compile(r"[A-Za-z0-9_.:/-]{0,100}")
 ALLOWED_ENV_NAMES = frozenset({"CI", "PYTHONHASHSEED", "TZ", "LANG"})
 _PATH = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,150}")
 _DIGITS = re.compile(r"[0-9]{1,3}")
-_JS_FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,150}\.(?:js|mjs|cjs)")
+_JS_FILE = re.compile(r"[A-Za-z0-9_\[(][A-Za-z0-9_./@+()\[\]-]{0,150}\.(?:js|mjs|cjs)")
 
 
 class CommandKind(StrEnum):

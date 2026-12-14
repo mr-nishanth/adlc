@@ -246,9 +246,19 @@ async def test_a_change_that_edits_the_typecheck_script_is_refused(tmp_path: Pat
 
 
 async def test_a_path_outside_the_command_policy_is_blocked_not_skipped(tmp_path: Path) -> None:
-    odd = FileChange("pages/[id].js", ChangeOp.CREATE, b"module.exports = 1;\n")
+    odd = FileChange("pages/my page.js", ChangeOp.CREATE, b"module.exports = 1;\n")
     report, _, fake = await _validate(tmp_path, (odd,))
     assert _syntax(report).status is CheckStatus.BLOCKED and fake.runs() == []
+
+
+@pytest.mark.parametrize(
+    "path", ["pages/[id].js", "app/(auth)/page.js", "pages/[...slug].js", "src/@types/x.js"]
+)
+async def test_a_framework_route_path_is_checked_not_blocked(tmp_path: Path, path: str) -> None:
+    route = FileChange(path, ChangeOp.CREATE, b"module.exports = 1;\n")
+    report, _, fake = await _validate(tmp_path, (route,))
+    assert _syntax(report).status is CheckStatus.PASSED, path
+    assert [path] == [c[-1] for c in fake.runs() if "--check" in c], path
 
 
 async def test_only_created_and_modified_files_are_checked(tmp_path: Path) -> None:
