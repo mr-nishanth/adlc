@@ -89,6 +89,20 @@ _SDK_STATE_ROUTES = ("/large_tool_results/", "/conversation_history/")
 _log = get_logger("agents.coding")
 
 
+def _log_attachments_sent(thread_id: str, attachments: tuple[StoryAttachment, ...]) -> None:
+    """The audit record that the Story's attachments were included in a model request (ids, types
+    and sizes only, never the bytes or the file name). Written when the request is built, before
+    the provider call: a provider rejection triggers one probe-and-drop retry, which logs again
+    with the attachments that were kept. A collected attachment alone is not proof of this."""
+    if attachments:
+        _log.info(
+            "attachment_sent_to_model", thread_id=thread_id, count=len(attachments),
+            attachment_ids=[a.attachment_id for a in attachments],
+            mime_types=sorted({a.mime_type for a in attachments}),
+            total_bytes=sum(a.size for a in attachments),
+        )  # fmt: skip
+
+
 def _single_agent_profile(model: BaseChatModel) -> None:
     """One Deep Agent: no implicit general-purpose subagent (`task` tool) for this provider."""
     provider = get_model_provider(model) or model._llm_type
@@ -479,6 +493,7 @@ class CodingAgent:
         try:
             async with budget:
                 message = self._within_request_limit(task_message(task, attachments))
+                _log_attachments_sent(thread_id, attachments)
                 try:
                     result = await agent.ainvoke({"messages": [message]}, config=config)
                 except Exception as exc:
@@ -503,6 +518,7 @@ class CodingAgent:
                     kept = tuple(a for a in attachments if a not in dropped)
                     retry_task = retask(tuple(dropped)) if retask is not None else task
                     message = self._within_request_limit(task_message(retry_task, kept))
+                    _log_attachments_sent(thread_id, kept)
                     if guard is not None:
                         guard.reset()
                     result = await agent.ainvoke({"messages": [message]}, config=config)

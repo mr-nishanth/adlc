@@ -8,6 +8,8 @@ every exit path (success, error, timeout, cancellation) by the provider's contex
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
+from time import monotonic
+from urllib.parse import urlsplit
 
 from ai_code_change_agent.agents.coding.configuration import StoryBrowserTarget, StoryContext
 from ai_code_change_agent.application.browser.evidence import BrowserEvidenceContext
@@ -47,6 +49,17 @@ def with_browser_targets(story: StoryContext, provider: BrowserProvider | None) 
     )
 
 
+def _target_hosts(story: StoryContext) -> list[str]:
+    """Hostnames only (no path or query) for the audit log; a malformed URL never fails the run."""
+    hosts: set[str] = set()
+    for target in story.browser_targets:
+        try:
+            hosts.add(urlsplit(target.url).hostname or "")
+        except ValueError:
+            continue
+    return sorted(hosts)
+
+
 @asynccontextmanager
 async def browser_for_phase(
     provider: BrowserProvider | None,
@@ -61,6 +74,7 @@ async def browser_for_phase(
         yield story, None
         return
     finished = False
+    opened_at: float | None = None
     try:
         async with AsyncExitStack() as stack:
             port: BrowserPort | None = None
@@ -72,6 +86,12 @@ async def browser_for_phase(
                 _log.warning(
                     "browser_session_unavailable",
                     code=str(getattr(exc, "code", type(exc).__name__))[:64],
+                )
+            if port is not None:
+                opened_at = monotonic()
+                _log.info(
+                    "browser_session_started",
+                    hosts=_target_hosts(story),
                 )
             if port is None:
                 note = (
@@ -92,3 +112,10 @@ async def browser_for_phase(
         if not finished:
             raise  # the agent's own failure (or a cancellation): propagate unchanged
         _log.warning("browser_session_cleanup_failed", code=type(exc).__name__[:64])
+    finally:
+        if opened_at is not None:  # the container is removed by now, on every exit path
+            _log.info(
+                "browser_session_closed",
+                duration_ms=round((monotonic() - opened_at) * 1000),
+                agent_finished=finished,
+            )

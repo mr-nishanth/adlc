@@ -111,6 +111,7 @@ def build_browser_tools(
     shot_bytes = 0  # raw bytes of the images sent to the model in this phase run
     seen_shots: dict[str, int] = {}  # sha256 -> number: the same image is never sent twice
     on_story_origin = False  # the current page, after the last open or click
+    current_host = ""  # host of the page last observed on the Story's site (for the audit log)
 
     def log(tool: str, outcome: str, **extra: object) -> None:
         _log.info("agent_tool_call", tool=tool, thread_id=thread_id, outcome=outcome, **extra)
@@ -127,12 +128,14 @@ def build_browser_tools(
         """Where is the page NOW (a redirect, a script or a click may have moved it)? Host,
         scheme and port must be the Story's (http on 80 may upgrade to https on 443). Fails
         closed."""
-        nonlocal on_story_origin
+        nonlocal on_story_origin, current_host
         try:
             final = normalize_url(str((await port.call("info")).get("url", "")))
             on_story_origin = not isinstance(final, str) and (final.scheme, final.port) in (
                 story_sites.get(final.host, ())
             )
+            if on_story_origin and not isinstance(final, str):
+                current_host = final.host[:100]
         except Exception:
             on_story_origin = False
         return on_story_origin
@@ -179,7 +182,7 @@ def build_browser_tools(
                     "NOTICE: the action WAS performed and the page is now off the Story's site; "
                     "do not repeat the action. Read or interact only after browser_open."
                 )
-            log(tool, "ok", call=calls)
+            log(tool, "ok", call=calls, host=current_host)
             return render(result)
 
     def too_long(*values: str, limit: int = MAX_ARG_CHARS) -> bool:
@@ -336,6 +339,11 @@ def build_browser_tools(
                 return "REFUSED: screenshot_byte_budget_exhausted (no more images in this phase)"
             shot_bytes += size
             seen_shots[sha] = n = len(seen_shots) + 1
+            log(  # which site, which image, and whether it was kept as evidence
+                "browser_screenshot", "image_sent_to_model", image=n, sha256=sha[:16],
+                host=str(r.get("host"))[:100], artifact_id=r.get("artifact_id"),
+                saved=bool(r.get("saved")),
+            )  # fmt: skip
             what = f"Screenshot {n} ({one_line(label, 80) or 'unlabelled'}) of {r.get('host')}."
             kept = (
                 f"Evidence saved as {r['artifact_id']}."
