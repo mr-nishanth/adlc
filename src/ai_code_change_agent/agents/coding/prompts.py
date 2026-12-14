@@ -226,7 +226,7 @@ _NODE_PACKAGES_ITEM = (
     "never run npm install."
 )
 _NODE_CHECK_ITEM = (
-    "4. every JavaScript file you create or modify parses (check with `node --check <file>`);\n"
+    "4. every JavaScript file you create or modify parses (check with `node --check '<file>'`, quoting the path: names like `app/(auth)/page.js` or `pages/[id].js` break an unquoted shell command);\n"
     "   TypeScript, JSX and TSX are judged only by the repository's own `typecheck`, `lint` or\n"
     "   `build` script (run it as `npm run <name>`; never edit those scripts,\n"
     "   tsconfig*.json, jsconfig*.json or files a script runs; with a lint or build check also\n"
