@@ -336,3 +336,17 @@ def test_the_blocking_reason_is_the_first_mandatory_blocked_or_skipped_code() ->
     assert blocking_reason([]) == "no_checks_recorded"
     no_code = check(CheckKind.COMMANDS, CheckStatus.SKIPPED, None)
     assert blocking_reason([no_code]) == "validation_blocked"
+
+
+def test_a_new_conftest_listed_as_path_and_description_is_approved_like_plan_scope() -> None:
+    entry = "tests/conftest.py: shared fixture for the greeting"
+    plan = PLAN.model_copy(update={"tests": (*PLAN.tests, entry)})
+    created = (FileChange("tests/conftest.py", ChangeOp.CREATE, b"import pytest\n"),)
+    assert rules.test_harness_controls(created, PLAN).status is CheckStatus.FAILED
+    assert rules.test_harness_controls(created, plan).status is CheckStatus.PASSED
+    assert rules.plan_scope(created, plan).status is CheckStatus.PASSED
+    # naming another path, or another harness file, does not approve this one
+    other = (FileChange("tests/unit/conftest.py", ChangeOp.CREATE, b"import pytest\n"),)
+    assert rules.test_harness_controls(other, plan).status is CheckStatus.FAILED
+    tox = (FileChange("tox.ini", ChangeOp.MODIFY, b"x\n"),)
+    assert rules.test_harness_controls(tox, plan).status is CheckStatus.FAILED
