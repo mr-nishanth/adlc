@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 
 from ai_code_change_agent.domain.dependencies.maven_project import (
-    MAX_POM_BYTES,
     MAX_POMS,
     MAX_TOTAL_POM_BYTES,
     MavenProject,
     detect_maven_project,
 )
+from ai_code_change_agent.domain.dependencies.paths import MAX_MANIFEST_BYTES as MAX_POM_BYTES
 from ai_code_change_agent.domain.dependencies.policy import (
     DependencyFailureCode,
     DependencyPolicyError,
@@ -64,6 +64,19 @@ def test_target_mvn_and_hidden_directories_are_not_collected(tmp_path: Path) -> 
         "m/.git/pom.xml": "not xml",
     }
     assert detect_maven_project(repo(tmp_path, files)).poms == ("pom.xml",)
+
+
+def test_fixture_poms_under_src_and_node_modules_are_not_collected(tmp_path: Path) -> None:
+    root = repo(
+        tmp_path,
+        {
+            "pom.xml": POM,
+            "src/test/resources/fixture/pom.xml": "<!DOCTYPE x><project/>",
+            "node_modules/pkg/pom.xml": "not xml",
+            "module/pom.xml": POM,
+        },
+    )
+    assert detect_maven_project(root).poms == ("module/pom.xml", "pom.xml")
 
 
 def test_a_missing_root_pom_is_refused(tmp_path: Path) -> None:

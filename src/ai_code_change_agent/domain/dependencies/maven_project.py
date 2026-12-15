@@ -1,7 +1,8 @@
 """Detection of the Maven project a Java repository must be (read-only, nothing executed).
 
 Everything comes from repository evidence: a root pom.xml. Every pom.xml below it (the reactor) is
-collected, except under target/, .mvn/ and hidden directories. Versions, modules and dependencies
+collected, except under target/, .mvn/, node_modules/, src/ (test fixture poms) and hidden
+directories; a module directory is never called src. Versions, modules and dependencies
 are not read: Maven resolves those itself. mvnw and .mvn/wrapper are ignored, never run and never an
 error; the container supplies the one Maven. A Gradle-only project is refused. Every refusal is a
 DependencyPolicyError with a fixed code and detail token; none of them is ever "tests not run".
@@ -19,12 +20,11 @@ from ai_code_change_agent.domain.dependencies.policy import (
 )
 
 MAX_POMS = 200
-MAX_POM_BYTES = 1_048_576
 MAX_TOTAL_POM_BYTES = 8 * 1_048_576
 _MAX_WALK_ENTRIES = 20_000
 _ROOT_POM = "pom.xml"
 _GRADLE_FILES = ("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts")
-_PRUNED_DIRS = frozenset({"target", ".mvn"})
+_PRUNED_DIRS = frozenset({"target", ".mvn", "node_modules", "src"})
 _FORBIDDEN_DECLARATIONS = ("<!doctype", "<!entity")
 
 
