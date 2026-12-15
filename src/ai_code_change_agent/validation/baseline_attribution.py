@@ -83,7 +83,7 @@ async def blocked_by_baseline(
         return BaselineBlock(
             ReasonCode.CHECK_FAILED_BEFORE_CHANGE.value,
             f"{label} was already failing before the change (it fails on the untouched base "
-            "commit too), so ACCA cannot tell whether the change made it worse",
+            "commit too), so ADLC cannot tell whether the change made it worse",
         )
     return BaselineBlock(
         unavailable,

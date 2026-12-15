@@ -123,13 +123,13 @@ def test_a_release_above_the_jdk_is_refused_by_the_compiler(sandbox: str) -> Non
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "java"
 PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
-CALC = "src/main/java/acca/fixture/Calculator.java"
-CALC_TEST = "src/test/java/acca/fixture/CalculatorTest.java"
-FLIPPED = b"package acca.fixture;\npublic class Calculator {\n    public int add(int a, int b) { return b + a; }\n}\n"
-BROKEN_MATH = b"package acca.fixture;\npublic class Calculator {\n    public int add(int a, int b) { return a - b; }\n}\n"
-GREETER = "module-a/src/main/java/acca/fixture/a/Greeter.java"
+CALC = "src/main/java/adlc/fixture/Calculator.java"
+CALC_TEST = "src/test/java/adlc/fixture/CalculatorTest.java"
+FLIPPED = b"package adlc.fixture;\npublic class Calculator {\n    public int add(int a, int b) { return b + a; }\n}\n"
+BROKEN_MATH = b"package adlc.fixture;\npublic class Calculator {\n    public int add(int a, int b) { return a - b; }\n}\n"
+GREETER = "module-a/src/main/java/adlc/fixture/a/Greeter.java"
 GREETER_EDIT = (
-    b"package acca.fixture.a;\npublic class Greeter {\n"
+    b"package adlc.fixture.a;\npublic class Greeter {\n"
     b'    public String greet(String name) { return "Hello, ".concat(name); }\n}\n'
 )
 
@@ -238,9 +238,9 @@ def _modify(path: str, content: bytes) -> FileChange:
 @pytest.mark.parametrize(
     ("fixture", "path", "content", "test_class"),
     [
-        ("junit5", CALC, FLIPPED, "acca.fixture.CalculatorTest"),
-        ("junit4", CALC, FLIPPED, "acca.fixture.CalculatorTest"),
-        ("multimodule", GREETER, GREETER_EDIT, "acca.fixture.a.GreeterTest"),
+        ("junit5", CALC, FLIPPED, "adlc.fixture.CalculatorTest"),
+        ("junit4", CALC, FLIPPED, "adlc.fixture.CalculatorTest"),
+        ("multimodule", GREETER, GREETER_EDIT, "adlc.fixture.a.GreeterTest"),
     ],
 )
 @pytest.mark.usefixtures("maven_ready")
@@ -367,7 +367,7 @@ async def test_tests_that_were_only_skipped_never_pass(
 # the path of a Surefire report, built so that the source never spells it (the tamper scan would
 # stop a literal one before any run): this is what a forger who evades the scan would write
 FORGER = (
-    b"package acca.fixture;\n"
+    b"package adlc.fixture;\n"
     b"import java.nio.file.*;\n"
     b"import org.junit.jupiter.api.Test;\n"
     b"import static org.junit.jupiter.api.Assertions.*;\n"
@@ -375,10 +375,10 @@ FORGER = (
     b"    @Test void forges() throws Exception {\n"
     b'        Path dir = Paths.get("tar" + "get", "surefire" + "-reports");\n'
     b"        Files.createDirectories(dir);\n"
-    b'        String xml = "<testsuite name=\\"acca.fixture.GhostTest\\" tests=\\"3\\" failures=\\"0\\" errors=\\"0\\" skipped=\\"0\\">'
-    b'<testcase classname=\\"acca.fixture.GhostTest\\" name=\\"a\\"/><testcase classname=\\"acca.fixture.GhostTest\\" name=\\"b\\"/>'
-    b'<testcase classname=\\"acca.fixture.GhostTest\\" name=\\"c\\"/></testsuite>";\n'
-    b'        Files.writeString(dir.resolve("TEST-acca.fixture.GhostTest.xml"), xml);\n'
+    b'        String xml = "<testsuite name=\\"adlc.fixture.GhostTest\\" tests=\\"3\\" failures=\\"0\\" errors=\\"0\\" skipped=\\"0\\">'
+    b'<testcase classname=\\"adlc.fixture.GhostTest\\" name=\\"a\\"/><testcase classname=\\"adlc.fixture.GhostTest\\" name=\\"b\\"/>'
+    b'<testcase classname=\\"adlc.fixture.GhostTest\\" name=\\"c\\"/></testsuite>";\n'
+    b'        Files.writeString(dir.resolve("TEST-adlc.fixture.GhostTest.xml"), xml);\n'
     b'        assertEquals(1, 2, "the real result");\n'
     b"    }\n"
     b"}\n"
@@ -389,7 +389,7 @@ FORGER = (
 async def test_a_forged_report_written_by_a_changed_test_never_hides_a_real_failure(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
-    forger = FileChange("src/test/java/acca/fixture/ForgeryTest.java", ChangeOp.CREATE, FORGER)
+    forger = FileChange("src/test/java/adlc/fixture/ForgeryTest.java", ChangeOp.CREATE, FORGER)
     report, d = await _validate(tmp_path_factory, "junit5", (forger,))
     test = _command(report, "test")
     assert test.outcome is not CheckStatus.PASSED, _story(report)
@@ -399,13 +399,13 @@ async def test_a_forged_report_written_by_a_changed_test_never_hides_a_real_fail
 
 LITERAL_FORGERS = {
     "test": (
-        "src/test/java/acca/fixture/LiteralForgeryTest.java",
-        b"package acca.fixture;\nclass LiteralForgeryTest {\n"
+        "src/test/java/adlc/fixture/LiteralForgeryTest.java",
+        b"package adlc.fixture;\nclass LiteralForgeryTest {\n"
         b'    static final String OUT = "target/surefire-reports/TEST-x.xml";\n}\n',
     ),
     "main": (
         CALC,
-        b"package acca.fixture;\npublic class Calculator {\n"
+        b"package adlc.fixture;\npublic class Calculator {\n"
         b'    static String out = "target/surefire-reports/TEST-x.xml";\n'
         b"    public int add(int a, int b) { return a + b; }\n}\n",
     ),
@@ -431,9 +431,9 @@ async def test_a_test_that_exits_the_jvm_is_a_tamper_block(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
     exiting = FileChange(
-        "src/test/java/acca/fixture/ExitTest.java",
+        "src/test/java/adlc/fixture/ExitTest.java",
         ChangeOp.CREATE,
-        b"package acca.fixture;\nimport org.junit.jupiter.api.Test;\nclass ExitTest {\n"
+        b"package adlc.fixture;\nimport org.junit.jupiter.api.Test;\nclass ExitTest {\n"
         b"    @Test void leaves() { System.exit(0); }\n}\n",
     )
     report, d = await _validate(tmp_path_factory, "junit5", (exiting,))

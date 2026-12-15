@@ -96,7 +96,7 @@ def test_the_builtin_profile_identity_is_pinned() -> None:
 
 
 def test_the_composition_image_map_is_python_only() -> None:
-    settings = Settings(_env_file=None, workspace_root="/var/acca-test", workspace_image="img:1")
+    settings = Settings(_env_file=None, workspace_root="/var/adlc-test", workspace_image="img:1")
     assert {f: a.image for f, a in execution_adapters(settings).items()} == {"python": "img:1"}
 
 

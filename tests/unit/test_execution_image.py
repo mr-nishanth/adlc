@@ -260,7 +260,7 @@ def _settings(**kw: Any) -> Settings:
 
 
 def test_worker_start_refuses_missing_image_with_actionable_message() -> None:
-    s = _settings(workspace_root="/var/acca-test", workspace_image=IMAGE)
+    s = _settings(workspace_root="/var/adlc-test", workspace_image=IMAGE)
     with pytest.raises(ConfigurationError, match="Run: make image-build"):
         require_execution_image(s, lambda _image: "missing")
     with pytest.raises(ConfigurationError, match="Docker is not reachable"):
@@ -317,7 +317,7 @@ def test_check_image_present_reads_the_result_protocol_label(
 
 
 def test_worker_start_refuses_an_image_older_than_the_result_protocol() -> None:
-    s = _settings(workspace_root="/var/acca-test", workspace_image=IMAGE)
+    s = _settings(workspace_root="/var/adlc-test", workspace_image=IMAGE)
     with pytest.raises(ConfigurationError, match="test result protocol") as raised:
         require_execution_image(s, lambda _image: "outdated")
     assert "make image-build" in str(raised.value)

@@ -24,7 +24,7 @@ check_tamper = rules.test_evidence_tamper
         "secret = frame.f_locals['nonce']",
         "objs = gc.get_objects()",
         "config.pluginmanager.register(Forger())",
-        "config.pluginmanager.unregister(name='acca')",
+        "config.pluginmanager.unregister(name='adlc')",
         "config.pluginmanager.set_blocked('terminalreporter')",
         "os._exit(0)",
         "pytest.exit('done', returncode=0)",

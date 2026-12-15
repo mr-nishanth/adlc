@@ -90,7 +90,7 @@ _log = get_logger("revision")
 Rj = RevisionRejection
 _EXPLAIN: dict[str, str] = {
     Rj.COMMAND_INVALID: "the comment is not a valid '/revise <feedback>' command",
-    Rj.COMMENT_UNAVAILABLE: "the comment was deleted or is not visible to ACCA's Jira account",
+    Rj.COMMENT_UNAVAILABLE: "the comment was deleted or is not visible to ADLC's Jira account",
     Rj.NOT_AUTHORIZED: (
         "only the issue's reporter or assignee may request a revision; ask one of them to post "
         "the '/revise <feedback>' comment"
@@ -111,16 +111,16 @@ _EXPLAIN: dict[str, str] = {
         "review revisions are supported for single-repository issues only (this issue changed "
         "several repositories); file a new issue for the follow-up"
     ),
-    Rj.PR_MISSING: "no draft pull request delivered by ACCA is recorded for this issue",
+    Rj.PR_MISSING: "no draft pull request delivered by ADLC is recorded for this issue",
     Rj.PR_CLOSED: "the pull request is closed or merged; file a new issue for further changes",
     Rj.PR_HEAD_CHANGED: (
-        "the pull request's branch no longer points at the commit ACCA delivered (someone pushed "
+        "the pull request's branch no longer points at the commit ADLC delivered (someone pushed "
         "to it); a person must review it first. Nothing was changed"
     ),
     Rj.ALREADY_RUNNING: "another attempt or revision for this issue is still running; try again "
     "after it finishes",
     Rj.REPOSITORY_NOT_ASSIGNED: "the issue never got a repository, so there is no pull request",
-    Rj.GITHUB_ACCESS: "GitHub refused access to the pull request with ACCA's token",
+    Rj.GITHUB_ACCESS: "GitHub refused access to the pull request with ADLC's token",
     Rj.JOB_DEAD: "the revision job failed on every automatic retry (Jira or GitHub unavailable)",
 }
 _COMMAND_DETAIL = {
@@ -386,7 +386,7 @@ class ReviseHandler:
             raise _Refuse(Rj.NOT_AUTHORIZED)
 
     async def _check_pull_request(self, target: Any, number: int, branch: str, head: str) -> None:
-        """The pull request is open and still exactly where ACCA left it: `branch` of the target
+        """The pull request is open and still exactly where ADLC left it: `branch` of the target
         repository against its default branch, at `head`."""
         if self._prs is None:
             raise _Refuse(Rj.GITHUB_ACCESS, detail="pull request creation is disabled")
@@ -491,7 +491,7 @@ class ReviseHandler:
             code = reason.value
         extra = f" ({detail})" if detail else ""
         return (
-            f"AI Code Change Agent did not run the review revision requested in comment "
+            f"ADLC did not run the review revision requested in comment "
             f"{revision.comment_id} on {revision.jira_issue_key}.\n"
             f"Reason: {code}: {why}{extra}.\n"
             "The pull request was not changed."

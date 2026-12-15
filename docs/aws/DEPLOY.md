@@ -1,4 +1,4 @@
-# Deploy ACCA
+# Deploy ADLC
 
 One Terraform stack, [`infra/terraform/aws`](../../infra/terraform/aws), creates everything: three
 DynamoDB tables, the job queue and its dead-letter queue (with an alarm), the S3 bucket, the webhook
@@ -39,7 +39,7 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
 
 ### A real run on the local instance (optional; calls Jira, GitHub and a paid model)
 
-1. Put your values in a file outside the repository, for example `~/acca-local.tfvars`:
+1. Put your values in a file outside the repository, for example `~/adlc-local.tfvars`:
 
    ```hcl
    jira_project_keys         = ["KAN"]
@@ -50,32 +50,35 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
    llm_model                 = "claude-haiku-4-5"
    worker_environment = {
      APP_ENV              = "development"
-     APP_AWS_ENDPOINT_URL = "http://acca-floci:4566"
-     AWS_ENDPOINT_URL     = "http://acca-floci:4566"
+     APP_AWS_ENDPOINT_URL = "http://adlc-floci:4566"
+     AWS_ENDPOINT_URL     = "http://adlc-floci:4566"
      WORKSPACE_IMAGE      = "ai-code-change-agent/execution-python:0.3.0"
      LLM_PROVIDER         = "anthropic"
    }
    ```
 
 2. `make aws-local-test` once (it builds the instance image), then
-   `uv run python scripts/aws_local_test.py --apply-only --var-file ~/acca-local.tfvars`.
+   `uv run python scripts/aws_local_test.py --apply-only --var-file ~/adlc-local.tfvars`.
 3. Set the two secrets as in part 4, adding `--endpoint-url http://127.0.0.1:4566` and the
-   credentials `test`/`test`; the names are `acca-tftest/worker` and
-   `acca-tftest/jira-webhook-secret`. Add `ANTHROPIC_API_KEY` to the worker secret.
+   credentials `test`/`test`; the names are `adlc-tftest/worker` and
+   `adlc-tftest/jira-webhook-secret`. Add `ANTHROPIC_API_KEY` to the worker secret.
 4. Find the instance and build the sandbox image on it:
-   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t ai-code-change-agent/execution-python:0.3.0 /opt/acca/app/docker/execution`
+   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t ai-code-change-agent/execution-python:0.3.0 /opt/adlc/app/docker/execution`
 5. Add a repository mapping with
-   `DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=acca-tftest-repository-mappings uv run ai-code-change mappings add ...`,
+   `DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-tftest-repository-mappings uv run ai-code-change mappings add ...`,
    then send one real issue to the `webhook_api_id` that step 2 printed:
    `JIRA_WEBHOOK_SECRET=<the value you set> uv run python scripts/send_test_webhook.py --url 'http://127.0.0.1:4566/execute-api/<webhook_api_id>/$default/webhooks/jira' --project KAN --issue-key KAN-1 --issue-id <numeric issue id>`
-6. Watch `docker exec <instance> tail -f /var/log/acca/worker.log`. Clean up with `make aws-local-test`.
+6. Watch `docker exec <instance> tail -f /var/log/adlc/worker.log`. Clean up with `make aws-local-test`.
 
 ## 2. What you need for AWS
 
 - An AWS account and region, and credentials for Terraform (SSO, not access keys in files).
 - An existing VPC and subnet with outbound internet access (NAT gateway, or a public subnet with
   `associate_public_ip_address = true`).
-- Bedrock model access, the model or inference profile id, and its ARNs.
+- Bedrock model access, the model or inference profile id, and its ARNs. The model, and
+  `LLM_FALLBACK_MODEL` if set, must support structured outputs on bedrock-runtime (the model card's
+  feature list; [Bedrock structured outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)); see `LLM_MODEL` in
+  [CONFIGURATION.md](../CONFIGURATION.md).
 - Jira site URL, account email, API token and project keys; a GitHub token
   ([SETUP-GITHUB-PAT.md](../SETUP-GITHUB-PAT.md)); the commit author name and email.
 - The instance must be able to pull the approved images named in `release/*.json` from GHCR. If the
@@ -107,7 +110,7 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
 
    ```bash
    make lambda-build
-   git archive --format=tar.gz -o dist/acca-source.tar.gz HEAD
+   git archive --format=tar.gz -o dist/adlc-source.tar.gz HEAD
    ```
 
 3. Apply:
@@ -115,8 +118,8 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
    ```bash
    cd infra/terraform/aws
    terraform init
-   terraform plan -out acca.tfplan
-   terraform apply acca.tfplan
+   terraform plan -out adlc.tfplan
+   terraform apply adlc.tfplan
    ```
 
 State is the local file `terraform.tfstate`: keep it safe (it holds no secret values), or configure
@@ -129,11 +132,11 @@ Write each value to a private file so it stays out of your shell history, then d
 ```bash
 umask 077
 openssl rand -hex 32 | tr -d '\n' > /tmp/webhook-secret
-aws secretsmanager put-secret-value --secret-id acca/jira-webhook-secret --secret-string file:///tmp/webhook-secret
+aws secretsmanager put-secret-value --secret-id adlc/jira-webhook-secret --secret-string file:///tmp/webhook-secret
 
 # edit /tmp/worker.json:
 # {"APP_GITHUB_TOKEN": "...", "JIRA_API_TOKEN": "...", "APPROVAL_SIGNING_KEY": "<openssl rand -hex 32>"}
-aws secretsmanager put-secret-value --secret-id acca/worker --secret-string file:///tmp/worker.json
+aws secretsmanager put-secret-value --secret-id adlc/worker --secret-string file:///tmp/worker.json
 ```
 
 Register the Jira webhook ([SETUP-JIRA-WEBHOOK.md](../SETUP-JIRA-WEBHOOK.md)) with the URL
@@ -142,28 +145,28 @@ created and comment created. Then `rm /tmp/webhook-secret /tmp/worker.json`.
 
 The worker retries every 30 seconds until its secret is there. The Lambda reads the webhook secret
 when it starts: after changing it later, run
-`aws lambda update-function-configuration --function-name acca-webhook-ingress --description rotated`.
+`aws lambda update-function-configuration --function-name adlc-webhook-ingress --description rotated`.
 
 ## 5. Check
 
 ```bash
 aws ssm start-session --target "$(terraform output -raw worker_instance_id)"
 # on the instance:
-sudo tail -n 20 /var/log/acca-bootstrap.log      # ends with: acca-bootstrap: done
-systemctl status acca-worker
-sudo tail -f /var/log/acca/worker.log            # also in CloudWatch: /acca/acca/worker
+sudo tail -n 20 /var/log/adlc-bootstrap.log      # ends with: adlc-bootstrap: done
+systemctl status adlc-worker
+sudo tail -f /var/log/adlc/worker.log            # also in CloudWatch: /adlc/adlc/worker
 ```
 
 - Add the repository mappings from your machine with operator credentials (the worker role can only
-  read them): `APP_ENV=staging APP_AWS_REGION=<region> DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=acca-repository-mappings uv run ai-code-change mappings add ...`
+  read them): `APP_ENV=staging APP_AWS_REGION=<region> DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-repository-mappings uv run ai-code-change mappings add ...`
   with `APP_AWS_ENDPOINT_URL` empty.
 - Create a Jira issue in a configured project and follow it in the worker log.
 - In staging and production the final gate is a person. On the instance:
 
   ```bash
-  sudo systemd-run --pipe --wait -p User=acca -p WorkingDirectory=/opt/acca/app \
-    -p EnvironmentFile=/etc/acca/worker.env -p EnvironmentFile=/run/acca/secrets.env \
-    /opt/acca/venv/bin/ai-code-change changes show <attempt>
+  sudo systemd-run --pipe --wait -p User=adlc -p WorkingDirectory=/opt/adlc/app \
+    -p EnvironmentFile=/etc/adlc/worker.env -p EnvironmentFile=/run/adlc/secrets.env \
+    /opt/adlc/venv/bin/ai-code-change changes show <attempt>
   # then the same with: changes approve --gate FINAL --sha256 <hash> <attempt>
   ```
 

@@ -104,7 +104,7 @@ def test_every_approved_image_is_pulled_by_digest_and_never_built() -> None:
     assert "build" not in runs.replace("docker buildx", "")
     # no digest or tag is typed into the workflow: the reviewed manifests are the only source
     assert not re.search(r"sha256:[0-9a-f]{64}", TEXT)
-    assert not re.search(r"acca-(execution-python|execution-node|execution-java|browser):", TEXT)
+    assert not re.search(r"adlc-(execution-python|execution-node|execution-java|browser):", TEXT)
 
 
 def test_it_uploads_the_evidence_even_when_the_run_fails_and_fails_when_it_is_missing() -> None:

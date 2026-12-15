@@ -23,7 +23,7 @@ from ai_code_change_agent.persistence.dynamodb.table import serialize_item
 
 NOW = datetime(2026, 11, 27, 9, 29, 17, 162000, tzinfo=UTC)
 URL = "http://127.0.0.1:1/000000000000/s2116-jobs"
-SECRET = "driver detail: arn:aws:sqs:us-east-1:123456789012:acca token=abc"
+SECRET = "driver detail: arn:aws:sqs:us-east-1:123456789012:adlc token=abc"
 JID = uuid.UUID("11111111-2222-3333-4444-555555555555")
 
 

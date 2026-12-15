@@ -29,7 +29,7 @@ def test_the_browser_is_on_by_default() -> None:
 async def test_an_issue_without_a_website_never_needs_the_browser_image(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    provider = build_browser_provider(settings(browser_image="acca-not-built:0"))
+    provider = build_browser_provider(settings(browser_image="adlc-not-built:0"))
     assert provider is not None
 
     def opened(*_a: object, **_kw: object) -> None:

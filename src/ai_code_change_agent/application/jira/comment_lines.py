@@ -43,6 +43,10 @@ _INFRA_HINT = (
 # One short fixed hint per blocking code (validation/classification.py ReasonCode, the
 # workflow's own codes, workspace limits). Never derived from command output.
 BLOCKED_HINTS: dict[str, str] = {
+    "commit_subject_unavailable": (
+        "the agent's report did not say what changed, so no commit text was made up; file the "
+        "issue again"
+    ),
     TASK_OPTION_UNRECOGNISED: (
         "the issue's task-options field holds a value that is not one of the known options "
         "(Add tests); fix the field and file a new issue"
@@ -312,7 +316,7 @@ def pull_request_exists_line(branch: str) -> str:
     """Why `pull_request_conflict` stopped delivery, and what a person can do about it."""
     return (
         f"A pull request for branch {safe_line(branch, 200)} already exists from an earlier run "
-        "(still open, or closed with this same change), and ACCA never reopens or replaces one. "
+        "(still open, or closed with this same change), and ADLC never reopens or replaces one. "
         "Close or merge it and delete that branch before the rerun, or add {id} to "
         "GIT_BRANCH_FORMAT if your branch rules allow it.\n"
     )

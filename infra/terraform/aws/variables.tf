@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "name" {
   description = "Prefix of every resource name."
   type        = string
-  default     = "acca"
+  default     = "adlc"
 
   validation {
     condition     = can(regex("^[a-z][a-z0-9-]{1,20}$", var.name))
@@ -137,7 +137,7 @@ variable "worker_environment" {
 }
 
 variable "source_archive_path" {
-  description = "The code the worker runs: git archive --format=tar.gz -o dist/acca-source.tar.gz HEAD. Default: that file."
+  description = "The code the worker runs: git archive --format=tar.gz -o dist/adlc-source.tar.gz HEAD. Default: that file."
   type        = string
   default     = null
 }

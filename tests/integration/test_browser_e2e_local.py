@@ -186,7 +186,7 @@ async def test_a_public_landing_page_gives_one_screenshot_and_one_evidence_recor
         evidence = evidence_context()
         async with session_tools(prov, s, evidence=evidence) as (tools, _, session_id):
             opened = await use(tools, "browser_open", url=f"{s.base}/")
-            assert "UNTRUSTED DATA" in opened and "ACCA test app" in opened and "200" in opened
+            assert "UNTRUSTED DATA" in opened and "ADLC test app" in opened and "200" in opened
             snap = await use(tools, "browser_snapshot")
             assert 'heading "Dashboard"' in framed(snap)
             assert await use(tools, "browser_fill", label="Email", text=form_value) == "Filled."

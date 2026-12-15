@@ -29,7 +29,7 @@ def _settings(**overrides: object) -> Settings:
         "_env_file": None,
         "app_env": "test",
         "APP_AWS_ENDPOINT_URL": "http://127.0.0.1:4566",
-        "DYNAMODB_TABLE_NAME": "acca-local-app",
+        "DYNAMODB_TABLE_NAME": "adlc-local-app",
         "jira_webhook_secret": jira.SECRET,
         "jira_project_keys": "KAN,ABC",
         **overrides,
@@ -42,7 +42,7 @@ def _settings(**overrides: object) -> Settings:
     [
         "https://dynamodb.us-east-1.amazonaws.com",
         "http://10.0.0.5:4566",
-        "http://acca-floci:4566",
+        "http://adlc-floci:4566",
         "https://127.0.0.1:4566",
         "http://127.0.0.1",
     ],
@@ -66,9 +66,9 @@ def test_function_environment_targets_floci_from_the_docker_network() -> None:
         "APP_ENV": "development",
         "LOG_LEVEL": "INFO",
         "LOG_JSON": "true",
-        "APP_AWS_ENDPOINT_URL": "http://acca-floci:4566",
+        "APP_AWS_ENDPOINT_URL": "http://adlc-floci:4566",
         "APP_AWS_REGION": "us-east-1",
-        "DYNAMODB_TABLE_NAME": "acca-local-app",
+        "DYNAMODB_TABLE_NAME": "adlc-local-app",
         "JIRA_WEBHOOK_SECRET": jira.SECRET,
         "JIRA_WEBHOOK_EVENT": "jira:issue_created",
         "JIRA_PROJECT_KEYS": "ABC,KAN",
@@ -94,7 +94,7 @@ def test_the_function_environment_is_valid_lambda_settings(
         monkeypatch.setenv(name, value)
     settings = Settings(_env_file=None)
     assert settings.jira_webhook_configured
-    assert settings.aws_endpoint_url == "http://acca-floci:4566"
+    assert settings.aws_endpoint_url == "http://adlc-floci:4566"
 
 
 def test_an_unconfigured_webhook_is_refused() -> None:
@@ -105,15 +105,15 @@ def test_an_unconfigured_webhook_is_refused() -> None:
 
 
 def test_role_policy_is_the_terraform_document_for_the_local_table() -> None:
-    policy = json.loads(role_policy(_settings(), "acca-local-jira-webhook"))
+    policy = json.loads(role_policy(_settings(), "adlc-local-jira-webhook"))
     statements = {s["Sid"]: s for s in policy["Statement"]}
     assert set(statements) == {"IntakeTableItems", "FunctionLogs"}
     assert (
         statements["IntakeTableItems"]["Resource"]
-        == "arn:aws:dynamodb:us-east-1:000000000000:table/acca-local-app"
+        == "arn:aws:dynamodb:us-east-1:000000000000:table/adlc-local-app"
     )
     assert statements["FunctionLogs"]["Resource"] == (
-        "arn:aws:logs:us-east-1:000000000000:log-group:/aws/lambda/acca-local-jira-webhook:*"
+        "arn:aws:logs:us-east-1:000000000000:log-group:/aws/lambda/adlc-local-jira-webhook:*"
     )
 
 

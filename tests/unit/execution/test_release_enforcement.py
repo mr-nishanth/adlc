@@ -31,7 +31,7 @@ MANIFEST = ReleaseManifest.model_validate(
         "platform": "linux/amd64",
         "image_id": IMAGE_ID,
         "source_commit": "0123456789abcdef0123456789abcdef01234567",
-        "build_run": "https://github.com/example-org/acca/actions/runs/1",
+        "build_run": "https://github.com/example-org/adlc/actions/runs/1",
     }
 )
 
@@ -42,7 +42,7 @@ def _fresh_manifest_cache() -> None:
 
 
 def _prod(image: str = REF, env: str = "production", **kw: Any) -> Settings:
-    s = Settings(_env_file=None, workspace_root="/var/acca-test", workspace_image=image, **kw)
+    s = Settings(_env_file=None, workspace_root="/var/adlc-test", workspace_image=image, **kw)
     return s.model_copy(update={"app_env": env})
 
 

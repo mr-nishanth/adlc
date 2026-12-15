@@ -23,7 +23,7 @@ from ai_code_change_agent.persistence.dynamodb import (
 )
 from ai_code_change_agent.persistence.dynamodb.transactions import TxBuilder
 
-SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/acca token=abc"
+SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/adlc token=abc"
 
 
 class Sleeps:
@@ -46,7 +46,7 @@ def stubbed(sleeps: Sleeps) -> Iterator[tuple[Table, Stubber]]:
         attempts=3, base_delay=0.1, max_delay=1.0, sleep=sleeps, random=lambda: 1.0
     )
     with Stubber(aws.dynamodb) as stub:
-        yield Table(aws.dynamodb, "acca-test", retry=policy), stub
+        yield Table(aws.dynamodb, "adlc-test", retry=policy), stub
         stub.assert_no_pending_responses()
 
 
@@ -174,7 +174,7 @@ async def test_single_item_transaction_conflict_and_throttled_reads_are_retried(
         "get_item",
         {"Item": {"PK": {"S": "A"}, "SK": {"S": "X"}}},
         {
-            "TableName": "acca-test",
+            "TableName": "adlc-test",
             "Key": {"PK": {"S": "A"}, "SK": {"S": "X"}},
             "ConsistentRead": True,
         },

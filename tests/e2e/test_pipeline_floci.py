@@ -78,6 +78,7 @@ from tests.e2e.world import (
     World,
     build_world,
     dump,
+    final_turn,
     implementation_script,
     install,
     make_settings,
@@ -710,7 +711,7 @@ def small_planning_script(child: int) -> list[Any]:
     has its own provider message id: the usage ledger is idempotent per message id."""
     return [
         tool_turn("read_file", {"file_path": "/workspace/app/greeting.py"}, 10 * child + 1),
-        tool_turn("ImplementationPlan", PLAN_DOC, 10 * child + 2),
+        final_turn(PLAN_DOC, 10 * child + 2),
     ]
 
 
@@ -722,7 +723,7 @@ def child_implementation_script(child: int) -> list[Any]:
     }
     return [
         tool_turn("edit_file", edit, 10 * child + 3),
-        tool_turn("ImplementationReport", REPORT_DOC, 10 * child + 4),
+        final_turn(REPORT_DOC, 10 * child + 4),
     ]
 
 

@@ -59,7 +59,7 @@ from ai_code_change_agent.execution.docker.resolver_network import ResolverRoute
 
 _MAX_ENTRIES = 400_000  # files, directories and links of one installed tree
 _MAX_STAGED = 16
-_CA_MOUNT = "/acca-ca"
+_CA_MOUNT = "/adlc-ca"
 _CA_FILE = f"{_CA_MOUNT}/bundle.pem"
 _PROJECT = "/project"
 

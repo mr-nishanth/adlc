@@ -17,7 +17,7 @@ Everything below runs against Floci on `http://127.0.0.1:4566` with the dummy cr
 
 | Area | Proven by | What it shows |
 |---|---|---|
-| Emulator runtime | [`infra/docker-compose.yml`](../../infra/docker-compose.yml) | Pinned image digest, loopback-only ports, own project `acca-floci`, own network and volume, persistent storage, health check |
+| Emulator runtime | [`infra/docker-compose.yml`](../../infra/docker-compose.yml) | Pinned image digest, loopback-only ports, own project `adlc-floci`, own network and volume, persistent storage, health check |
 | Idempotent bootstrap | [`infra/floci/init/bootstrap.sh`](../../infra/floci/init/bootstrap.sh) (`make floci-bootstrap`) | The three DynamoDB tables, SQS + DLQ, the S3 bucket; safe to rerun; refuses a non-loopback endpoint |
 | STS / IAM | `tests/integration/floci/test_floci_core.py::test_sts_identity_and_iam_role_with_inline_policy` | Caller identity; role and inline policy CRUD (IAM policies are **not enforced** by default) |
 | S3 | `...test_floci_core.py::test_s3_object_lifecycle_and_presigned_get` | Object lifecycle and presigned GET |
@@ -47,7 +47,7 @@ code, not AWS behaviour.
 | Bedrock Runtime | LLM provider (`providers/llm/factory.py`) | Anthropic (dev/test); `bedrock` via the Floci proxy (dev/test); real Bedrock (staging/production) | Model access, a real model or inference-profile id, `LLM_PRICING_FILE` with Bedrock prices, streaming/caching review |
 | EC2 with Docker (not Fargate, not Lambda) | Docker sandbox and browser (`execution/docker/*`, `execution/browser/*`) | `docker run` on the worker's host daemon; in Terraform: one Ubuntu 24.04 x86_64 instance (the approved images are linux/amd64), no inbound ports, SSM, IMDSv2 with hop limit 1, encrypted volume, systemd service | Apply; sandbox acceptance on the real instance; security re-review (ADR C2, ADR-010) |
 | ECR | Execution image `execution-python` | Not used: the instance pulls the approved GHCR images by digest | Nothing, unless GHCR is not allowed |
-| Secrets Manager | GitHub token (`APP_GITHUB_TOKEN`), Jira token, webhook secret | In Terraform: empty `acca/worker` and `acca/jira-webhook-secret`; the service start script writes the first to a root-only env file, the Lambda wrapper reads the second | The operator sets the values ([DEPLOY.md](DEPLOY.md) part 4) |
+| Secrets Manager | GitHub token (`APP_GITHUB_TOKEN`), Jira token, webhook secret | In Terraform: empty `adlc/worker` and `adlc/jira-webhook-secret`; the service start script writes the first to a root-only env file, the Lambda wrapper reads the second | The operator sets the values ([DEPLOY.md](DEPLOY.md) part 4) |
 | CloudWatch Logs / Metrics | Worker and webhook Lambda logs, metrics | In Terraform: Lambda and worker log groups (CloudWatch agent on the instance), DLQ alarm | Metrics, alarms on Lambda errors and API 5xx |
 | Lambda + API Gateway | Webhook intake (`ingress/lambda_handler.py`, [ADR-016](../decisions/ADR-016-native-lambda-webhook-ingress.md)) | **Native Lambda behind an HTTP API (payload 2.0)**; locally on Floci; in `infra/terraform/webhook-ingress`, a module of the stack (python3.12, arm64, 256 MB, 10 s) | Apply; alarms on 5xx and throttles |
 | IAM / STS | Credentials for all of the above | Default credential chain in staging/production; Terraform defines the Lambda and worker roles | Operator and CI roles: [SECURITY.md](../SECURITY.md#aws-access-iam); a policy that separates approving from the worker role |

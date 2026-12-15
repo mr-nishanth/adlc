@@ -1,6 +1,6 @@
 # ADR-022: Same-PR review revisions triggered by a Jira comment
 
-> 2026-12-10: the command is now `/revise <feedback>`; `/acca revise` is not recognised.
+> 2026-12-10: the command is now `/revise <feedback>`; `/adlc revise` is not recognised.
 
 Status: accepted (2026-12-04); revision budget policy changed 2026-12-08 ([slots](#revision-slots-2026-12-08)). Amends ADR-016 (webhook ingress: a second, comment event) and the publisher's
 create-only rule of ADR-019/ADR-021 (one fast-forward ref update). Binding rulings: R4-R12 of the review-feedback task.
@@ -17,8 +17,8 @@ ever created refs and pull requests.
 ## Decision
 
 - **Trigger.** A Jira `comment_created` webhook (fixed in code, not configurable) whose text begins with
-  `/acca revise <feedback>` (case-insensitive command, feedback required, at most 4000 characters, fixed), on an
-  issue of **any type** (Story, Bug, Task, Epic, custom types) that ACCA already has a request for. Ordinary
+  `/adlc revise <feedback>` (case-insensitive command, feedback required, at most 4000 characters, fixed), on an
+  issue of **any type** (Story, Bug, Task, Epic, custom types) that ADLC already has a request for. Ordinary
   comments, invalid commands, `comment_updated` and `comment_deleted` are recorded IGNORED and never executed; a
   processed comment is never re-run.
 - **Authorisation (dynamic; ruling R13, 2026-12-04, supersedes R5's account list).** No configured list and no
@@ -114,7 +114,7 @@ model run. **A slot is consumed only when the agent actually starts.**
   A reservation whose owner never finished blocks further revisions until an operator ends that record
   (OPERATIONS-RUNBOOK section 8).
 - Accepted risk: a retry after a confirmed-lost push and a human push on top reports `pr_head_changed` with wording
-  that ACCA's commit may already be on the branch (no ancestry check).
+  that ADLC's commit may already be on the branch (no ancestry check).
 - LIVE_ENVIRONMENT_UNVERIFIED: the real Jira `comment_created` payload (ADF body, issue fields present), the JSM
   `sd.public.comment` property from `expand=properties`, real GitHub
   PATCH-ref semantics with a fine-grained PAT, and `comment_deleted` Secondary deliveries.

@@ -31,7 +31,7 @@ from ai_code_change_agent.persistence.dynamodb.webhook_repository import (
 )
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]
-SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/acca token=abc"
+SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/adlc token=abc"
 
 
 def issue(issue_id: str = "10001") -> IssueRef:

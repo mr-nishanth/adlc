@@ -1,5 +1,6 @@
-"""Draft pull request text, generated from verified records only (no model prose, no Story text
-beyond the validated issue key)."""
+"""Draft pull request text, generated from verified records only. The title is the commit
+subject: the agent's validated, sanitised one-line description of the change. The body has no
+other model prose and no Story text beyond the validated issue key."""
 
 import re
 
@@ -27,10 +28,13 @@ def safe_path(value: str) -> str:
     return value if _SAFE_PATH.fullmatch(value) else "(withheld: unsupported characters)"
 
 
-def pull_request_title(issue_key: str) -> str:
-    if not _KEY.fullmatch(issue_key):
+def pull_request_title(issue_key: str, commit_message: str) -> str:
+    """The commit's subject line, so the title says what changed; the key stays first (a
+    repository rule may require it)."""
+    subject = commit_message.split("\n", 1)[0]
+    if not _KEY.fullmatch(issue_key) or not subject.startswith(f"{issue_key} : "):
         raise DeliveryError("pr_text_rejected")
-    return f"{issue_key} implement Jira issue"  # the key first: a repository rule may require it
+    return subject
 
 
 def tests_not_run_line(issue_key: str, unobtainable: Unobtainable | None = None) -> str:
@@ -70,7 +74,7 @@ def build_pull_request(
         ("Changeset SHA-256", manifest.changeset_sha256),
         ("Validation report SHA-256", manifest.validation_report_sha256),
     ]
-    lines = ["## AI Code Change Agent", ""]
+    lines = ["## ADLC", ""]
     if untested:
         if report.unobtainable is None:
             ran, untouched, advice = (
@@ -127,7 +131,11 @@ def build_pull_request(
     body = "\n".join(lines)
     if len(body) > MAX_BODY:
         raise DeliveryError("pr_text_rejected")
-    return PullRequestSpec(pull_request_title(manifest.issue_key), body, draft=draft or untested)
+    return PullRequestSpec(
+        pull_request_title(manifest.issue_key, manifest.commit_message),
+        body,
+        draft=draft or untested,
+    )
 
 
 def _result(status: CheckStatus, untested: bool) -> str:

@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "name" {
   description = "Name of the function, its role and the HTTP API."
   type        = string
-  default     = "acca-webhook-ingress"
+  default     = "adlc-webhook-ingress"
 }
 
 variable "package_path" {

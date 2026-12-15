@@ -18,7 +18,7 @@ from tests.support.dynamo import create_table, local_clients
 @pytest.fixture
 def table(floci: str) -> Iterator[Table]:
     client = local_clients(floci).dynamodb
-    name = create_table(client, "acca-repository-mappings")
+    name = create_table(client, "adlc-repository-mappings")
     yield Table(client, name)
     client.delete_table(TableName=name)
 

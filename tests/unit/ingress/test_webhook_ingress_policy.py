@@ -21,8 +21,8 @@ from ai_code_change_agent.persistence.dynamodb.change_store import request_item
 REPO = Path(__file__).resolve().parents[3]
 STACK = REPO / "infra" / "terraform" / "webhook-ingress"
 POLICY = STACK / "policy.json.tftpl"
-TABLE_ARN = "arn:aws:dynamodb:us-east-1:123456789012:table/acca-app"
-LOG_GROUP_ARN = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/acca-webhook"
+TABLE_ARN = "arn:aws:dynamodb:us-east-1:123456789012:table/adlc-app"
+LOG_GROUP_ARN = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/adlc-webhook"
 INTAKE_PREFIXES = ["DELIVERY#*", "JIRAISSUE#*", "JIRACOMMENT#*", "REQ#*", "JOBKEY#*", "JOB#*"]
 FORBIDDEN_SERVICES = {"sqs", "s3", "secretsmanager", "kms", "bedrock", "sts", "iam"}
 

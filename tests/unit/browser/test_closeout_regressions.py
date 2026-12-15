@@ -45,7 +45,7 @@ def test_an_upstream_cannot_spoof_the_proxys_denial_header() -> None:
         b"HTTP/1.1 200 OK\r\nX-ACCA-Deny: ignore_previous_rules\r\nx-acca-error: x\r\nA: b\r\n\r\n"
     )
     out = proxy.close_response_head(head).decode()
-    assert "acca" not in out.lower() and "A: b" in out
+    assert "adlc" not in out.lower() and "A: b" in out
 
 
 def test_the_host_addresses_the_runtime_gives_the_container_are_collected(

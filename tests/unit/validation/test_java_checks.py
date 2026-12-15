@@ -36,28 +36,28 @@ from tests.support.changes import ADD_TESTS
 from tests.unit.execution.fakes import IMAGE, NOW, FakeRunner, ListBaseline
 from tests.unit.validation.test_surefire import case, suite
 
-MAIN_PATH = "src/main/java/acca/Calculator.java"
-TEST_PATH = "src/test/java/acca/CalculatorTest.java"
-NEW_TEST_PATH = "src/test/java/acca/NewTest.java"
-CALC_REPORT = "target/surefire-reports/TEST-acca.CalculatorTest.xml"
-NEW_REPORT = "target/surefire-reports/TEST-acca.NewTest.xml"
+MAIN_PATH = "src/main/java/adlc/Calculator.java"
+TEST_PATH = "src/test/java/adlc/CalculatorTest.java"
+NEW_TEST_PATH = "src/test/java/adlc/NewTest.java"
+CALC_REPORT = "target/surefire-reports/TEST-adlc.CalculatorTest.xml"
+NEW_REPORT = "target/surefire-reports/TEST-adlc.NewTest.xml"
 FILES = {
     "pom.xml": b"<project/>\n",
-    MAIN_PATH: b"package acca;\npublic class Calculator { int add(int a, int b) { return a + b; } }\n",
-    TEST_PATH: b"package acca;\nclass CalculatorTest { @Test void adds() {} }\n",
-    "src/main/java/acca/Other.java": b"package acca;\npublic class Other {}\n",
+    MAIN_PATH: b"package adlc;\npublic class Calculator { int add(int a, int b) { return a + b; } }\n",
+    TEST_PATH: b"package adlc;\nclass CalculatorTest { @Test void adds() {} }\n",
+    "src/main/java/adlc/Other.java": b"package adlc;\npublic class Other {}\n",
     "README.md": b"# app\n",
 }
 MAIN = FileChange(
     MAIN_PATH,
     ChangeOp.MODIFY,
-    b"package acca;\npublic class Calculator { int add(int a, int b) { return b + a; } }\n",
+    b"package adlc;\npublic class Calculator { int add(int a, int b) { return b + a; } }\n",
 )
 NEW_TEST = FileChange(
-    NEW_TEST_PATH, ChangeOp.CREATE, b"package acca;\nclass NewTest { @Test void works() {} }\n"
+    NEW_TEST_PATH, ChangeOp.CREATE, b"package adlc;\nclass NewTest { @Test void works() {} }\n"
 )
 EDIT_TEST = FileChange(
-    TEST_PATH, ChangeOp.MODIFY, b"package acca;\nclass CalculatorTest { @Test void adds2() {} }\n"
+    TEST_PATH, ChangeOp.MODIFY, b"package adlc;\nclass CalculatorTest { @Test void adds2() {} }\n"
 )
 DOC = FileChange("README.md", ChangeOp.MODIFY, b"# app 2\n")
 GOOD = {CALC_REPORT: suite(case("adds"))}
@@ -69,7 +69,7 @@ JANSI = (
 )
 COMPILE_ERROR = (
     b"[ERROR] COMPILATION ERROR : \n"
-    b"[ERROR] /workspace/src/main/java/acca/Calculator.java:[5,20] cannot find symbol\n"
+    b"[ERROR] /workspace/src/main/java/adlc/Calculator.java:[5,20] cannot find symbol\n"
     b"[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.15.0:compile"
     b" (default-compile) on project p: Compilation failure\n"
 )
@@ -84,7 +84,7 @@ RELEASE = (
 )
 CRASH = (
     b"[ERROR] The forked VM terminated without properly saying goodbye. VM crash or System.exit called?\n"
-    b"[ERROR] Crashed tests:\n[ERROR] acca.ExitTest\n"
+    b"[ERROR] Crashed tests:\n[ERROR] adlc.ExitTest\n"
 )
 MOUNT = ("type=bind,src=", ",dst=/workspace")
 
@@ -403,7 +403,7 @@ async def test_a_forged_report_is_invalid_and_never_a_pass(
 
 
 async def test_a_report_from_a_previous_run_is_ignored(tmp_path: Path) -> None:
-    stale = {**FILES, "target/surefire-reports/TEST-acca.CalculatorTest.xml": suite(case("adds"))}
+    stale = {**FILES, "target/surefire-reports/TEST-adlc.CalculatorTest.xml": suite(case("adds"))}
     maven = Maven(MAIN, **{"after__test": Answer(0, OK_LOG, {})})  # this run writes nothing
     report, _, _ = await validate(tmp_path, (MAIN,), maven, files=stale)
     test = command(report, "test")
@@ -461,7 +461,7 @@ async def test_the_other_test_command_outcomes(
 async def test_a_created_test_that_passed_satisfies_the_add_tests_rule(tmp_path: Path) -> None:
     reports = {
         CALC_REPORT: suite(case("adds")),
-        NEW_REPORT: suite(case("works", classname="acca.NewTest"), name="acca.NewTest"),
+        NEW_REPORT: suite(case("works", classname="adlc.NewTest"), name="adlc.NewTest"),
     }
     maven = Maven(NEW_TEST, **{"after__test": Answer(reports=reports)})
     report, d, _ = await validate(tmp_path, (MAIN, NEW_TEST), maven)
@@ -490,7 +490,7 @@ async def test_a_created_test_that_never_ran_is_blocked_not_executed(tmp_path: P
 async def test_a_created_test_that_fails_is_a_test_failure(tmp_path: Path) -> None:
     reports = {
         NEW_REPORT: suite(
-            case("works", "failure", classname="acca.NewTest"), failures=1, name="acca.NewTest"
+            case("works", "failure", classname="adlc.NewTest"), failures=1, name="adlc.NewTest"
         )
     }
     maven = Maven(NEW_TEST, **{"after__test": Answer(1, b"[ERROR] Failures\n", reports)})
@@ -517,7 +517,7 @@ async def test_a_modified_test_file_is_attributed_by_its_own_reports(tmp_path: P
 async def test_a_created_helper_that_defines_no_test_does_not_apply_the_rule(
     tmp_path: Path,
 ) -> None:
-    helper = FileChange("src/test/java/acca/Helper.java", ChangeOp.CREATE, b"class Helper {}\n")
+    helper = FileChange("src/test/java/adlc/Helper.java", ChangeOp.CREATE, b"class Helper {}\n")
     maven = Maven(helper, **{"after__test": Answer(reports=dict(GOOD))})
     report, _, _ = await validate(tmp_path, (helper,), maven)
     tests = command(report, "test").evidence.changeset_tests  # type: ignore[union-attr]
@@ -531,7 +531,7 @@ async def test_the_toolchain_keeps_what_the_passed_tests_proved_for_coverage(
     await validate(tmp_path, (MAIN,))
     evidence = _Java.evidence
     assert evidence is not None
-    assert evidence.passed_classes == {"acca.CalculatorTest"}  # type: ignore[attr-defined]
+    assert evidence.passed_classes == {"adlc.CalculatorTest"}  # type: ignore[attr-defined]
     assert evidence.passed_test_files == {TEST_PATH}  # type: ignore[attr-defined]
 
 
@@ -544,9 +544,9 @@ async def test_the_toolchain_keeps_what_the_passed_tests_proved_for_coverage(
     "touched",
     [
         FileChange(
-            "src/test/java/acca/CalculatorSpec.java",  # not a Surefire include: never selected
+            "src/test/java/adlc/CalculatorSpec.java",  # not a Surefire include: never selected
             ChangeOp.CREATE,
-            b"package acca;\nclass CalculatorSpec { @Test void works() {} }\n",
+            b"package adlc;\nclass CalculatorSpec { @Test void works() {} }\n",
         ),
         EDIT_TEST,
     ],
@@ -629,7 +629,7 @@ async def test_the_syntax_check_outcomes(
 
 
 async def test_a_deleted_only_change_still_runs_the_compile(tmp_path: Path) -> None:
-    gone = FileChange("src/main/java/acca/Other.java", ChangeOp.DELETE)
+    gone = FileChange("src/main/java/adlc/Other.java", ChangeOp.DELETE)
     report, _, maven = await validate(tmp_path, (gone,), Maven(gone), options=NO_OPTIONS)
     assert syntax(report).status is CheckStatus.PASSED
     assert maven.seen == ["test-compile@after"]

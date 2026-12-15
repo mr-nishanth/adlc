@@ -54,7 +54,7 @@ def revision_request(rig: PublishRig, head: str, changes=FIX) -> DeliveryRequest
         ),
         result_tree_hash=tree_hash((p, x, h) for p, (x, h) in platform.items()),
         changes=changes,
-        commit_message="SHOP-1 implement Jira issue (attempt 2, review revision 1)\n",
+        commit_message="SHOP-1 : changed greeting text\n\nAttempt: 2\nReview-Revision: 1\n",
         commit_time=datetime(2026, 1, 2, tzinfo=UTC),
         pull_request=None,
     )

@@ -127,7 +127,7 @@ On KAN-9 the model kept sending one field in the wrong shape, and the SDK retrie
 | Guard | Effect |
 |---|---|
 | Tolerant list fields | Lists sent as a JSON string or plain text are accepted (the observed cause) |
-| Structured-output retries | 3 consecutive parse failures end the phase as `agent_output_invalid` |
+| Structured-output retries | 3 refused answers in a row (2 retries) end the phase as `agent_output_invalid`; an answer cut at `LLM_MAX_OUTPUT_TOKENS` ends it at once as `agent_output_truncated` |
 | `DEEP_AGENT_MAX_MODEL_CALLS` (80) | LangChain `ModelCallLimitMiddleware` per phase run → `agent_model_call_limit` |
 | `AGENT_MAX_TOOL_CALLS_PER_RUN` (200) | LangChain `ToolCallLimitMiddleware` per phase run → `agent_tool_call_limit` |
 | `LLM_MAX_COST_PER_PHASE_USD` (2.0) | Stops before the next model call once the phase run has spent its budget → `agent_cost_budget_exceeded` |

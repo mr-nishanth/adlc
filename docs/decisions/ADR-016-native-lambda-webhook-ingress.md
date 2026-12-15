@@ -2,7 +2,7 @@
 
 Status: accepted (2026-12-01, owner decision, milestone S2134). Supersedes the FastAPI API process of
 [ADR-015](ADR-015-dynamodb-sqs-s3-persistence.md) and [ADR-014](ADR-014-floci-local-aws-emulator.md) (the
-`acca-api` container). Current architecture: [architecture/HLD.md](../architecture/HLD.md),
+`adlc-api` container). Current architecture: [architecture/HLD.md](../architecture/HLD.md),
 [architecture/LLD.md](../architecture/LLD.md).
 
 > Superseded in part: `infra/terraform/webhook-ingress` is now a module of [`infra/terraform/aws`](../../infra/terraform/aws), which has been applied to Floci (never to AWS), and the webhook secret now comes from Secrets Manager ([DEPLOY.md](../aws/DEPLOY.md)).
@@ -10,7 +10,7 @@ Status: accepted (2026-12-01, owner decision, milestone S2134). Supersedes the F
 ## Context
 
 - The FastAPI application (`main.py`, `api/`, `docker/api/Dockerfile`, `compose.yaml`, container
-  `acca-api`) served exactly three routes: `POST /webhooks/jira`, `GET /health/live` and
+  `adlc-api`) served exactly three routes: `POST /webhooks/jira`, `GET /health/live` and
   `GET /health/ready`. All decisions were already in `ReceiveJiraWebhook`
   (`application/webhooks/receive.py`) and one DynamoDB transaction
   (`persistence/dynamodb/webhook_repository.py`); the route only mapped HTTP to that use case.
@@ -70,7 +70,7 @@ Status: accepted (2026-12-01, owner decision, milestone S2134). Supersedes the F
 - **Local runs.** The same handler runs on Floci 2.5.0 (ADR-014):
   `scripts/deploy_webhook_lambda_floci.py` creates or updates the function, an HTTP API and its `$default`
   stage on `http://127.0.0.1:4566` only (Floci runs the function as a sibling container on the
-  `acca-floci` network, endpoint `http://acca-floci:4566`); the local invoke URL
+  `adlc-floci` network, endpoint `http://adlc-floci:4566`); the local invoke URL
   `http://127.0.0.1:4566/execute-api/<apiId>/$default/webhooks/jira` is for `scripts/send_test_webhook.py`.
   Jira reaches the API through
   `ngrok http 4566 --host-header=<apiId>.execute-api.localhost.floci.io:4566` at

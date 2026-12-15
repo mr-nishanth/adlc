@@ -1,5 +1,5 @@
 """GIT_BRANCH_FORMAT: the team's own delivery branch names, exactly as written (a team's GitHub
-rules may allow nothing else). Unset keeps ACCA's names byte for byte. The publisher stays strict:
+rules may allow nothing else). Unset keeps ADLC's names byte for byte. The publisher stays strict:
 it only writes a safe ref holding the request's issue key, never the default branch, never a
 force, and never over a branch that is not this delivery's own result."""
 

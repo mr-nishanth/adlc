@@ -185,7 +185,7 @@ def test_infrastructure_destinations_are_rejected_at_extraction() -> None:
         description=(
             "Website: http://169.254.169.254/latest/meta-data\n"
             "Staging: http://localhost:3000\n"
-            "QA: http://acca-box:4566/health\n"
+            "QA: http://adlc-box:4566/health\n"
             "Site: http://metadata.google.internal/"
         )
     )

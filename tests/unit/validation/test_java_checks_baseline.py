@@ -33,12 +33,12 @@ from tests.unit.validation.test_surefire import case, suite
 
 # a red repository: a test of a class the change did not touch fails
 RED_REPORT = {
-    "target/surefire-reports/TEST-acca.OtherTest.xml": suite(
-        case("bad", "failure", classname="acca.OtherTest"), failures=1, name="acca.OtherTest"
+    "target/surefire-reports/TEST-adlc.OtherTest.xml": suite(
+        case("bad", "failure", classname="adlc.OtherTest"), failures=1, name="adlc.OtherTest"
     )
 }
-RED_OUT = b"[ERROR] Tests run: 1, Failures: 1 <<< FAILURE! -- in acca.OtherTest\n"
-BROKEN_ELSEWHERE = b"[ERROR] /workspace/src/main/java/acca/Other.java:[2,1] cannot find symbol\n"
+RED_OUT = b"[ERROR] Tests run: 1, Failures: 1 <<< FAILURE! -- in adlc.OtherTest\n"
+BROKEN_ELSEWHERE = b"[ERROR] /workspace/src/main/java/adlc/Other.java:[2,1] cannot find symbol\n"
 
 
 def red(code: int | None = 1) -> Answer:
@@ -145,9 +145,9 @@ async def test_a_compile_error_elsewhere_that_the_base_does_not_have_stays_faile
 @pytest.mark.parametrize(
     "output",
     [
-        b"[ERROR] Tests run: 1, Failures: 1 <<< FAILURE! -- in acca.OtherTest\n"
-        b"[ERROR]   at acca.Calculator.add(Calculator.java:5)\n",
-        b"[ERROR] src/main/java/acca/Calculator.java:5 is wrong\n",
+        b"[ERROR] Tests run: 1, Failures: 1 <<< FAILURE! -- in adlc.OtherTest\n"
+        b"[ERROR]   at adlc.Calculator.add(Calculator.java:5)\n",
+        b"[ERROR] src/main/java/adlc/Calculator.java:5 is wrong\n",
     ],
     ids=["stack-frame-of-a-changed-class", "path-of-a-changed-file"],
 )
@@ -168,14 +168,14 @@ async def test_a_test_failure_naming_a_changed_file_is_never_attributed(
 
 async def test_a_failing_created_test_is_the_changes_own(tmp_path: Path) -> None:
     new = FileChange(
-        "src/test/java/acca/NewTest.java", ChangeOp.CREATE, b"class NewTest { @Test void t() {} }\n"
+        "src/test/java/adlc/NewTest.java", ChangeOp.CREATE, b"class NewTest { @Test void t() {} }\n"
     )
     after = Answer(
         1,
-        b"[ERROR] Tests run: 1 -- in acca.NewTest\n",
+        b"[ERROR] Tests run: 1 -- in adlc.NewTest\n",
         {
-            "target/surefire-reports/TEST-acca.NewTest.xml": suite(
-                case("t", "failure", classname="acca.NewTest"), failures=1, name="acca.NewTest"
+            "target/surefire-reports/TEST-adlc.NewTest.xml": suite(
+                case("t", "failure", classname="adlc.NewTest"), failures=1, name="adlc.NewTest"
             )
         },
     )
@@ -240,46 +240,46 @@ async def test_the_syntax_check_reports_an_unavailable_base(tmp_path: Path) -> N
 
 # ----- names_changed_file ------------------------------------------------------------------
 
-SRC = FileChange("src/main/java/acca/util/Calculator.java", ChangeOp.MODIFY, b"x")
+SRC = FileChange("src/main/java/adlc/util/Calculator.java", ChangeOp.MODIFY, b"x")
 POM = FileChange("pom.xml", ChangeOp.MODIFY, b"x")
-NEWTEST = FileChange("src/test/java/acca/util/NewTest.java", ChangeOp.CREATE, b"x")
-GONE = FileChange("mod/src/test/java/acca/GoneTest.java", ChangeOp.DELETE)
+NEWTEST = FileChange("src/test/java/adlc/util/NewTest.java", ChangeOp.CREATE, b"x")
+GONE = FileChange("mod/src/test/java/adlc/GoneTest.java", ChangeOp.DELETE)
 
 
 @pytest.mark.parametrize(
     ("output", "changes", "expected"),
     [
         (
-            "/workspace/src/main/java/acca/util/Calculator.java:[5,20] cannot find symbol",
+            "/workspace/src/main/java/adlc/util/Calculator.java:[5,20] cannot find symbol",
             (SRC,),
             True,
         ),
-        ("at acca.util.Calculator.add(Calculator.java:5)", (SRC,), True),
-        ("[ERROR] Tests run: 1 -- in acca.util.Calculator$Inner", (SRC,), True),
-        ("[ERROR] acca.util.CalculatorTest failed", (SRC,), False),  # another class
-        ("acca.util.Calculators", (SRC,), False),  # a longer name
+        ("at adlc.util.Calculator.add(Calculator.java:5)", (SRC,), True),
+        ("[ERROR] Tests run: 1 -- in adlc.util.Calculator$Inner", (SRC,), True),
+        ("[ERROR] adlc.util.CalculatorTest failed", (SRC,), False),  # another class
+        ("adlc.util.Calculators", (SRC,), False),  # a longer name
         ("xacca.util.Calculator", (SRC,), False),  # not at a name boundary
         ("[ERROR] The POM for a:b is invalid, pom.xml line 3", (POM,), True),
         ("[ERROR] boom in other.xml", (POM,), False),
-        ("-- in acca.GoneTest", (GONE,), True),
-        ("/workspace/mod/src/test/java/acca/GoneTest.java", (GONE,), True),
+        ("-- in adlc.GoneTest", (GONE,), True),
+        ("/workspace/mod/src/test/java/adlc/GoneTest.java", (GONE,), True),
         ("anything", (), False),
         # Surefire progress lines name every class run, a new test class included (M1)
-        ("[INFO] Running acca.util.NewTest", (NEWTEST,), False),
+        ("[INFO] Running adlc.util.NewTest", (NEWTEST,), False),
         (
             "[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.1 s"
-            " -- in acca.util.NewTest",
+            " -- in adlc.util.NewTest",
             (NEWTEST,),
             False,
         ),
         (
-            "[INFO] Running acca.util.NewTest\n[ERROR] Tests run: 1, Failures: 1, Errors: 0,"
-            " Skipped: 0 <<< FAILURE! -- in acca.util.NewTest",
+            "[INFO] Running adlc.util.NewTest\n[ERROR] Tests run: 1, Failures: 1, Errors: 0,"
+            " Skipped: 0 <<< FAILURE! -- in adlc.util.NewTest",
             (NEWTEST,),
             True,
         ),
         (
-            "[INFO] Running acca.util.NewTest\n[INFO] Running acca.LegacyTest\n"
+            "[INFO] Running adlc.util.NewTest\n[INFO] Running adlc.LegacyTest\n"
             "[ERROR] Failures:\n[ERROR]   LegacyTest.old:9 expected 1",
             (NEWTEST,),
             False,
@@ -294,10 +294,10 @@ GREEN_SUREFIRE = """\
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-[INFO] Running acca.util.CalculatorTest
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in acca.util.CalculatorTest
-[INFO] Running acca.util.NewTest
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in acca.util.NewTest
+[INFO] Running adlc.util.CalculatorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in adlc.util.CalculatorTest
+[INFO] Running adlc.util.NewTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in adlc.util.NewTest
 [INFO]
 [INFO] Results:
 [INFO]
@@ -306,13 +306,13 @@ GREEN_SUREFIRE = """\
 [INFO] BUILD SUCCESS
 """
 RED_OTHER_SUREFIRE = """\
-[INFO] Running acca.util.NewTest
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in acca.util.NewTest
-[INFO] Running acca.LegacyTest
-[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.05 s <<< FAILURE! -- in acca.LegacyTest
-[ERROR] acca.LegacyTest.old -- Time elapsed: 0.01 s <<< FAILURE!
+[INFO] Running adlc.util.NewTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in adlc.util.NewTest
+[INFO] Running adlc.LegacyTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.05 s <<< FAILURE! -- in adlc.LegacyTest
+[ERROR] adlc.LegacyTest.old -- Time elapsed: 0.01 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: <1> but was: <2>
-\tat acca.LegacyTest.old(LegacyTest.java:9)
+\tat adlc.LegacyTest.old(LegacyTest.java:9)
 [ERROR] Failures:
 [ERROR]   LegacyTest.old:9 expected: <1> but was: <2>
 [ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0

@@ -10,7 +10,7 @@ TOKEN = "github_pat_" + "A1" * 20
 
 
 def repo(full_name: str, repo_id: int, **over: Any) -> dict[str, Any]:
-    """The `GET /repos/{owner}/{name}` body ACCA reads."""
+    """The `GET /repos/{owner}/{name}` body ADLC reads."""
     return {
         "id": repo_id, "full_name": full_name, "default_branch": "main", "archived": False,
         "disabled": False, "language": "Python", "private": True,

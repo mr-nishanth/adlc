@@ -76,26 +76,26 @@ _SELECTION = (
     "requests read and write)"
 )
 _CLASSIC_SCOPE_ADVICE = (
-    "ACCA's classic GitHub token lacks the 'repo' scope "
+    "ADLC's classic GitHub token lacks the 'repo' scope "
     "('public_repo' is enough for a public repository). An operator must issue a token with it."
 )
 SSO_ADVICE = (
     "GitHub refused the token for this organisation: the organisation enforces SAML single "
     "sign-on or must approve fine-grained personal access tokens. An organisation owner must "
-    "approve ACCA's token (Organisation settings > Personal access tokens > Pending requests), "
+    "approve ADLC's token (Organisation settings > Personal access tokens > Pending requests), "
     "or the token owner must authorise it for SSO; then file the issue again."
 )
 ADVICE = {
-    GITHUB_NOT_CONFIGURED: "ACCA has no GitHub token. An operator must set APP_GITHUB_TOKEN, then "
+    GITHUB_NOT_CONFIGURED: "ADLC has no GitHub token. An operator must set APP_GITHUB_TOKEN, then "
     "file the issue again.",
-    GITHUB_GRANT_UNVERIFIABLE: "ACCA could not read the list of repositories its token was "
+    GITHUB_GRANT_UNVERIFIABLE: "ADLC could not read the list of repositories its token was "
     "granted (GET /user/repos), so it cannot prove this public repository is in the token's "
     "selection. An operator should check the token (organisation approval, SSO) and file the "
     "issue again.",
-    GITHUB_CREDENTIAL_INVALID: "GitHub rejected ACCA's access token (expired, revoked or "
+    GITHUB_CREDENTIAL_INVALID: "GitHub rejected ADLC's access token (expired, revoked or "
     "mistyped). An operator must issue a new token and update APP_GITHUB_TOKEN.",
     GITHUB_PUSH_PERMISSION_MISSING: "GitHub reports no write (push) permission on this repository "
-    "for the token's user, so ACCA could not publish a branch. An operator must give the token "
+    "for the token's user, so ADLC could not publish a branch. An operator must give the token "
     "access to this repository with write permission; then file the issue again.",
     GITHUB_ACCESS_DENIED: f"GitHub refused access to this repository. An operator must "
     f"{_SELECTION}; an organisation may also need to approve the token.",
@@ -104,14 +104,14 @@ ADVICE = {
     REPOSITORY_NOT_ACCESSIBLE: "The repository does not exist under this name or the token has "
     "no access to it (GitHub answers the same for both). Check the keyword's repository "
     f"mapping, then {_SELECTION}.",
-    GITHUB_RATE_LIMITED: "GitHub's API rate limit for ACCA's token was reached; the check is "
+    GITHUB_RATE_LIMITED: "GitHub's API rate limit for ADLC's token was reached; the check is "
     "retried automatically after the limit resets.",
     GITHUB_UNAVAILABLE: "GitHub could not be reached (timeout, DNS, TLS or connection error) or "
     "answered with a server error; the check is retried automatically.",
     REPOSITORY_IDENTITY_CHANGED: "The repository was renamed or transferred: GitHub redirects "
-    "this name to another repository. ACCA never follows a redirect to another name; update the "
+    "this name to another repository. ADLC never follows a redirect to another name; update the "
     "keyword's repository mapping to the current owner/name and file the issue again.",
-    PROVIDER_RESPONSE_UNEXPECTED: "GitHub (or a proxy in between) answered with a response ACCA "
+    PROVIDER_RESPONSE_UNEXPECTED: "GitHub (or a proxy in between) answered with a response ADLC "
     "cannot use (an unexpected status, an HTML page, truncated JSON or missing fields). An "
     "operator should check the network path to api.github.com.",
     GITHUB_REQUEST_BUDGET_EXCEEDED: "This job sent as many GitHub requests as one job may "
@@ -380,7 +380,7 @@ def _forbidden(response: httpx.Response) -> RepositoryAccessError:
 
 
 def _state(body: dict[str, object]) -> ProviderRepositoryState:
-    """The repository fields ACCA relies on; anything missing or malformed is unexpected (a
+    """The repository fields ADLC relies on; anything missing or malformed is unexpected (a
     proxy page, a truncated body or a schema change), never guessed."""
     try:
         full_owner, full_name = str(body["full_name"]).split("/", 1)

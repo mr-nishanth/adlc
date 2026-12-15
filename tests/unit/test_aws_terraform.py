@@ -17,7 +17,7 @@ from ai_code_change_agent.persistence.dynamodb.access_policy import approval_del
 
 REPO = Path(__file__).resolve().parents[2]
 STACK = REPO / "infra" / "terraform" / "aws"
-PREPARE = STACK / "worker" / "acca-prepare.sh"
+PREPARE = STACK / "worker" / "adlc-prepare.sh"
 ARNS = {
     name: f"arn:aws:test:::{name}"
     for name in (
@@ -110,7 +110,7 @@ def test_every_environment_variable_the_stack_sets_is_a_setting(path: Path) -> N
 
 
 def run_prepare(tmp_path: Path, secret: str, **extra: str) -> subprocess.CompletedProcess[str]:
-    """acca-prepare.sh with stand-ins for the AWS CLI and docker. The docker stand-in records its
+    """adlc-prepare.sh with stand-ins for the AWS CLI and docker. The docker stand-in records its
     arguments in tmp_path/docker.log and has no image yet, so every load is a pull."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -121,8 +121,8 @@ def run_prepare(tmp_path: Path, secret: str, **extra: str) -> subprocess.Complet
         (bin_dir / name).chmod(0o755)
     env = {
         "PATH": f"{bin_dir}:{os.environ['PATH']}",
-        "ACCA_RUN_DIR": str(tmp_path / "run"),
-        "WORKER_SECRET_ID": "acca/worker",
+        "ADLC_RUN_DIR": str(tmp_path / "run"),
+        "WORKER_SECRET_ID": "adlc/worker",
         "WORKER_SECRET_REGION": "us-east-1",
         "WORKSPACE_IMAGE": "example/image",
         **extra,

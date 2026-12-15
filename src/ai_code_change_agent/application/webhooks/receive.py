@@ -5,7 +5,7 @@ issue type (Story, Bug, Task, Epic, custom types such as Feature; only the proje
 
 - the issue-created event (JIRA_WEBHOOK_EVENT, `jira:issue_created`): one change request per issue;
 - `comment_created` (ADR-022): a comment whose text is a valid `/revise <feedback>` command,
-  not the platform's own report, on an issue ACCA already has a request for (checked when it is
+  not the platform's own report, on an issue ADLC already has a request for (checked when it is
   recorded) becomes a revision job. The Lambda does not authorise the author: the worker allows
   only the issue's reporter or assignee, from Jira REST, and replies to anyone else. Ordinary
   comments, invalid commands, `comment_updated` and `comment_deleted` are recorded IGNORED and

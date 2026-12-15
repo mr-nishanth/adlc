@@ -64,7 +64,7 @@ def test_the_primary_worktree_is_forbidden(tmp_path: Path) -> None:
 
 
 def test_backups_are_forbidden(tmp_path: Path) -> None:
-    root = tmp_path / "acca-backups" / "copy"
+    root = tmp_path / "adlc-backups" / "copy"
     root.mkdir(parents=True)
     safety = inspect_safety(root, _git(root), settings=_settings())
     assert safety.may_write_report is False
@@ -86,7 +86,7 @@ def test_a_worktree_inside_the_primary_checkout_may_run(tmp_path: Path) -> None:
 
 def test_the_backups_beside_the_primary_checkout_are_forbidden(tmp_path: Path) -> None:
     primary = tmp_path / "main-checkout"
-    root = tmp_path / "acca-backups"  # the folder itself (a copy inside it is refused by name)
+    root = tmp_path / "adlc-backups"  # the folder itself (a copy inside it is refused by name)
     root.mkdir(parents=True)
     safety = inspect_safety(root, _git(root, primary=primary), settings=_settings())
     assert safety.may_run_suite is False and safety.reason is not None

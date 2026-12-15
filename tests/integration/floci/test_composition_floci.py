@@ -89,8 +89,8 @@ def worker_settings(
     floci: str, app_table: Table, job_queues: JobQueues, tmp_path: Path
 ) -> Iterator[Settings]:
     aws = local_clients(floci)
-    checkpoints = create_table(aws.dynamodb, "acca-checkpoints")
-    mappings = create_table(aws.dynamodb, "acca-repository-mappings")
+    checkpoints = create_table(aws.dynamodb, "adlc-checkpoints")
+    mappings = create_table(aws.dynamodb, "adlc-repository-mappings")
     bucket = unique_name("s2116")
     aws.s3.create_bucket(Bucket=bucket)
     try:

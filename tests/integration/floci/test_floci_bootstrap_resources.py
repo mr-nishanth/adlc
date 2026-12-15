@@ -223,7 +223,7 @@ def test_dynamodb_script_refuses_index_drift_and_recreates_on_request(
         pytest.skip("aws CLI not found (the bootstrap scripts use it)")
     prefix = f"s2116-{uuid.uuid4().hex[:12]}"
     app, checkpoints = f"{prefix}-app", f"{prefix}-checkpoints"
-    old = json.loads((SCHEMA_DIR / "acca-app.json").read_text())
+    old = json.loads((SCHEMA_DIR / "adlc-app.json").read_text())
     for index in old["GlobalSecondaryIndexes"]:
         index["Projection"] = {"ProjectionType": "ALL"}
     ddb = floci_client("dynamodb")

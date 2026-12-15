@@ -104,9 +104,9 @@ def resources(
     """Fresh tables, queue + DLQ and bucket (indirect parameter: `max_receive_count`)."""
     options: dict[str, Any] = getattr(request, "param", {})
     aws = local_clients(e2e_ready)
-    table = create_table(aws.dynamodb, "acca-app")
-    checkpoints = create_table(aws.dynamodb, "acca-checkpoints")
-    mappings = create_table(aws.dynamodb, "acca-repository-mappings")
+    table = create_table(aws.dynamodb, "adlc-app")
+    checkpoints = create_table(aws.dynamodb, "adlc-checkpoints")
+    mappings = create_table(aws.dynamodb, "adlc-repository-mappings")
     queues = create_job_queues(aws.sqs, max_receive_count=options.get("max_receive_count", 20))
     bucket = unique_name("s2116")
     aws.s3.create_bucket(Bucket=bucket)

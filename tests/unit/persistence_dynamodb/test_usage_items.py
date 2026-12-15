@@ -33,7 +33,7 @@ def stubbed() -> Iterator[tuple[Table, Stubber]]:
     aws = AwsClients(Settings(_env_file=None, app_env="test"))
     policy = RetryPolicy(attempts=2, sleep=_no_sleep, random=lambda: 0.0)
     with Stubber(aws.dynamodb) as stub:
-        yield Table(aws.dynamodb, "acca-test", retry=policy), stub
+        yield Table(aws.dynamodb, "adlc-test", retry=policy), stub
         stub.assert_no_pending_responses()
 
 
@@ -46,15 +46,15 @@ async def test_unprocessed_keys_are_sent_again(stubbed: tuple[Table, Stubber]) -
     stub.add_response(
         "batch_get_item",
         {
-            "Responses": {"acca-test": [{**_key("A"), "n": {"N": "1"}}]},
-            "UnprocessedKeys": {"acca-test": {"Keys": [_key("B")], "ConsistentRead": True}},
+            "Responses": {"adlc-test": [{**_key("A"), "n": {"N": "1"}}]},
+            "UnprocessedKeys": {"adlc-test": {"Keys": [_key("B")], "ConsistentRead": True}},
         },
-        {"RequestItems": {"acca-test": {"Keys": [_key("A"), _key("B")], "ConsistentRead": True}}},
+        {"RequestItems": {"adlc-test": {"Keys": [_key("A"), _key("B")], "ConsistentRead": True}}},
     )
     stub.add_response(
         "batch_get_item",
-        {"Responses": {"acca-test": [{**_key("B"), "n": {"N": "2"}}]}, "UnprocessedKeys": {}},
-        {"RequestItems": {"acca-test": {"Keys": [_key("B")], "ConsistentRead": True}}},
+        {"Responses": {"adlc-test": [{**_key("B"), "n": {"N": "2"}}]}, "UnprocessedKeys": {}},
+        {"RequestItems": {"adlc-test": {"Keys": [_key("B")], "ConsistentRead": True}}},
     )
     found = await table.batch_get([keys.Key("A", "X"), keys.Key("B", "X")])
     assert {k.pk: v["n"] for k, v in found.items()} == {"A": Decimal(1), "B": Decimal(2)}
@@ -64,10 +64,10 @@ async def test_keys_still_unprocessed_after_the_retries_fail(
     stubbed: tuple[Table, Stubber],
 ) -> None:
     table, stub = stubbed
-    unprocessed = {"acca-test": {"Keys": [_key("A")], "ConsistentRead": True}}
+    unprocessed = {"adlc-test": {"Keys": [_key("A")], "ConsistentRead": True}}
     for _ in range(2):
         stub.add_response(
-            "batch_get_item", {"Responses": {"acca-test": []}, "UnprocessedKeys": unprocessed}
+            "batch_get_item", {"Responses": {"adlc-test": []}, "UnprocessedKeys": unprocessed}
         )
     with pytest.raises(PersistenceError, match="batch_get_unprocessed_keys"):
         await table.batch_get([keys.Key("A", "X")])

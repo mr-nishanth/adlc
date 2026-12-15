@@ -48,7 +48,7 @@ def test_blob_tree_and_commit_ids_match_git(tmp_path: Path) -> None:
     git(repo, "update-index", "--index-info", data=(index + "\n").encode(), env=env)
     tree = git(repo, "write-tree", env=env)
     assert tree_sha(entries) == tree
-    message = "SHOP-1 implement Jira issue (attempt 1)\n\nManifest-SHA256: abc\n"
+    message = "SHOP-1 : changed greeting text\n\nAttempt: 1\nManifest-SHA256: abc\n"
     who = {"GIT_AUTHOR_NAME": "A", "GIT_AUTHOR_EMAIL": "a@x.invalid", "GIT_AUTHOR_DATE": "@1767225600 +0000",
            "GIT_COMMITTER_NAME": "A", "GIT_COMMITTER_EMAIL": "a@x.invalid",
            "GIT_COMMITTER_DATE": "@1767225600 +0000"}  # fmt: skip

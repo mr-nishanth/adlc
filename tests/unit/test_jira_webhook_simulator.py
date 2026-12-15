@@ -26,7 +26,7 @@ def _settings(**overrides: object) -> Settings:
         "_env_file": None,
         "app_env": "test",
         "APP_AWS_ENDPOINT_URL": "http://127.0.0.1:4566",
-        "DYNAMODB_TABLE_NAME": "acca-local-app",
+        "DYNAMODB_TABLE_NAME": "adlc-local-app",
         "jira_webhook_secret": jira.SECRET,
         "jira_project_keys": "KAN",
         "jira_base_url": "https://example.atlassian.net",

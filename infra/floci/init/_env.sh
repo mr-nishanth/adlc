@@ -12,23 +12,23 @@
 # AWS_ENDPOINT_URL from the caller is ignored and replaced; it is exported only
 # for the AWS CLI inside these scripts.
 
-_acca_endpoint="${FLOCI_ENDPOINT_URL:-http://127.0.0.1:4566}"
-_acca_endpoint="${_acca_endpoint%/}"
-case "$_acca_endpoint" in
-  http://127.0.0.1:*) _acca_port="${_acca_endpoint#http://127.0.0.1:}" ;;
-  http://localhost:*) _acca_port="${_acca_endpoint#http://localhost:}" ;;
-  "http://[::1]:"*) _acca_port="${_acca_endpoint#http://\[::1\]:}" ;;
-  *) _acca_port= ;;
+_adlc_endpoint="${FLOCI_ENDPOINT_URL:-http://127.0.0.1:4566}"
+_adlc_endpoint="${_adlc_endpoint%/}"
+case "$_adlc_endpoint" in
+  http://127.0.0.1:*) _adlc_port="${_adlc_endpoint#http://127.0.0.1:}" ;;
+  http://localhost:*) _adlc_port="${_adlc_endpoint#http://localhost:}" ;;
+  "http://[::1]:"*) _adlc_port="${_adlc_endpoint#http://\[::1\]:}" ;;
+  *) _adlc_port= ;;
 esac
-case "$_acca_port" in
+case "$_adlc_port" in
   "" | *[!0-9]* | ??????*)
-    echo "floci-init: refusing endpoint '$_acca_endpoint' (only http://127.0.0.1:<port>, http://localhost:<port> or http://[::1]:<port>)" >&2
+    echo "floci-init: refusing endpoint '$_adlc_endpoint' (only http://127.0.0.1:<port>, http://localhost:<port> or http://[::1]:<port>)" >&2
     exit 2
     ;;
 esac
-AWS_ENDPOINT_URL="$_acca_endpoint"
+AWS_ENDPOINT_URL="$_adlc_endpoint"
 export AWS_ENDPOINT_URL
-unset _acca_endpoint _acca_port
+unset _adlc_endpoint _adlc_port
 
 # Dummy credentials only; never a real profile, session or role.
 unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_SESSION_TOKEN AWS_SECURITY_TOKEN \

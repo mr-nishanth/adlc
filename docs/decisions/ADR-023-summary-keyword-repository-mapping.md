@@ -17,7 +17,7 @@ ADR-021 made a Jira multi-select field the only repository selection. Every site
 - **The worker only reads the table** (consistent `BatchGetItem`, 100 keys per request, `UnprocessedKeys` retried with bounded jittered backoff). The webhook Lambda needs no access.
 - **A resolution snapshot is stored once** on the request item (`repository_resolution`), after every repository passed the live check. Retries reuse it, so a later edit of the Summary or the table affects only unresolved jobs. Authorisation is still checked live on every run.
 - **Role and description reach the agent as untrusted context**, never as permission. In a multi-repository run the agent also sees what the other repositories are for.
-- **Multi-repository execution is unchanged** (ADR-013): the same coordinator, one workspace, branch and draft PR per repository. `/acca revise` remains unsupported for multi-repository issues (ADR-022).
+- **Multi-repository execution is unchanged** (ADR-013): the same coordinator, one workspace, branch and draft PR per repository. `/adlc revise` remains unsupported for multi-repository issues (ADR-022).
 
 Two settings arrive with the same change:
 
@@ -26,7 +26,7 @@ Two settings arrive with the same change:
 
 ## Relation to ADR-020
 
-ADR-020 removed a repository registry that took part in authorisation. The mapping table is not that registry: it only turns a keyword into a name. It grants nothing, stores no credential and no execution profile. The owner's token still decides, live, whether ACCA may touch the repository.
+ADR-020 removed a repository registry that took part in authorisation. The mapping table is not that registry: it only turns a keyword into a name. It grants nothing, stores no credential and no execution profile. The owner's token still decides, live, whether ADLC may touch the repository.
 
 ## Consequences
 

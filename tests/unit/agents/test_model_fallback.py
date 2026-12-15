@@ -56,12 +56,12 @@ def answer(model: str, name: str, args: dict[str, Any], n: int) -> httpx2.Respon
     )
 
 
-def plan_answer(n: int) -> httpx2.Response:
-    """Sonnet 5.5 has native structured output, so LangChain asks it for the plan as JSON text
-    (ProviderStrategy), while Haiku 5.5 is asked for a tool call (ToolStrategy)."""
-    response = answer(FALLBACK, "unused", {}, n)
-    body = json.loads(response.content)
-    body["content"] = [{"type": "text", "text": PLAN.model_dump_json()}]
+def plan_answer(
+    n: int, model: str = FALLBACK, text: str = PLAN.model_dump_json()
+) -> httpx2.Response:
+    """The plan as Claude's native structured output: JSON text, no tool call."""
+    body = json.loads(answer(model, "unused", {}, n).content)
+    body["content"] = [{"type": "text", "text": text}]
     body["stop_reason"] = "end_turn"
     return httpx2.Response(200, json=body)
 
@@ -124,9 +124,10 @@ async def test_the_fallback_answers_when_the_primary_is_down(
     # still one agent: the fallback is offered the primary's tools, none of them a subagent
     asked = {t["name"] for t in bodies[0]["tools"]}
     offered = {t["name"] for t in bodies[-1]["tools"]}
-    assert offered == asked - {"ImplementationPlan"}
+    assert offered == asked and "ImplementationPlan" not in offered
     assert "execute" in offered and "task" not in offered
-    assert "output_config" in bodies[-1] and "output_config" not in bodies[0]
+    # native structured output on both models, never a forced tool call
+    assert all("output_config" in b and "tool_choice" not in b for b in bodies)
     # each call is in the ledger under the model that was asked
     failed, answered = store.records
     assert (failed.model, failed.succeeded, failed.cost_usd) == (PRIMARY, False, None)
@@ -176,6 +177,23 @@ async def test_fallback_calls_stay_under_the_model_call_cap(
     assert sum(b["model"] == FALLBACK for b in bodies) == 5
     usage = agent.run_usage(thread)
     assert usage is not None and usage.model_calls == 10  # every attempt is counted
+
+
+async def test_a_refused_answer_is_retried_on_the_same_model_not_the_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A refusal is not a failed call: the primary answers again, the fallback is never asked."""
+    bodies: list[dict[str, Any]] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        bodies.append(json.loads(request.content))
+        text = '{"summary": "s"}' if len(bodies) == 1 else PLAN.model_dump_json()
+        return plan_answer(len(bodies), PRIMARY, text)
+
+    anthropic_over_fake_http(monkeypatch, respond)
+    agent, _store, _tracker, thread = run()
+    assert await agent.plan(STORY, sandbox(tmp_path, False), thread_id=thread) == PLAN
+    assert [b["model"] for b in bodies] == [PRIMARY, PRIMARY]
 
 
 @pytest.mark.parametrize("phase", list(AgentPhase))

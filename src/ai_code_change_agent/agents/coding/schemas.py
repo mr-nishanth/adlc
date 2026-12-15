@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
+from ai_code_change_agent.application.delivery.naming import NOT_SPECIFIC, is_specific
 from ai_code_change_agent.application.workspaces.errors import UnsafePathError
 from ai_code_change_agent.application.workspaces.paths import validate_relative_path
 
@@ -105,6 +106,13 @@ class ImplementationReport(BaseModel):
 
     outcome: Literal["implemented", "partially_implemented", "blocked"]
     summary: str = _Text
+    # One line saying what really changed; becomes the commit subject and pull request title
+    # after structural sanitising (naming.commit_subject), cut at 72 characters there. Required
+    # (and checked by the same naming.is_specific) unless the outcome is "blocked", where no
+    # commit is made. A refusal (generic text) goes back to the model as a message and it answers
+    # again: 3 answers in a row at most, so 2 retries (agents/coding/agent.py
+    # BoundStructuredOutputRetries).
+    commit_subject: str = Field(default="", max_length=1000)
     changed_files: StrList = Field(default_factory=list, max_length=200)
     tests_added_or_updated: StrList = Field(default_factory=list, max_length=100)
     commands_run: StrList = Field(default_factory=list, max_length=100)
@@ -114,3 +122,9 @@ class ImplementationReport(BaseModel):
     published_contract: str | None = Field(default=None, max_length=20_000)
     # Documentation consulted (URLs with retrieval dates), when research tools were used.
     references: StrList = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode="after")
+    def _specific_subject(self) -> "ImplementationReport":
+        if self.outcome != "blocked" and not is_specific(self.commit_subject):
+            raise ValueError(NOT_SPECIFIC)
+        return self

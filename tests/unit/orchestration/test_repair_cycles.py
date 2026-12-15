@@ -170,6 +170,20 @@ def test_the_jira_advice_of_an_agent_budget_stop_names_its_setting(code: str, se
     assert advice.startswith("no, ") and setting in advice and "check why" in advice
 
 
+@pytest.mark.parametrize(
+    ("code", "remedy"),
+    [
+        ("agent_output_invalid", "LLM_MODEL"),
+        ("agent_output_truncated", "LLM_MAX_OUTPUT_TOKENS"),
+    ],
+)
+def test_the_jira_advice_of_a_refused_final_answer_names_the_remedy(code: str, remedy: str) -> None:
+    """Not a temporary cause: the person is told what was refused and what to change."""
+    advice = _CODE_ADVICE[code]
+    assert advice.startswith("no, ") and remedy in advice and "final answer" in advice
+    assert "temporary" not in advice
+
+
 async def test_a_permanent_validation_failure_stops_at_once(tmp_path: Path) -> None:
     """A missing executable cannot be fixed in the sandbox: no cycle is spent on it."""
     rig = await automatic(tmp_path)

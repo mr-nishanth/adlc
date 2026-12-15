@@ -16,11 +16,11 @@ from ai_code_change_agent.validation.surefire import (
     summarise,
 )
 
-REPORT = "target/surefire-reports/TEST-acca.CalculatorTest.xml"
+REPORT = "target/surefire-reports/TEST-adlc.CalculatorTest.xml"
 
 
 def suite(*cases: str, tests: int | None = None, failures: int = 0, errors: int = 0,
-          skipped: int = 0, name: str = "acca.CalculatorTest") -> bytes:  # fmt: skip
+          skipped: int = 0, name: str = "adlc.CalculatorTest") -> bytes:  # fmt: skip
     total = len(cases) if tests is None else tests
     body = "".join(cases)
     return (
@@ -30,7 +30,7 @@ def suite(*cases: str, tests: int | None = None, failures: int = 0, errors: int 
     ).encode()
 
 
-def case(name: str, kind: str = "", classname: str = "acca.CalculatorTest") -> str:
+def case(name: str, kind: str = "", classname: str = "adlc.CalculatorTest") -> str:
     inner = {"": "", "failure": '<failure message="m"/>', "error": '<error message="m"/>',
              "skipped": '<skipped message="m"/>'}[kind]  # fmt: skip
     return f'<testcase name="{name}" classname="{classname}" time="0.0">{inner}</testcase>'
@@ -45,8 +45,8 @@ def test_a_clean_report_is_parsed_into_counts_and_a_passed_class() -> None:
     assert summary.state == "parsed" and summary.detail is None
     assert (summary.tests, summary.failures, summary.errors, summary.skipped) == (2, 0, 0, 0)
     assert summary.passed == 2 and summary.reports == 1
-    assert summary.passed_classes == {"acca.CalculatorTest"}
-    assert summary.test_files["src/test/java/acca/CalculatorTest.java"].passed == 2
+    assert summary.passed_classes == {"adlc.CalculatorTest"}
+    assert summary.test_files["src/test/java/adlc/CalculatorTest.java"].passed == 2
 
 
 def test_skipped_failed_and_errored_tests_are_never_passed() -> None:
@@ -57,7 +57,7 @@ def test_skipped_failed_and_errored_tests_are_never_passed() -> None:
     summary = summarise({REPORT: data})
     assert (summary.tests, summary.failures, summary.errors, summary.skipped) == (4, 1, 1, 1)
     assert summary.passed == 1
-    assert summary.test_files["src/test/java/acca/CalculatorTest.java"].tests == 4
+    assert summary.test_files["src/test/java/adlc/CalculatorTest.java"].tests == 4
 
 
 def test_an_all_skipped_report_has_no_passed_test_and_no_passed_class() -> None:

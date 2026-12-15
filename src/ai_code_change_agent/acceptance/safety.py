@@ -23,7 +23,7 @@ from ai_code_change_agent.integrations.aws.clients import (
     AwsClients,
 )
 
-_BACKUPS = "acca-backups"  # the backup copies' directory name, beside the primary checkout
+_BACKUPS = "adlc-backups"  # the backup copies' directory name, beside the primary checkout
 Loader = Callable[[], Settings]
 CredentialCheck = Callable[[Settings], bool]
 

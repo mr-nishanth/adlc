@@ -158,7 +158,7 @@ async def _worker(once: bool) -> None:
                 return
             stop, force = asyncio.Event(), asyncio.Event()
             loop = asyncio.get_running_loop()
-            executor = concurrent.futures.ThreadPoolExecutor(thread_name_prefix="acca-worker")
+            executor = concurrent.futures.ThreadPoolExecutor(thread_name_prefix="adlc-worker")
             loop.set_default_executor(executor)
             signals = _Signals(stop, force)
             for sig in (signal.SIGINT, signal.SIGTERM):

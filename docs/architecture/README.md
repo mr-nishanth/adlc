@@ -1,6 +1,6 @@
 # Architecture documentation
 
-Current-state architecture of the AI Code Change Agent, last re-checked against commit `cf07578`. The code is the source of truth. Statements the repository cannot prove are marked **UNVERIFIED**; items not implemented are listed as deferred.
+Current-state architecture of ADLC, last re-checked against commit `cf07578`. The code is the source of truth. Statements the repository cannot prove are marked **UNVERIFIED**; items not implemented are listed as deferred.
 
 | Document | Audience | Covers |
 |---|---|---|

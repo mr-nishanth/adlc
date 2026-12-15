@@ -57,7 +57,7 @@ def test_every_required_target_exists_is_phony_and_documented() -> None:
 
 def test_clean_never_deletes_protected_paths() -> None:
     recipe = _recipe("clean")
-    for protected in (".env", ".work", "var", "acca-backups", "down -v", "volume"):
+    for protected in (".env", ".work", "var", "adlc-backups", "down -v", "volume"):
         assert protected not in recipe
 
 

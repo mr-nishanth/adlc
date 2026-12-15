@@ -1,4 +1,4 @@
-"""Typed settings: the environment variable contract of the AI Code Change Agent.
+"""Typed settings: the environment variable contract of ADLC.
 
 Every variable is documented in .env.example and docs/CONFIGURATION.md. Secrets (the GitHub
 fine-grained PAT, Jira and model keys...) are SecretStr and never logged.
@@ -45,7 +45,7 @@ _AWS_REGION = re.compile(r"[a-z]{2}(-[a-z]+)+-[0-9]{1,2}")
 _DYNAMODB_TABLE = re.compile(r"[A-Za-z0-9_.-]{3,255}")
 _SQS_QUEUE = re.compile(r"[A-Za-z0-9_-]{1,80}")
 _S3_BUCKET = re.compile(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]")
-# A local AWS endpoint override (Floci): loopback, or a single-label Docker host (acca-floci).
+# A local AWS endpoint override (Floci): loopback, or a single-label Docker host (adlc-floci).
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _DOCKER_HOST = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
 # Personal access tokens: fine-grained (limited to selected repositories of one owner, recommended)
@@ -207,11 +207,11 @@ class Settings(BaseSettings):
     # an endpoint and use the default AWS credential chain of the process.
     aws_region: str = Field(default="us-east-1", validation_alias="APP_AWS_REGION")
     aws_endpoint_url: str | None = Field(default=None, validation_alias="APP_AWS_ENDPOINT_URL")
-    dynamodb_table_name: str = Field(default="acca-local-app")
-    dynamodb_checkpoint_table_name: str = Field(default="acca-local-checkpoints")
-    dynamodb_repository_mappings_table_name: str = Field(default="acca-local-repository-mappings")
-    sqs_job_queue_name: str = Field(default="acca-local-jobs")
-    s3_bucket_name: str = Field(default="acca-local-artifacts")
+    dynamodb_table_name: str = Field(default="adlc-local-app")
+    dynamodb_checkpoint_table_name: str = Field(default="adlc-local-checkpoints")
+    dynamodb_repository_mappings_table_name: str = Field(default="adlc-local-repository-mappings")
+    sqs_job_queue_name: str = Field(default="adlc-local-jobs")
+    s3_bucket_name: str = Field(default="adlc-local-artifacts")
     # Retention (DynamoDB TTL; checkpoints also an S3 lifecycle rule on their offloaded payloads).
     # Checkpoints are only needed to resume a paused attempt; a Jira delivery record only has to
     # outlive Jira's redelivery window (hours) because the Story guard is permanent.
@@ -254,7 +254,7 @@ class Settings(BaseSettings):
     # (needed for repositories under several owners). In staging and production it is injected
     # into the worker environment from AWS Secrets Manager.
     app_github_token: SecretStr | None = None
-    # The approved author AND committer of every commit ACCA creates (the worker requires both).
+    # The approved author AND committer of every commit ADLC creates (the worker requires both).
     git_commit_identity_name: str | None = None
     git_commit_identity_email: str | None = None
     # The team's delivery branch names, e.g. feature/{key} (domain/repositories/branch.py);
@@ -804,7 +804,7 @@ class Settings(BaseSettings):
         if not _local_endpoint(url):
             msg = (
                 "APP_AWS_ENDPOINT_URL must be http:// on a loopback host or a single-label"
-                " Docker host name (e.g. http://acca-floci:4566), without path or credentials"
+                " Docker host name (e.g. http://adlc-floci:4566), without path or credentials"
             )
             raise ConfigurationError(msg)
         self.aws_endpoint_url = url.rstrip("/")
@@ -830,7 +830,7 @@ class Settings(BaseSettings):
         if not _local_endpoint(url):
             msg = (
                 "BEDROCK_ENDPOINT_URL must be http:// on a loopback host or a single-label"
-                " Docker host name (e.g. http://acca-floci:4566), without path or credentials"
+                " Docker host name (e.g. http://adlc-floci:4566), without path or credentials"
             )
             raise ConfigurationError(msg)
         self.bedrock_endpoint_url = url.rstrip("/")

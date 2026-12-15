@@ -41,7 +41,7 @@ GOOD: dict[str, Any] = {
     "platform": "linux/amd64",
     "image_id": IMAGE_ID,
     "source_commit": "0123456789abcdef0123456789abcdef01234567",
-    "build_run": "https://github.com/example-org/acca/actions/runs/123456789",
+    "build_run": "https://github.com/example-org/adlc/actions/runs/123456789",
 }
 
 
@@ -157,7 +157,7 @@ def test_a_missing_node_image_is_missing(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def _s(**kw: Any) -> Settings:
-    return Settings(_env_file=None, workspace_root="/var/acca-test", **kw)
+    return Settings(_env_file=None, workspace_root="/var/adlc-test", **kw)
 
 
 def test_node_image_settings_are_validated_and_empty_is_unset() -> None:
@@ -304,7 +304,7 @@ PY_MANIFEST = ReleaseManifest.model_validate(
 def _prod(node_image: str | None, **kw: Any) -> Settings:
     s = Settings(
         _env_file=None,
-        workspace_root="/var/acca-test",
+        workspace_root="/var/adlc-test",
         workspace_image=PY_MANIFEST.reference,
         workspace_node_image=node_image,
         **kw,

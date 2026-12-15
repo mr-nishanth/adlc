@@ -1,6 +1,6 @@
 # ADR-014: Floci as the local AWS emulator
 
-> 2026-12-10: the `ACCA_` prefix was dropped from every environment variable; the AWS region and endpoint are `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL`.
+> 2026-12-10: the `ADLC_` prefix was dropped from every environment variable; the AWS region and endpoint are `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL`.
 
 Status: accepted (2026-11-27), extended by [ADR-015](ADR-015-dynamodb-sqs-s3-persistence.md); the API
 container it mentions was replaced by the webhook Lambda ([ADR-016](ADR-016-native-lambda-webhook-ingress.md)). The
@@ -18,17 +18,17 @@ without a real AWS account, real credentials or a path to real AWS.
 ## Decision
 
 - **Floci 2.5.0 is the local AWS emulator, for development and test only.** It runs in its own Compose file,
-  [`infra/docker-compose.yml`](../../infra/docker-compose.yml), as project `acca-floci`, pinned by
+  [`infra/docker-compose.yml`](../../infra/docker-compose.yml), as project `adlc-floci`, pinned by
   digest. It is a Compose project of its own; no infrastructure as code in this repository has been applied
   (`infra/terraform/local` is validate-only against Floci).
 - **What uses it.** The webhook Lambda (deployed to Floci by `scripts/deploy_webhook_lambda_floci.py`;
-  Floci runs it as a sibling container on the `acca-floci` network, endpoint `http://acca-floci:4566`;
+  Floci runs it as a sibling container on the `adlc-floci` network, endpoint `http://adlc-floci:4566`;
   ADR-016) and the worker and CLI (host, `http://127.0.0.1:4566`) through `ACCA_AWS_ENDPOINT_URL`, which Settings
   require in development and test and refuse in staging and production (ADR-015 endpoint guard). Also the
   `floci` pytest marker (`tests/integration/floci/`, helper `tests/support/floci.py`), the idempotent
   bootstrap (`infra/floci/init/`) and the validate-only Terraform. Sandboxes never reach it
   (`--network none`).
-- **Separate project and network.** Floci and every container it spawns (Lambda runtimes, the web console) sit on the `acca-floci` network and are labelled `floci=true`.
+- **Separate project and network.** Floci and every container it spawns (Lambda runtimes, the web console) sit on the `adlc-floci` network and are labelled `floci=true`.
 - **Loopback ports only.** `127.0.0.1:4566` (AWS APIs) only. The Floci entrypoint listens on `0.0.0.0`
   inside the container, so the loopback host binding is the exposure control.
 - **Dummy credentials only.** `test`/`test`, region `us-east-1`. Tests build an explicit boto3

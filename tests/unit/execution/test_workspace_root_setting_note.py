@@ -13,7 +13,7 @@ def test_a_refused_workspace_root_names_the_setting_in_the_diagnostic(tmp_path: 
     with pytest.raises(e.WorkspaceRuntimeError) as raised:
         DockerWorkspaceRuntime(
             root=missing_parent,
-            images={"python": "acca/python:1"},
+            images={"python": "adlc/python:1"},
             policy=None,  # type: ignore[arg-type]
             uid=1000,
             gid=1000,

@@ -46,7 +46,7 @@ def job_queue_name() -> str:
     try:
         return load_settings().sqs_job_queue_name
     except DeployError:
-        return os.environ.get("SQS_JOB_QUEUE_NAME", "acca-local-jobs")
+        return os.environ.get("SQS_JOB_QUEUE_NAME", "adlc-local-jobs")
 
 
 def app_table_name() -> str:
@@ -55,7 +55,7 @@ def app_table_name() -> str:
     try:
         return load_settings().dynamodb_table_name
     except DeployError:
-        return os.environ.get("DYNAMODB_TABLE_NAME", "acca-local-app")
+        return os.environ.get("DYNAMODB_TABLE_NAME", "adlc-local-app")
 
 
 NAMES = Names()

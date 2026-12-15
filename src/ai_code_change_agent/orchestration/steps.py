@@ -41,9 +41,11 @@ from ai_code_change_agent.application.attachments.report import attachment_repor
 from ai_code_change_agent.application.browser.evidence import BrowserEvidenceContext
 from ai_code_change_agent.application.changes.service import CodeChangeService
 from ai_code_change_agent.application.delivery.errors import (
+    COMMIT_SUBJECT_UNAVAILABLE,
     OPERATION_NOT_AUTHORIZED,
     PERMISSION_OPERATIONS,
     REQUIRED_PERMISSION_MISSING,
+    DeliveryError,
 )
 from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
 from ai_code_change_agent.application.delivery.naming import commit_message
@@ -465,7 +467,6 @@ _TRANSIENT = (  # failure codes of a temporary cause (the comment names an opera
     "timeout",
     "unavailable",
     "rate_limited",
-    "agent_output",
     "connection",
     "outcome",
 )
@@ -497,6 +498,17 @@ _CODE_ADVICE = {
     OPAQUE_PATH_TOUCHED: (
         "no, change the Story: it needs a symlink, a submodule or a file over 1 MiB, which the "
         "agent never reads and cannot edit; ask for changes to other files. " + _NEW_STORY
+    ),
+    # agents/coding/agent.py: the final answer, never a temporary cause
+    "agent_output_invalid": (
+        "no, change the Story or the model first: the agent's final answer was missing, or was "
+        "refused by validation 3 times in a row (for example a generic commit subject, or a plan "
+        "that lists no file to change); make the Story's requested change concrete (which "
+        "function, file or behaviour), or have an operator set a stronger LLM_MODEL. " + _NEW_STORY
+    ),
+    "agent_output_truncated": (
+        "no, fix the cause first: the agent's final answer was cut off at the output token "
+        "limit; an operator must raise LLM_MAX_OUTPUT_TOKENS (thinking shares it). " + _NEW_STORY
     ),
     "dependency_manifest_conflict": (
         "no, fix the cause first: the repository has both uv.lock and poetry.lock while "
@@ -530,7 +542,7 @@ _CODE_ADVICE.update(
     }
 )
 # Git host refusals after the Story's repository was authorised (terminal; retrying cannot help).
-_PAT = "ACCA's GitHub token (APP_GITHUB_TOKEN)"
+_PAT = "ADLC's GitHub token (APP_GITHUB_TOKEN)"
 _CODE_ADVICE.update(
     {
         REQUIRED_PERMISSION_MISSING: (
@@ -554,7 +566,7 @@ _CODE_ADVICE.update(
             "operator must issue a new token. " + _NEW_STORY
         ),
         "github_not_configured": (
-            "no, fix the cause first: ACCA has no GitHub token; an operator must set "
+            "no, fix the cause first: ADLC has no GitHub token; an operator must set "
             "APP_GITHUB_TOKEN. " + _NEW_STORY
         ),
         "github_push_permission_missing": (
@@ -564,7 +576,7 @@ _CODE_ADVICE.update(
         ),
         "repository_identity_changed": (
             "no, fix the cause first: the repository was renamed, transferred or replaced after "
-            "it was authorised; ACCA never follows it to another name. " + _NEW_STORY
+            "it was authorised; ADLC never follows it to another name. " + _NEW_STORY
         ),
         "repository_archived": (
             "no, fix the cause first: the repository was archived after it was authorised; "
@@ -600,7 +612,7 @@ _CODE_ADVICE.update(
         ),
         "provider_response_unexpected": (
             "no, an operator must check the network path to api.github.com: GitHub (or a proxy) "
-            "answered with a response ACCA cannot use (an unexpected status, an HTML page or a "
+            "answered with a response ADLC cannot use (an unexpected status, an HTML page or a "
             "truncated or changed body). " + _NEW_STORY
         ),
         **{
@@ -1946,6 +1958,7 @@ class CodeChangeSteps:
                 validation_report_sha256=report_sha,
                 revision_number=a.revision_number,
                 tests_run=tests_run,
+                suggested_subject=await self._commit_subject(a),
             ),
             commit_time=datetime.now(UTC).replace(microsecond=0),
         )
@@ -2135,7 +2148,7 @@ class CodeChangeSteps:
             a = await self._attempt(attempt_id)
         if a.is_revision:
             text = (
-                f"AI Code Change Agent updated draft pull request {result.pr_url} for "
+                f"ADLC updated draft pull request {result.pr_url} for "
                 f"{request.jira_issue_key} with review feedback (revision {a.revision_number} of "
                 f"at most {self._d.max_review_revisions}).\n"
                 f"Repository: {await self._repository_name(a)}\n"
@@ -2152,7 +2165,7 @@ class CodeChangeSteps:
             await self._revision_final(a)
             return StepResult(a.status.value)
         text = (
-            f"AI Code Change Agent created a draft pull request for {request.jira_issue_key}.\n"
+            f"ADLC created a draft pull request for {request.jira_issue_key}.\n"
             f"Repository: {await self._repository_name(a)}\n"
             f"Branch: {manifest.branch}\n"
             f"Draft PR: {result.pr_url}\n"
@@ -2311,7 +2324,7 @@ class CodeChangeSteps:
         )
         request = await self._d.changes.get_request(a.request_id)
         return (
-            f"AI Code Change Agent could not complete {request.jira_issue_key}.\n"
+            f"ADLC could not complete {request.jira_issue_key}.\n"
             f"Repository: {await self._repository_name(a)}\n"
             f"Outcome: {a.status.value} at the {stage} stage (attempt {a.number}, {a.id}).\n"
             f"Reason: {reason}\n"
@@ -2414,6 +2427,17 @@ class CodeChangeSteps:
             self._d.artifacts, self._scope(a), latest[0], latest[1], ImplementationPlan
         )
         return clarification_detail(plan)
+
+    async def _commit_subject(self, a: CodeChangeAttempt) -> str:
+        """The agent's own one-line description of what it changed (a revision has its own
+        report). Never replaced by made-up text: without it the attempt fails."""
+        latest = await self._latest_optional(a, ArtifactKind.IMPLEMENTATION_REPORT)
+        if latest is None:
+            raise DeliveryError(COMMIT_SUBJECT_UNAVAILABLE)
+        report = await load_verified(
+            self._d.artifacts, self._scope(a), latest[0], latest[1], ImplementationReport
+        )
+        return report.commit_subject
 
     async def _blocked_detail(self, a: CodeChangeAttempt) -> str:
         """The agent's own (bounded, secret-checked) summary of why it could not proceed."""
@@ -2539,7 +2563,7 @@ def _revision_failure_text(a: CodeChangeAttempt, issue_key: str, text: str) -> s
     if a.failure_code == PR_HEAD_CHANGED:
         status = (
             "The pull request's branch changed while the revision ran (or no longer matches the "
-            "recorded head): ACCA overwrote nothing and stopped. If this revision's delivery had "
+            "recorded head): ADLC overwrote nothing and stopped. If this revision's delivery had "
             "been retried after an interrupted push, its commit may already be on the branch "
             "below the new commits: check the pull request. A person must review the new "
             "commits; post a new '/revise <feedback>' comment afterwards if needed."
@@ -2557,7 +2581,7 @@ def _revision_failure_text(a: CodeChangeAttempt, issue_key: str, text: str) -> s
         )
     return "\n".join(
         [
-            f"AI Code Change Agent could not apply review feedback (revision {a.revision_number}) "
+            f"ADLC could not apply review feedback (revision {a.revision_number}) "
             f"to pull request {a.pr_url} for {issue_key}.",
             *kept,
             status,
@@ -2580,7 +2604,9 @@ def _refusal_lines(a: CodeChangeAttempt) -> str:
     """The hint of a delivery refusal that ended a DELIVERING attempt FAILED (DELIVERING cannot
     end BLOCKED, so _blocked_lines does not apply)."""
     code = a.failure_code
-    if a.status is not S.FAILED or code not in REFUSAL_CODES or code not in BLOCKED_HINTS:
+    if a.status is not S.FAILED or code not in BLOCKED_HINTS:
+        return ""
+    if code not in REFUSAL_CODES | {COMMIT_SUBJECT_UNAVAILABLE}:
         return ""
     return f"Hint ({code}): {BLOCKED_HINTS[code]}.\n"
 
@@ -2667,7 +2693,7 @@ def _minimal_failure_text(a: CodeChangeAttempt, issue_key: str, branch: str | No
     """The failure comment from the attempt record alone (its detail could not be read)."""
     advice = _EXHAUSTED_ADVICE if a.failure_code == JOB_ATTEMPTS_EXHAUSTED else _FIX_FIRST
     return (
-        f"AI Code Change Agent could not complete {issue_key}.\n"
+        f"ADLC could not complete {issue_key}.\n"
         f"Outcome: {a.status.value} (attempt {a.number}, {a.id}).\n"
         f"Reason: {a.failure_code or a.status.value.lower()}\n"
         f"{_blocked_lines(a)}"

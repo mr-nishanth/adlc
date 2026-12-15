@@ -139,6 +139,8 @@ class FakeAgent:
         self.browsers: list[Any] = []  # the browser port each run received (None: no browser)
         # What each phase run reports as spent (CodingAgent.run_usage); None: nothing counted.
         self.usage_per_run: AgentRunUsage | None = None
+        # the report's one-line description of the change (the commit subject and PR title)
+        self.commit_subject = "changed greeting text"
 
     def run_usage(self, thread_id: str) -> AgentRunUsage | None:
         return self.usage_per_run
@@ -180,7 +182,10 @@ class FakeAgent:
                 sandbox.work, path, data, create=not fs.exists_regular(sandbox.work, path)
             )
         return ImplementationReport(
-            outcome="implemented", summary="done", changed_files=sorted(edits)
+            outcome="implemented",
+            summary="done",
+            commit_subject=self.commit_subject,
+            changed_files=sorted(edits),
         )
 
 

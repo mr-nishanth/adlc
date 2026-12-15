@@ -30,9 +30,9 @@ from tests.unit.validation.test_surefire import case, suite
 
 P, B, S = CheckStatus.PASSED, CheckStatus.BLOCKED, CheckStatus.SKIPPED
 CALC_TEST = (
-    b"package acca;\nclass CalculatorTest { @Test void adds() { new Calculator().add(1, 2); } }\n"
+    b"package adlc;\nclass CalculatorTest { @Test void adds() { new Calculator().add(1, 2); } }\n"
 )
-OTHER = "src/main/java/acca/Other.java"
+OTHER = "src/main/java/adlc/Other.java"
 
 
 def change(path: str, op: ChangeOp = ChangeOp.MODIFY, content: bytes = b"x\n") -> FileChange:
@@ -43,7 +43,7 @@ def evidence(
     sources: Mapping[str, bytes | str] | None = None, passed: tuple[str, ...] = (TEST_PATH,)
 ) -> JavaEvidence:
     texts = {p: (v if isinstance(v, str) else v.decode()) for p, v in (sources or {}).items()}
-    return JavaEvidence(frozenset({"acca.CalculatorTest"}), frozenset(passed), texts)
+    return JavaEvidence(frozenset({"adlc.CalculatorTest"}), frozenset(passed), texts)
 
 
 def judge(changes: list[FileChange], ev: JavaEvidence | None) -> CheckRecord:
@@ -93,10 +93,10 @@ def test_whole_word_mentions_count(text: str) -> None:
 def test_a_test_that_did_not_pass_is_not_a_witness() -> None:
     sources: dict[str, bytes | str] = {
         TEST_PATH: CALC_TEST,
-        "src/test/java/acca/OtherTest.java": "Calculator c;",
+        "src/test/java/adlc/OtherTest.java": "Calculator c;",
     }
     record = judge(
-        [change(MAIN_PATH)], evidence(sources, passed=("src/test/java/acca/OtherTest.java",))
+        [change(MAIN_PATH)], evidence(sources, passed=("src/test/java/adlc/OtherTest.java",))
     )
     assert record.status is P  # the passed one mentions it
     assert judge([change(MAIN_PATH)], evidence({TEST_PATH: CALC_TEST}, passed=())).status is B
@@ -107,7 +107,7 @@ def test_a_passed_test_file_whose_text_was_not_read_is_not_a_witness() -> None:
 
 
 def test_a_test_in_another_module_counts() -> None:
-    path = "mod/src/test/java/acca/CalculatorTest.java"
+    path = "mod/src/test/java/adlc/CalculatorTest.java"
     record = judge([change(MAIN_PATH)], evidence({path: CALC_TEST}, passed=(path,)))
     assert record.status is P
 
@@ -135,8 +135,8 @@ def test_several_sources_all_need_a_witness() -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        "src/test/java/acca/CalculatorTest.java",
-        "src/test/java/acca/Helper.java",
+        "src/test/java/adlc/CalculatorTest.java",
+        "src/test/java/adlc/Helper.java",
         "src/test/resources/data.json",
         "src/main/resources/application.properties",
         "mod/src/main/resources/db/migration/V1__x.sql",
@@ -145,7 +145,7 @@ def test_several_sources_all_need_a_witness() -> None:
         "data/rates.csv",
         "config/app.yaml",
         "LICENSE",
-        "src/main/java/acca/package-info.java",
+        "src/main/java/adlc/package-info.java",
         "src/main/java/module-info.java",
     ],
 )
@@ -176,12 +176,12 @@ def test_the_exempt_lists_are_the_shared_ones() -> None:
         "pom.xml",
         "mod/pom.xml",
         "mvnw",
-        "src/main/kotlin/acca/Main.kt",
+        "src/main/kotlin/adlc/Main.kt",
         "scripts/build.sh",
         "src/main/webapp/app.js",
-        "src/main/java/acca/Calculator.groovy",
+        "src/main/java/adlc/Calculator.groovy",
         "build.gradle",
-        "src/main/java/acca/Thing.scala",
+        "src/main/java/adlc/Thing.scala",
     ],
 )
 def test_other_code_and_build_files_are_unsupported_whatever_the_tests_did(path: str) -> None:
@@ -220,7 +220,7 @@ async def test_a_modified_source_named_by_a_passed_test_is_deliverable(
 
 
 async def test_a_source_no_passed_test_names_blocks_the_report(tmp_path: Path) -> None:
-    other = change(OTHER, content=b"package acca;\npublic class Other { int x; }\n")
+    other = change(OTHER, content=b"package adlc;\npublic class Other { int x; }\n")
     report, _, _ = await validate(
         tmp_path, (other,), Maven(other), files=LINKED, real_coverage=True
     )
@@ -250,10 +250,10 @@ async def test_a_pom_xml_the_plan_names_reaches_coverage_and_is_unsupported(tmp_
 @pytest.mark.parametrize(
     "path",
     [
-        "src/main/java/acca/Testimonial.java",
-        "src/main/java/acca/SpeedTest.java",
-        "src/main/java/acca/CalculatorTests.java",
-        "src/main/java/acca/test/Helper.java",
+        "src/main/java/adlc/Testimonial.java",
+        "src/main/java/adlc/SpeedTest.java",
+        "src/main/java/adlc/CalculatorTests.java",
+        "src/main/java/adlc/test/Helper.java",
     ],
 )
 def test_a_production_class_with_a_test_like_name_still_needs_a_witness(path: str) -> None:

@@ -4,32 +4,32 @@
 # with APP_AWS_ENDPOINT_URL / FLOCI_ENDPOINT_URL=http://127.0.0.1:4577. Always use the fixed
 # project name and both files, from the repository root:
 #
-#   docker compose -p acca-verify --project-directory . \
+#   docker compose -p adlc-verify --project-directory . \
 #     -f infra/docker-compose.yml -f infra/verify/docker-compose.override.yml up -d --wait floci
 #   FLOCI_ENDPOINT_URL=http://127.0.0.1:4577 sh infra/floci/init/bootstrap.sh
-#   docker compose -p acca-verify ... down -v    # removes only this project
+#   docker compose -p adlc-verify ... down -v    # removes only this project
 #
-# Differences from the development stack: container acca-verify-floci on 127.0.0.1:4577 only,
-# volume acca_verify_floci_data, network acca-verify, NO Docker socket and no web
+# Differences from the development stack: container adlc-verify-floci on 127.0.0.1:4577 only,
+# volume adlc_verify_floci_data, network adlc-verify, NO Docker socket and no web
 # console sidecar, so it cannot start, see or remove any container (Lambda is unavailable).
 # `!override` replaces the lists and maps of the base file instead of merging them.
 services:
   floci:
-    container_name: acca-verify-floci
+    container_name: adlc-verify-floci
     restart: "no"
     ports: !override
       - "127.0.0.1:4577:4566"
     volumes: !override
-      - acca_verify_floci_data:/app/data
+      - adlc_verify_floci_data:/app/data
     environment:
       FLOCI_SERVICES_UI_ENABLED: "false" # Floci 2.5.0 docs/ui/index.md: no console sidecar
-      FLOCI_SERVICES_DOCKER_NETWORK: acca-verify
-    networks: !override [acca-verify]
+      FLOCI_SERVICES_DOCKER_NETWORK: adlc-verify
+    networks: !override [adlc-verify]
 
 networks: !override
-  acca-verify:
-    name: acca-verify
+  adlc-verify:
+    name: adlc-verify
 
 volumes: !override
-  acca_verify_floci_data:
-    name: acca_verify_floci_data
+  adlc_verify_floci_data:
+    name: adlc_verify_floci_data

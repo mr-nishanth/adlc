@@ -1,4 +1,4 @@
-"""Dynamic browser targets: which website a Jira Story asks ACCA to look at.
+"""Dynamic browser targets: which website a Jira Story asks ADLC to look at.
 
 Pure functions, no I/O, no model. The Story is the source of the URL; there is no list of permitted
 sites. Every URL is untrusted text: it is normalised and structurally validated here, and the

@@ -27,7 +27,7 @@ def test_non_loopback_endpoints_are_refused(url: str) -> None:
 
 def test_unique_names_differ() -> None:
     assert unique_name("t") != unique_name("t")
-    assert unique_name("acca").startswith("acca-")
+    assert unique_name("adlc").startswith("adlc-")
 
 
 def test_wait_until_returns_value_and_times_out() -> None:

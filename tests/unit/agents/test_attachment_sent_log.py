@@ -9,7 +9,7 @@ from structlog.testing import capture_logs
 from ai_code_change_agent.agents.coding.agent import CodingAgent
 from ai_code_change_agent.agents.coding.configuration import StoryAttachment
 from tests.support import attachment_files as files
-from tests.support.models import ScriptedChatModel, call
+from tests.support.models import ScriptedChatModel, final
 from tests.support.workflow import PLAN
 from tests.unit.agents.test_attachment_requests import _att, _Picky
 from tests.unit.agents.test_coding_agent import STORY, sandbox
@@ -22,7 +22,7 @@ async def test_one_record_per_request_with_ids_types_and_sizes_but_no_bytes_or_n
 ) -> None:
     png_att = _att("1", "image/png", files.png(), "customer-secret-name.png")
     pdf_att = _att("2", "application/pdf", files.pdf(1), "payroll-secret.pdf")
-    model = ScriptedChatModel(script=[call("ImplementationPlan", PLAN.model_dump(), 1)])
+    model = ScriptedChatModel(script=[final(PLAN.model_dump())])
     model.profile = {"max_input_tokens": 128_000}
     story = replace(STORY, attachments=(png_att, pdf_att))
     with capture_logs() as logs:
@@ -40,7 +40,7 @@ async def test_one_record_per_request_with_ids_types_and_sizes_but_no_bytes_or_n
 
 
 async def test_nothing_is_logged_when_the_story_has_no_attachments(tmp_path: Path) -> None:
-    model = ScriptedChatModel(script=[call("ImplementationPlan", PLAN.model_dump(), 1)])
+    model = ScriptedChatModel(script=[final(PLAN.model_dump())])
     with capture_logs() as logs:
         await CodingAgent(model).plan(
             replace(STORY, attachments=()), sandbox(tmp_path, False), thread_id="t"
@@ -58,7 +58,7 @@ async def test_after_a_probe_and_drop_retry_only_the_kept_attachments_are_logged
         return None
 
     model = _Picky(
-        script=[call("ImplementationPlan", PLAN.model_dump(), 1)],
+        script=[final(PLAN.model_dump())],
         bad=base64.b64encode(bad.content).decode(),
     )
     story = replace(STORY, attachments=(good, bad), on_attachments_rejected=record)

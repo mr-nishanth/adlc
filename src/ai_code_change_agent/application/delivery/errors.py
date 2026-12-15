@@ -12,6 +12,11 @@ PERMISSION_OPERATIONS = frozenset({"contents", "pull_requests"})
 OPERATION_NOT_AUTHORIZED = "repository_operation_not_authorized"
 
 
+# The report's commit subject is missing or generic after sanitising (the schema rejects generic
+# text, so this is a safety net); nothing is made up in its place.
+COMMIT_SUBJECT_UNAVAILABLE = "commit_subject_unavailable"
+
+
 class DeliveryError(WorkflowError):
     code = "delivery_error"
 

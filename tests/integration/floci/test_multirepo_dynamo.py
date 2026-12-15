@@ -180,7 +180,7 @@ async def test_update_child_is_compare_and_set_on_the_status(app_table: Table) -
         frozenset({ChildStatus.QUEUED}),
         status=ChildStatus.COMPLETED,
         pr_url="https://github.example/pr/1",
-        branch="acca/x",
+        branch="adlc/x",
         contract_ref="art_c",
         contract_sha256="d" * 64,
     )
@@ -188,7 +188,7 @@ async def test_update_child_is_compare_and_set_on_the_status(app_table: Table) -
     assert stored is not None and stored.status is ChildStatus.COMPLETED
     assert (stored.pr_url, stored.branch, stored.contract_sha256) == (
         "https://github.example/pr/1",
-        "acca/x",
+        "adlc/x",
         "d" * 64,
     )
     with pytest.raises(ValueError, match="unknown child fields"):

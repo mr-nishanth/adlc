@@ -352,7 +352,7 @@ def test_non_local_bedrock_endpoints_are_refused(url: str) -> None:
         "http://127.0.0.1:4566",
         "http://localhost:4566",
         "http://[::1]:4566",
-        "http://acca-floci:4566",
+        "http://adlc-floci:4566",
     ],
 )
 def test_local_bedrock_endpoints_are_accepted(url: str) -> None:

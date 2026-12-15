@@ -30,7 +30,7 @@ GOOD: dict[str, Any] = {
     "platform": "linux/amd64",
     "image_id": IMAGE_ID,
     "source_commit": "0123456789abcdef0123456789abcdef01234567",
-    "build_run": "https://github.com/example-org/acca/actions/runs/123456789",
+    "build_run": "https://github.com/example-org/adlc/actions/runs/123456789",
 }
 
 
@@ -84,11 +84,11 @@ def test_duplicate_keys_are_a_conflict_not_last_one_wins(tmp_path: Path) -> None
         {"platform": "linux/arm"},
         {"platform": "darwin/arm64"},
         {"platform": ""},
-        {"repository": "ghcr.io/example-org/acca:latest"},  # a tag
+        {"repository": "ghcr.io/example-org/adlc:latest"},  # a tag
         {"repository": f"{REPO}@{DIGEST}"},  # the digest belongs in its own field
         {"repository": "acca-execution-python"},  # no registry
-        {"repository": "GHCR.io/Example/acca"},
-        {"repository": "ghcr.io/example org/acca"},
+        {"repository": "GHCR.io/Example/adlc"},
+        {"repository": "ghcr.io/example org/adlc"},
         {"source_commit": "main"},
         {"source_commit": "0123abc"},
         {"build_run": "run 12"},

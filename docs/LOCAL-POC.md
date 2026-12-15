@@ -61,8 +61,8 @@ for the three Claude 5.5 ids above.
 
 ### Approval signing key
 
-`APPROVAL_SIGNING_KEY` signs every "this change is approved" record that ACCA saves in DynamoDB. The
-signature is checked just before ACCA pushes to GitHub, so someone who can write to the database cannot
+`APPROVAL_SIGNING_KEY` signs every "this change is approved" record that ADLC saves in DynamoDB. The
+signature is checked just before ADLC pushes to GitHub, so someone who can write to the database cannot
 fake an approval and get code pushed. For example, a record added by hand that says "`cli:alice` approved
 this change" has no valid signature, so the worker ignores it and pushes nothing. The key itself is never
 stored in the database. Create it once with `make approval-key`, keep it secret and never commit it. If
@@ -255,7 +255,7 @@ Values are passed to the command as text: quotes, `$` and `;` in them run nothin
 | `make logs` | follow the worker log | no |
 | `make infra-up` | start Floci and wait until healthy | starts a container |
 | `make infra-bootstrap` | tables, queue and DLQ, buckets (idempotent) | local resources |
-| `make infra-down` | stop Floci; data stays in volume `acca_floci_data` | stops a container |
+| `make infra-down` | stop Floci; data stays in volume `adlc_floci_data` | stops a container |
 | `make infra-status` | Floci container, tables, queues, buckets | no |
 | `make infra-logs` | follow the Floci log | no |
 | `make lambda-build` | reproducible `dist/webhook-lambda.zip` | `dist/` |

@@ -29,7 +29,7 @@ Notes:
 
 ### Naming the repository in an issue
 
-An issue names its repositories with keywords at the start of its **Summary**, and each keyword is looked up in the repository mapping table. The GitHub token (`APP_GITHUB_TOKEN`) then decides whether ACCA may touch it (setup: [SETUP-GITHUB-PAT.md](SETUP-GITHUB-PAT.md)). The description never selects a repository ([ADR-023](decisions/ADR-023-summary-keyword-repository-mapping.md)).
+An issue names its repositories with keywords at the start of its **Summary**, and each keyword is looked up in the repository mapping table. The GitHub token (`APP_GITHUB_TOKEN`) then decides whether ADLC may touch it (setup: [SETUP-GITHUB-PAT.md](SETUP-GITHUB-PAT.md)). The description never selects a repository ([ADR-023](decisions/ADR-023-summary-keyword-repository-mapping.md)).
 
 ```text
 Summary: [shop] Reject negative quantities in the cart API
@@ -246,9 +246,9 @@ The whole flow runs locally with no real AWS: Jira → ngrok → Floci HTTP API 
    ```
 
    The script refuses any endpoint that is not loopback and uses the dummy credentials `test`/`test`. It builds `dist/webhook-lambda.zip` for the host architecture (Floci runs functions on the Docker host's architecture), then creates or updates three resources:
-   - the role `acca-local-webhook-lambda`, with the Terraform policy. Floci stores the policy but does not enforce IAM;
-   - the function `acca-local-jira-webhook` (python3.12, 256 MB, 10 s). It reaches DynamoDB at `http://acca-floci:4566` from its container on the `acca-floci` network;
-   - the HTTP API `acca-local-webhook`: `POST /webhooks/jira`, AWS_PROXY payload 2.0, auto-deploy `$default` stage.
+   - the role `adlc-local-webhook-lambda`, with the Terraform policy. Floci stores the policy but does not enforce IAM;
+   - the function `adlc-local-jira-webhook` (python3.12, 256 MB, 10 s). It reaches DynamoDB at `http://adlc-floci:4566` from its container on the `adlc-floci` network;
+   - the HTTP API `adlc-local-webhook`: `POST /webhooks/jira`, AWS_PROXY payload 2.0, auto-deploy `$default` stage.
 
    The function's `JIRA_WEBHOOK_SECRET`, `JIRA_PROJECT_KEYS`, `JIRA_WEBHOOK_EVENT`, `JOB_MAX_ATTEMPTS`, `LOG_LEVEL` and `DYNAMODB_TABLE_NAME` come from your Settings (`.env`). The secret is never printed. The script prints the function ARN, the API id, the local invoke URLs and the ngrok command:
 
@@ -282,7 +282,7 @@ The whole flow runs locally with no real AWS: Jira → ngrok → Floci HTTP API 
 
    ```bash
    export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1   # dummy, this shell only
-   aws --endpoint-url http://127.0.0.1:4566 dynamodb query --table-name acca-local-app --index-name GSI1 \
+   aws --endpoint-url http://127.0.0.1:4566 dynamodb query --table-name adlc-local-app --index-name GSI1 \
      --key-condition-expression 'GSI1PK = :k' --expression-attribute-values '{":k":{"S":"ISSUEKEY#<KEY>"}}' \
      --query 'Items[].PK.S' --output text
    make costs ISSUE=<KEY>

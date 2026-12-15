@@ -228,7 +228,11 @@ async def test_same_story_same_pr_one_new_commit_on_the_same_branch(tmp_path: Pa
     ((request, number),) = ctx.publisher.updates
     assert number == 7 and request.branch == first.pr_branch and request.base_commit_sha == HEAD
     assert request.pull_request is None
-    assert "review revision 1" in request.commit_message
+    subject, _, body = request.commit_message.partition("\n")
+    assert (
+        subject == "SHOP-1 : changed greeting text"
+    )  # the revision's own report, not attempt text
+    assert "Attempt: 2\n" in body and "Review-Revision: 1\n" in body
     # the agent got the feedback as framed untrusted data, in planning and implementation
     stories = [s for s in ctx.agent.stories if s.review_feedback]
     assert len(stories) == 2 and stories[0].revision_number == 1
@@ -288,7 +292,7 @@ async def test_a_head_that_changes_during_the_revision_awaits_a_person(tmp_path:
     _, second = await ctx.attempts()
     assert second.failure_code == "pr_head_changed"
     text = ctx.reporter.reports[-1][1]
-    assert "ACCA overwrote nothing" in text and "may already be on the branch" in text
+    assert "ADLC overwrote nothing" in text and "may already be on the branch" in text
 
 
 async def test_a_head_that_changed_before_the_revision_starts_nothing(tmp_path: Path) -> None:
@@ -343,7 +347,7 @@ async def test_a_story_without_a_recorded_pull_request_is_refused(tmp_path: Path
     ctx.rig.changes.force(first.id, pr_number=None, pr_url=None, pr_branch=None, pr_head_sha=None)
     revision = await ctx.revise()
     assert revision.reason == "revision_pr_missing" and len(await ctx.attempts()) == 1
-    assert "no draft pull request delivered by ACCA" in ctx.reporter.reports[-1][1]
+    assert "no draft pull request delivered by ADLC" in ctx.reporter.reports[-1][1]
 
 
 async def test_a_multi_repository_story_is_refused(tmp_path: Path) -> None:

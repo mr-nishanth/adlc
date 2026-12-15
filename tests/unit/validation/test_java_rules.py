@@ -13,10 +13,10 @@ from ai_code_change_agent.validation.schemas import CheckKind, CheckRecord, Chec
 from tests.support.workflow import PLAN
 from tests.unit.validation.test_java_checks import FILES, MAIN_PATH, Maven, validate
 
-JAVA = "src/main/java/acca/Calculator.java"
-TEST = "src/test/java/acca/CalculatorTest.java"
+JAVA = "src/main/java/adlc/Calculator.java"
+TEST = "src/test/java/adlc/CalculatorTest.java"
 B, P = CheckStatus.BLOCKED, CheckStatus.PASSED
-EXITING = b"package acca;\npublic class Calculator {\n  void stop() { System.exit(1); }\n}\n"
+EXITING = b"package adlc;\npublic class Calculator {\n  void stop() { System.exit(1); }\n}\n"
 
 
 def tamper(
@@ -161,7 +161,7 @@ def test_a_pom_xml_the_plan_names_is_approved_like_a_conftest() -> None:
 
 
 @pytest.mark.parametrize(
-    "path", ["src/main/java/acca/Calculator.java", "README.md", "app/main.py", "package.json"]
+    "path", ["src/main/java/adlc/Calculator.java", "README.md", "app/main.py", "package.json"]
 )
 def test_ordinary_files_and_node_and_python_manifests_are_not_java_controls(path: str) -> None:
     assert not is_test_harness_control(path)

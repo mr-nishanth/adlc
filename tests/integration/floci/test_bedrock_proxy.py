@@ -99,7 +99,7 @@ def proxy(docker_ready: None) -> Iterator[Proxy]:
     }
     try:
         started = _docker(
-            "run", "-d", "--name", fake, "--label", "acca.test=s2116-bedrock-proxy",
+            "run", "-d", "--name", fake, "--label", "adlc.test=s2116-bedrock-proxy",
             "-p", "127.0.0.1:4577:4566",  # Floci's port, published by the namespace owner
             "--read-only", "--tmpfs", SIDECAR_TMP, "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges",
@@ -109,7 +109,7 @@ def proxy(docker_ready: None) -> Iterator[Proxy]:
         assert started.returncode == 0, started.stderr
         env_args = [arg for name, value in env.items() for arg in ("-e", f"{name}={value}")]
         started = _docker(
-            "run", "-d", "--name", floci, "--label", "acca.test=s2116-bedrock-proxy",
+            "run", "-d", "--name", floci, "--label", "adlc.test=s2116-bedrock-proxy",
             "--network", f"container:{fake}", *env_args, FLOCI_IMAGE,
         )  # fmt: skip
         assert started.returncode == 0, started.stderr

@@ -25,11 +25,11 @@ def _client(services: dict[str, _Stub]) -> local_status.Client:
 
 
 HEALTHY = {
-    "dynamodb": _Stub(list_tables={"TableNames": ["acca-local-app"]}, query={"Count": 0}),
-    "s3": _Stub(list_buckets={"Buckets": [{"Name": "acca-local-artifacts"}]}),
+    "dynamodb": _Stub(list_tables={"TableNames": ["adlc-local-app"]}, query={"Count": 0}),
+    "s3": _Stub(list_buckets={"Buckets": [{"Name": "adlc-local-artifacts"}]}),
     "sqs": _Stub(
         list_queues={
-            "QueueUrls": ["http://x/000/acca-local-jobs", "http://x/000/acca-local-jobs-dlq"]
+            "QueueUrls": ["http://x/000/adlc-local-jobs", "http://x/000/adlc-local-jobs-dlq"]
         },
         get_queue_url={"QueueUrl": "http://x/q"},
         get_queue_attributes={
@@ -48,7 +48,7 @@ HEALTHY = {
         }
     ),
     "apigatewayv2": _Stub(
-        get_apis={"Items": [{"Name": "acca-local-webhook", "ApiId": "abc123"}]},
+        get_apis={"Items": [{"Name": "adlc-local-webhook", "ApiId": "abc123"}]},
         get_routes={"Items": [{"RouteKey": "POST /webhooks/jira"}]},
     ),
 }
@@ -58,7 +58,7 @@ HEALTHY = {
 def test_healthy_sections_pass(section: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert local_status.main([section], client=_client(HEALTHY)) == 0
     out = capsys.readouterr().out
-    expected = {"infra": "acca-local-app", "lambda": "abc123", "queue": "2 waiting, 1 in flight"}
+    expected = {"infra": "adlc-local-app", "lambda": "abc123", "queue": "2 waiting, 1 in flight"}
     assert expected[section] in out
 
 
@@ -96,8 +96,8 @@ def test_unreachable_floci_is_reported_without_a_traceback(
 
 @pytest.fixture(autouse=True)
 def _default_queue_name(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(local_status, "job_queue_name", lambda: "acca-local-jobs")
-    monkeypatch.setattr(local_status, "app_table_name", lambda: "acca-local-app")
+    monkeypatch.setattr(local_status, "job_queue_name", lambda: "adlc-local-jobs")
+    monkeypatch.setattr(local_status, "app_table_name", lambda: "adlc-local-app")
 
 
 def _outbox_client(counts: dict[str, int], pages: int = 1) -> local_status.Client:

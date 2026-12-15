@@ -230,7 +230,7 @@ async def test_a_repository_named_by_a_pom_is_never_contacted(
 async def test_an_unreachable_repository_setting_is_a_network_failure_never_a_pass(
     tmp_path: Path,
 ) -> None:
-    broken = "https://repo.acca-unreachable.invalid/maven2"
+    broken = "https://repo.adlc-unreachable.invalid/maven2"
     work = tmp_path / "work"
     shutil.copytree(FIXTURES / "junit5", work)
     chain = MavenDependencyToolchain(

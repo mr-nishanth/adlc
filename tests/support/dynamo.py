@@ -30,7 +30,7 @@ def local_clients(endpoint: str) -> AwsClients:
     return AwsClients(Settings(_env_file=None, app_env="test", APP_AWS_ENDPOINT_URL=endpoint))
 
 
-def create_table(client: Any, schema_name: str = "acca-app") -> str:
+def create_table(client: Any, schema_name: str = "adlc-app") -> str:
     name = unique_name("s2116")
     client.create_table(TableName=name, **schema(schema_name))
     client.get_waiter("table_exists").wait(
@@ -50,7 +50,7 @@ def floci() -> str:
 
 @pytest.fixture
 def app_table(floci: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Table]:
-    """A fresh application table (schema `acca-app`), deleted after the test."""
+    """A fresh application table (schema `adlc-app`), deleted after the test."""
     monkeypatch.setenv("AWS_PROFILE", "does-not-exist")
     monkeypatch.setenv("AWS_ENDPOINT_URL", "http://203.0.113.1:1")
     aws = local_clients(floci)

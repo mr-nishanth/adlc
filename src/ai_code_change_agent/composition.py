@@ -244,7 +244,7 @@ def build_browser_provider(
 ) -> BrowserProvider | None:
     """The disposable-browser provider, or None when this process runs without a browser (then no
     Story ever starts one). The hard-deny policy is the platform's plus the owner's additions plus
-    ACCA's own configured endpoints; there is no list of permitted websites."""
+    ADLC's own configured endpoints; there is no list of permitted websites."""
     if not browser_in_use(settings):
         return None
     own_hosts, own_ports, own_ips = endpoint_denials(
@@ -463,7 +463,7 @@ def build_baseline_provider(
 
 
 def commit_identity(settings: Settings) -> CommitIdentity:
-    """The configured author and committer of ACCA's commits. There is no default identity."""
+    """The configured author and committer of ADLC's commits. There is no default identity."""
     name, email = settings.git_commit_identity_name, settings.git_commit_identity_email
     if name is None or email is None:
         msg = (

@@ -8,7 +8,7 @@ GIT_COMMIT_IDENTITY_NAME=<name>
 GIT_COMMIT_IDENTITY_EMAIL=<email-address>
 ```
 
-The commit identity is the author and committer of every commit ACCA creates; the worker does not start without both. Changing it while a delivery is being retried causes `branch_conflict`, so drain jobs first. Never put a real token in a document, a ticket or a commit; `.env` is git-ignored.
+The commit identity is the author and committer of every commit ADLC creates; the worker does not start without both. Changing it while a delivery is being retried causes `branch_conflict`, so drain jobs first. Never put a real token in a document, a ticket or a commit; `.env` is git-ignored.
 
 **Limits to plan for:** an organisation may require an administrator to approve a fine-grained token (pending tokens read public resources only, and the token cannot query its own approval state); the token has an expiry to rotate; its Pull requests grant cannot be read without writing (see "No probing").
 
@@ -26,7 +26,7 @@ GitHub > Settings > Developer settings > Personal access tokens > Fine-grained t
 
 Why each permission is needed (GitHub REST docs, "Permissions required for fine-grained personal access tokens", checked 2026-12-01):
 
-| Call made by ACCA | Permission |
+| Call made by ADLC | Permission |
 |---|---|
 | `GET /repos/{owner}/{repo}` (live authorisation at intake), `GET /repositories/{id}` (identity, archived, default branch; re-checks) | Metadata read |
 | `GET git/ref/heads/{branch}`, `GET git/commits/{sha}`, `GET git/trees/{sha}`, `GET git/blobs/{sha}`, `GET tarball/{sha}` (baseline, delivery checks) | Contents read |
@@ -34,7 +34,7 @@ Why each permission is needed (GitHub REST docs, "Permissions required for fine-
 | `GET pulls`, `GET pulls/{number}` (duplicate-PR reconciliation, re-read) | Pull requests read |
 | `POST pulls` (draft PR) | Pull requests write |
 
-`POST git/refs` additionally needs Workflows write only for commits that touch `.github/workflows/`; ACCA refuses those paths (protected paths), so Workflows is not granted.
+`POST git/refs` additionally needs Workflows write only for commits that touch `.github/workflows/`; ADLC refuses those paths (protected paths), so Workflows is not granted.
 
 ## Classic tokens
 
@@ -45,7 +45,7 @@ A classic token (`ghp_...`) works in `APP_GITHUB_TOKEN` with no extra setting. I
 
 ## Give it to the worker
 
-- **Local development:** `APP_GITHUB_TOKEN` in `.env` (git-ignored; never commit, print or paste it). The worker and the CLI read it through `Settings` as a `SecretStr`. ACCA does not read `GITHUB_TOKEN` or `GH_TOKEN`.
+- **Local development:** `APP_GITHUB_TOKEN` in `.env` (git-ignored; never commit, print or paste it). The worker and the CLI read it through `Settings` as a `SecretStr`. ADLC does not read `GITHUB_TOKEN` or `GH_TOKEN`.
 - **Staging and production:** store the token in **AWS Secrets Manager** and inject it into the **worker** process environment as `APP_GITHUB_TOKEN` at start (LIVE_ENVIRONMENT_UNVERIFIED). The worker IAM role gets `secretsmanager:GetSecretValue` on that one secret ARN only (plus `kms:Decrypt` on its key if a customer-managed key is used). The webhook ingress never receives it. This is documentation only: no Secrets Manager integration or infrastructure exists in this repository yet (see docs/aws/AWS-DEPLOYMENT-READINESS.md).
 - **Rotation:** generate a new token with the same repositories and permissions, replace the secret (or `.env` value), restart the worker, then revoke the old token. `uv run ai-code-change github verify` checks the token.
 
@@ -67,7 +67,7 @@ Least privilege compared with the App: a PAT cannot be down-scoped per call, so 
 
 An issue only names keywords in its Summary, which the mapping table turns into `owner/repo` values (see [GETTING-STARTED.md](GETTING-STARTED.md#naming-the-repository-in-an-issue)). GitHub itself says whether the token may use it:
 
-1. **Intake (all-or-nothing preflight).** For every mapped repository, `LiveRepositoryResolver` makes one `GET /repos/{owner}/{repo}` with the token. A private repository not selected in a fine-grained token answers 404. A **public** repository is readable by any token, so ACCA also requires a public target in the token's `GET /user/repos` list (all pages, read once per owner per job): absent is `repository_not_accessible`; a list that cannot be read fails closed (`github_grant_unverifiable`, or `github_rate_limited` / `github_unavailable`, retried). That `/user/repos` lists exactly a fine-grained token's selection is LIVE_ENVIRONMENT_UNVERIFIED. `permissions.pull` false is `github_access_denied`, `permissions.push` false is `github_push_permission_missing` (these flags reflect the token user's role, not the token's grants). One failure refuses the whole issue before any branch, clone or PR; a safe record per repository (owner, visible, pull, push, code; never the token) is logged and stored on the multi-repository parent. On 200 the worker stores the authorised target on the request and the attempt: provider, canonical owner/name (GitHub's casing), immutable GitHub repository id, default branch and the time. The ACCA repository id is derived from the GitHub id, so keys, approval seals and the cost ledger stay stable. The token is never stored. Archived repositories and a primary language that is not Python (other languages are [not built yet](PYTHON-EXECUTION-AND-RESEARCH.md#todo-other-languages)) are refused (`repository_profile_unsupported`); a repository that reports no language is accepted. The built-in default Python profile applies.
+1. **Intake (all-or-nothing preflight).** For every mapped repository, `LiveRepositoryResolver` makes one `GET /repos/{owner}/{repo}` with the token. A private repository not selected in a fine-grained token answers 404. A **public** repository is readable by any token, so ADLC also requires a public target in the token's `GET /user/repos` list (all pages, read once per owner per job): absent is `repository_not_accessible`; a list that cannot be read fails closed (`github_grant_unverifiable`, or `github_rate_limited` / `github_unavailable`, retried). That `/user/repos` lists exactly a fine-grained token's selection is LIVE_ENVIRONMENT_UNVERIFIED. `permissions.pull` false is `github_access_denied`, `permissions.push` false is `github_push_permission_missing` (these flags reflect the token user's role, not the token's grants). One failure refuses the whole issue before any branch, clone or PR; a safe record per repository (owner, visible, pull, push, code; never the token) is logged and stored on the multi-repository parent. On 200 the worker stores the authorised target on the request and the attempt: provider, canonical owner/name (GitHub's casing), immutable GitHub repository id, default branch and the time. The ADLC repository id is derived from the GitHub id, so keys, approval seals and the cost ledger stay stable. The token is never stored. Archived repositories and a primary language that is not Python (other languages are [not built yet](PYTHON-EXECUTION-AND-RESEARCH.md#todo-other-languages)) are refused (`repository_profile_unsupported`); a repository that reports no language is accepted. The built-in default Python profile applies.
 2. **Baseline read.** Every pin, workspace build and fresh validation baseline re-reads the repository **by id** (`GET /repositories/{id}`) and checks id, name, archived and the default branch. A removed grant is `repository_operation_not_authorized`; a rename or transfer is `repository_identity_changed`; an archive is `repository_archived`.
 3. **Before push.** The publisher re-checks before its first write (blobs, tree, commit, ref).
 4. **Before the pull request.** The publisher checks again immediately before `POST pulls` (only when a PR is to be created).
@@ -75,7 +75,7 @@ An issue only names keywords in its Summary, which the mapping table turns into 
 
 The agent, its tools and the sandbox never receive a repository, owner, branch or remote argument. The target is fixed on the attempt before the agent runs.
 
-**No probing.** Write permission cannot be proven without writing, so ACCA does not create a test branch or PR. A missing Contents write or Pull requests write permission surfaces at the write itself: GitHub answers 403 and the attempt stops with `github_required_permission_missing`, naming Contents or Pull requests in the Jira report. A read-only token therefore passes intake and the baseline and fails at delivery.
+**No probing.** Write permission cannot be proven without writing, so ADLC does not create a test branch or PR. A missing Contents write or Pull requests write permission surfaces at the write itself: GitHub answers 403 and the attempt stops with `github_required_permission_missing`, naming Contents or Pull requests in the Jira report. A read-only token therefore passes intake and the baseline and fails at delivery.
 
 ## Diagnosing GitHub permission errors
 

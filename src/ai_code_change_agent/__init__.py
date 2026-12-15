@@ -1,3 +1,3 @@
-"""AI Code Change Agent."""
+"""ADLC."""
 
 __version__ = "0.1.0"
