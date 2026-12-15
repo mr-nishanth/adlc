@@ -75,7 +75,10 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
 - An AWS account and region, and credentials for Terraform (SSO, not access keys in files).
 - An existing VPC and subnet with outbound internet access (NAT gateway, or a public subnet with
   `associate_public_ip_address = true`).
-- Bedrock model access, the model or inference profile id, and its ARNs.
+- Bedrock model access, the model or inference profile id, and its ARNs. The model, and
+  `LLM_FALLBACK_MODEL` if set, must support structured outputs on bedrock-runtime (the model card's
+  feature list; [Bedrock structured outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)); see `LLM_MODEL` in
+  [CONFIGURATION.md](../CONFIGURATION.md).
 - Jira site URL, account email, API token and project keys; a GitHub token
   ([SETUP-GITHUB-PAT.md](../SETUP-GITHUB-PAT.md)); the commit author name and email.
 - The instance must be able to pull the approved images named in `release/*.json` from GHCR. If the

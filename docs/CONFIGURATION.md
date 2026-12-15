@@ -72,8 +72,8 @@ These are the keys of [`.env.example`](../.env.example), except `JIRA_OPTIONS_FI
 | `GIT_COMMIT_IDENTITY_NAME` | - |  | worker | **Required**. Name of the author and committer of every commit (1-100 printable characters, no `<` or `>`). No default. The worker needs it to start. Changing it while a delivery is being retried causes `branch_conflict`; drain jobs first. |
 | `GIT_COMMIT_IDENTITY_EMAIL` | - |  | worker | **Required**. Email of the same commit identity. No default. The worker needs it to start. |
 | `LLM_PROVIDER` | `anthropic` |  | worker (validated by all) | Required: bedrock for the worker in staging/production. anthropic (Claude API: local development and tests), bedrock (AWS Bedrock: the worker refuses to start in staging/production with any other provider; the Lambda needs no provider). |
-| `LLM_MODEL` | - |  | worker | **Required**. Model id, e.g. claude-haiku-5-5 (anthropic) or a Bedrock model or inference-profile id. Never hard-coded. Haiku 5.5, Sonnet 5.5 and Opus 5.5 are priced; any other id is reported as unknown cost until `LLM_PRICING_FILE` prices it. |
-| `LLM_FALLBACK_MODEL` | - |  | worker | Optional second model of the same provider, asked only when a call to `LLM_MODEL` fails after `LLM_MAX_RETRIES` (LangChain `ModelFallbackMiddleware`, [Deep Agents fault tolerance](https://docs.langchain.com/oss/python/deepagents/fault-tolerance)). Same endpoint, credentials, timeout and retries. Its cost counts against `LLM_MAX_COST_PER_PHASE_USD` and is recorded under its own model id; a fallback answer is one model call of `DEEP_AGENT_MAX_MODEL_CALLS`. It needs a price (built in for `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`; any other id, including a Bedrock id, needs an `LLM_PRICING_FILE` entry) or the worker does not start. Empty: no fallback. |
+| `LLM_MODEL` | - |  | worker | **Required**. Model id, e.g. claude-haiku-5-5 (anthropic) or a Bedrock model or inference-profile id. Never hard-coded. Haiku 5.5, Sonnet 5.5 and Opus 5.5 are priced; any other id is reported as unknown cost until `LLM_PRICING_FILE` prices it. It must be a model that supports structured outputs (the coding agent asks every call for the provider's native structured output): on the Claude API one listed on [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), on Bedrock one whose model card lists "Structured outputs" for bedrock-runtime ([Bedrock structured outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)). Claude Sonnet 4.5, for example, is not listed and every call fails with a 400. Nothing checks this at start. |
+| `LLM_FALLBACK_MODEL` | - |  | worker | Optional second model of the same provider, asked only when a call to `LLM_MODEL` fails after `LLM_MAX_RETRIES` (LangChain `ModelFallbackMiddleware`, [Deep Agents fault tolerance](https://docs.langchain.com/oss/python/deepagents/fault-tolerance)). Same endpoint, credentials, timeout and retries. Its cost counts against `LLM_MAX_COST_PER_PHASE_USD` and is recorded under its own model id; a fallback answer is one model call of `DEEP_AGENT_MAX_MODEL_CALLS`. It needs a price (built in for `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`; any other id, including a Bedrock id, needs an `LLM_PRICING_FILE` entry) or the worker does not start. It must support structured outputs, like `LLM_MODEL`. Empty: no fallback. |
 | `ANTHROPIC_API_KEY` | - | **yes** | worker | Required: when LLM_PROVIDER=anthropic. Claude API key. |
 | `BEDROCK_REGION` | - |  | worker | Required: when LLM_PROVIDER=bedrock. AWS region of Bedrock, e.g. us-east-1. |
 | `LLM_MAX_COST_PER_PHASE_USD` | `2.0` |  | worker | USD per agent phase run; Bedrock ids use the matching Claude list price. |
@@ -274,7 +274,7 @@ Two providers only: `anthropic` (Claude API, local development and tests) and `b
 | `BEDROCK_ENDPOINT_URL` | - |  | worker | Must be unset in staging/production. development/test only: Bedrock through the local Floci proxy (e.g. http://127.0.0.1:4566), needs LLM_PROVIDER=bedrock; unset = real Bedrock. A proxied call is a real, paid model call. Floci's `proxy` backend forwards Converse to an OpenAI-compatible endpoint; the client uses the dummy credentials `test`/`test` and usage rows are recorded as provider `bedrock-floci`. Same guard as `APP_AWS_ENDPOINT_URL`. Owner authorisation needed. |
 | `LLM_REQUEST_TIMEOUT_SECONDS` | `180` |  | worker | Time limit of one model request. |
 | `LLM_MAX_RETRIES` | `2` |  | worker | Model request retries (0..10). |
-| `LLM_MAX_OUTPUT_TOKENS` | `8192` |  | worker | Output tokens per model call. |
+| `LLM_MAX_OUTPUT_TOKENS` | `8192` |  | worker | Output tokens per model call (thinking included). A final answer cut at this limit is incomplete JSON and is not retried: the phase ends as `agent_output_truncated`. |
 | `LLM_CONTEXT_TOKENS` | `128000` |  | worker | Model input window: drives summarisation (85%) and tool-output trimming (50%). Set as the model profile's `max_input_tokens`; Deep Agents keeps 10% after summarising, and the agent keeps the last five tool outputs. |
 | `LLM_REQUESTS_PER_MINUTE` | (unlimited) |  | worker | Client-side pacing of model calls (empty = unlimited). `InMemoryRateLimiter` on the model spaces calls before the provider rate-limits. |
 | `LLM_PRICING_FILE` | (built-in table) |  | worker, CLI | Optional JSON price list (absolute, `~/` or checkout-relative; empty = unset) that replaces the built-in table. Leave empty for `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`. See [Price file](#price-file-llm_pricing_file). Built-in table: `application/costs/pricing.py`, version `anthropic-api-2026-11-25`. |
@@ -282,7 +282,7 @@ Two providers only: `anthropic` (Claude API, local development and tests) and `b
 
 #### Price file (`LLM_PRICING_FILE`)
 
-Leave it empty for `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`: their prices are built in. Their Bedrock ids (for example `us.anthropic.claude-sonnet-5-5-v1:0`) need no file for the cost cap, which uses the same list price, but reports show their cost as unknown, and such an id cannot be `LLM_FALLBACK_MODEL` until a file prices it. Set a file only for that, for another model, or when your prices differ.
+Leave it empty for `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`: their prices are built in. Their Bedrock ids (for example `us.anthropic.claude-sonnet-5-5`) need no file for the cost cap, which uses the same list price, but reports show their cost as unknown, and such an id cannot be `LLM_FALLBACK_MODEL` until a file prices it. Set a file only for that, for another model, or when your prices differ.
 
 The file **replaces** the built-in table; it is not merged with it. List every model you use. Rates are USD per million tokens; all five are required, `long_context` and `long_context_threshold` are optional. The numbers below are examples: put your own.
 
@@ -299,7 +299,7 @@ The file **replaces** the built-in table; it is not merged with it. List every m
       },
       "long_context_threshold": 100000
     },
-    "us.anthropic.claude-sonnet-5-5-v1:0": {
+    "us.anthropic.claude-sonnet-5-5": {
       "input": "2.00", "output": "10.00",
       "cache_write_5m": "2.50", "cache_write_1h": "4.00", "cache_read": "0.10"
     }
