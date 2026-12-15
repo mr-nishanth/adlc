@@ -159,7 +159,8 @@ def tool_use(name: str, args: dict[str, Any], i: int) -> dict[str, Any]:
 def scripted(
     turns: list[tuple[str, dict[str, Any]]],
 ) -> Callable[[httpx2.Request], httpx2.Response]:
-    """Turn n answers request n; the last turn should be the ImplementationPlan."""
+    """Turn n answers request n; the last turn should be the ImplementationPlan, which comes back
+    as Claude's native structured output (JSON text), not as a tool call."""
     it: Iterator[tuple[str, dict[str, Any]]] = iter(turns)
     count = 0
 
@@ -167,7 +168,11 @@ def scripted(
         nonlocal count
         count += 1
         name, args = next(it)
-        return httpx2.Response(200, json=tool_use(name, args, count))
+        body = tool_use(name, args, count)
+        if name in {"ImplementationPlan", "ImplementationReport"}:
+            body["content"] = [{"type": "text", "text": json.dumps(args, default=str)}]
+            body["stop_reason"] = "end_turn"
+        return httpx2.Response(200, json=body)
 
     return respond
 

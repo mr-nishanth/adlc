@@ -40,13 +40,15 @@ from langchain.agents.middleware import (
     ContextEditingMiddleware,
     ModelCallLimitMiddleware,
     ModelFallbackMiddleware,
+    ModelResponse,
     TodoListMiddleware,
     ToolCallLimitMiddleware,
+    hook_config,
 )
-from langchain.agents.structured_output import ToolStrategy
+from langchain.agents.structured_output import ProviderStrategy, StructuredOutputValidationError
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, ValidationError
 
@@ -223,37 +225,69 @@ class ToolTrace(AgentMiddleware[Any, Any, Any]):
         return result
 
 
-# The SDK's two retried structured-output errors (langchain agents/structured_output.py), as it
-# words the ToolMessages it feeds back: bad arguments, and two or more answers in one turn.
-_SO_ERRORS = (
-    "Error: Failed to parse structured output",
-    "Error: Model incorrectly returned multiple structured responses",
-)
+# Names the user message that answers a refused final answer (see RefusedAnswerFeedback).
+_REFUSED = "structured_output_refused"
+
+
+def _is_refusal(message: object) -> bool:
+    return isinstance(message, HumanMessage) and message.name == _REFUSED
+
+
+class RefusedAnswerFeedback(AgentMiddleware[Any, Any, Any]):
+    """Answers a refused final answer instead of failing the run. The agent's structured output
+    is the provider's native JSON output (ProviderStrategy); LangChain validates it locally and
+    raises StructuredOutputValidationError when it does not validate (for example a generic
+    commit_subject), with no retry of its own. This keeps the refused answer and adds a user
+    message with the reason, so BoundStructuredOutputRetries sends the model back. Listed after
+    ModelFallbackMiddleware so a refusal never switches to the fallback model."""
+
+    @staticmethod
+    def _answered(exc: StructuredOutputValidationError) -> ModelResponse[Any]:
+        reason = HumanMessage(
+            content=f"Error: your final answer was refused: {exc.source}\n"
+            "Please fix your mistakes and answer again.",
+            name=_REFUSED,
+        )
+        return ModelResponse(result=[exc.ai_message, reason])
+
+    def wrap_model_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+        try:
+            return handler(request)
+        except StructuredOutputValidationError as exc:
+            return self._answered(exc)
+
+    async def awrap_model_call(self, request: Any, handler: Callable[[Any], Awaitable[Any]]) -> Any:
+        try:
+            return await handler(request)
+        except StructuredOutputValidationError as exc:
+            return self._answered(exc)
 
 
 class BoundStructuredOutputRetries(AgentMiddleware[Any, Any, Any]):
-    """Stops a run whose final structured answer keeps being refused. The SDK feeds each error
-    back and retries without a limit (observed: 176 identical retries); after `limit` consecutive
-    failed turns the run ends as agent_output_invalid instead of burning tokens. A turn is one
-    model answer; it failed when every ToolMessage answering it is one of those errors."""
+    """Sends the model back after a refused final answer (RefusedAnswerFeedback) and stops a run
+    whose final answer keeps being refused: after `limit` consecutive refusals the run ends as
+    agent_output_invalid instead of burning tokens (an unbounded loop was observed: 176
+    retries). The bound is this project's, not LangChain's. Each retry is a normal model step,
+    so the model-call cap and the cost budget count it."""
 
     def __init__(self, limit: int = 3) -> None:
         super().__init__()
         self.limit = limit
 
     def _check(self, state: Any) -> None:
-        failures = 0
-        answers: list[bool] = []  # of the turn being read, newest first: is each one an error?
+        refusals = 0
         for message in reversed(state.get("messages", []) if isinstance(state, dict) else []):
-            if isinstance(message, ToolMessage):
-                answers.append(str(message.content).startswith(_SO_ERRORS))
-                continue
-            if not isinstance(message, AIMessage) or not all(answers):
-                break
-            failures += bool(answers)
-            answers = []
-        if failures >= self.limit:
+            if _is_refusal(message):
+                refusals += 1
+            elif not (isinstance(message, AIMessage) and not message.tool_calls):
+                break  # anything but a refused answer and its refusal ends the streak
+        if refusals >= self.limit:
             raise AgentRunError("agent_output_invalid")
+
+    @staticmethod
+    def _again(state: Any) -> dict[str, Any] | None:
+        messages = state.get("messages", []) if isinstance(state, dict) else []
+        return {"jump_to": "model"} if messages and _is_refusal(messages[-1]) else None
 
     def before_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
         self._check(state)
@@ -262,6 +296,14 @@ class BoundStructuredOutputRetries(AgentMiddleware[Any, Any, Any]):
     async def abefore_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
         self._check(state)
         return None
+
+    @hook_config(can_jump_to=["model"])
+    def after_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+        return self._again(state)
+
+    @hook_config(can_jump_to=["model"])
+    async def aafter_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+        return self._again(state)
 
 
 def task_message(task: str, attachments: tuple[StoryAttachment, ...] = ()) -> HumanMessage:
@@ -509,6 +551,7 @@ class CodingAgent:
             # Inside both limits: a fallback answer is the same model step, so the model-call cap
             # covers it. Outside the counter, which counts every attempt.
             middleware.append(ModelFallbackMiddleware(self._fallback_model))
+        middleware.append(RefusedAnswerFeedback())
         middleware.append(counter)
         middleware.append(ToolTrace(thread_id))
         if not planning:
@@ -529,14 +572,13 @@ class CodingAgent:
             # implementation is long and multi-step: give it the built-in todo list; planning
             # already returns a structured TODO list in its plan.
             middleware=middleware,
-            # One explicit strategy on every model: a ToolStrategy feeds a schema refusal (such
-            # as a generic commit_subject) back as a ToolMessage and the model answers again
-            # (BoundStructuredOutputRetries bounds it). A bare schema is AutoStrategy, which picks
-            # ProviderStrategy for models with native structured output (Sonnet 5.5): that path
-            # raises StructuredOutputValidationError instead of retrying.
-            response_format=ToolStrategy(
-                schema=ImplementationPlan if planning else ImplementationReport,
-                handle_errors=True,
+            # The provider's native structured output (output_config.format) on every model:
+            # never forced tool use (ToolStrategy binds tool_choice "any"), which Fable 5.1/5.2,
+            # Mythos 5.1/5.2, Opus 5.5 and Sonnet 5.5 reject with a 400; structured outputs are
+            # documented for every current Claude model (docs/ARCHITECTURE-DECISIONS.md). A
+            # refused answer is sent back by RefusedAnswerFeedback + BoundStructuredOutputRetries.
+            response_format=ProviderStrategy(
+                schema=ImplementationPlan if planning else ImplementationReport
             ),
             # no checkpointer on purpose: tool results hold raw screenshot base64 and the
             # Story's attachments, which must not be persisted in checkpoints

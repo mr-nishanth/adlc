@@ -20,7 +20,7 @@ from ai_code_change_agent.execution.docker.sandbox import (
     SandboxLimits,
     SandboxManager,
 )
-from tests.support.models import ScriptedChatModel, call
+from tests.support.models import ScriptedChatModel, call, final
 from tests.unit.execution.fakes import ListBaseline, spec
 
 pytestmark = pytest.mark.docker
@@ -151,7 +151,7 @@ async def test_the_deep_agent_plans_and_implements_inside_the_real_sandbox(
         script=[
             call("read_file", {"file_path": "/workspace/app/greeting.py"}, 1),
             call("write_file", {"file_path": "/workspace/evil.txt", "content": "x"}, 2),
-            call("ImplementationPlan", plan, 3),
+            final(plan),
         ]
     )
     ro = await start(box, writable=False)
@@ -184,7 +184,7 @@ async def test_the_deep_agent_plans_and_implements_inside_the_real_sandbox(
             call(
                 "execute", {"command": "python3 -c 'import app.greeting as g; print(g.greet())'"}, 2
             ),
-            call("ImplementationReport", report, 3),
+            final(report),
         ]
     )
     rw = await start(box, writable=True)

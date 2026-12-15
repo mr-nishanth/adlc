@@ -109,8 +109,8 @@ class ImplementationReport(BaseModel):
     # One line saying what really changed; becomes the commit subject and pull request title
     # after structural sanitising (naming.commit_subject), cut at 72 characters there. Required
     # (and checked by the same naming.is_specific) unless the outcome is "blocked", where no
-    # commit is made. The agent runs with an explicit ToolStrategy, which feeds a refusal
-    # (generic text) back to the model as a ToolMessage so it answers again.
+    # commit is made. A refusal (generic text) goes back to the model as a message and it answers
+    # again, at most 3 times in a row (agents/coding/agent.py BoundStructuredOutputRetries).
     commit_subject: str = Field(default="", max_length=1000)
     changed_files: StrList = Field(default_factory=list, max_length=200)
     tests_added_or_updated: StrList = Field(default_factory=list, max_length=100)

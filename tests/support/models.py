@@ -1,6 +1,7 @@
 """A scripted, tool-calling chat model for agent tests (no provider, no network), and a fake
 HTTP layer for the real provider clients."""
 
+import json
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -43,6 +44,12 @@ class ScriptedChatModel(BaseChatModel):
 
 def call(name: str, args: dict[str, Any], i: int) -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"call_{i}"}])
+
+
+def final(answer: dict[str, Any]) -> AIMessage:
+    """The agent's final structured answer as the provider's native structured output returns
+    it: JSON text, no tool call."""
+    return AIMessage(content=json.dumps(answer, default=str))
 
 
 def anthropic_over_fake_http(

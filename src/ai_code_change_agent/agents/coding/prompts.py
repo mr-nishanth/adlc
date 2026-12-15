@@ -140,8 +140,8 @@ Repair failures within your budget, inspect your final diff, then return the str
 implementation report. Its `commit_subject` is one short line (about 50 characters, no Jira key,
 no trailing period) that names WHAT changed: the function, class, file or behaviour. Good:
 "changed method name from load_ro to load_arc_ro", "add retry to publisher". Bad: "update code",
-"fix issue", "fix bugs": generic text is refused, and the refusal comes back to you as the tool
-result so you answer again. It becomes the commit subject and the pull request title word for
+"fix issue", "fix bugs": generic text is refused, and the refusal comes back to you as a message
+so you answer again. It becomes the commit subject and the pull request title word for
 word. When the outcome is "blocked" nothing is committed: leave `commit_subject` empty."""
 )
 

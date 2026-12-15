@@ -47,7 +47,7 @@ from tests.support import jira_rest
 from tests.support.fake_github import DOWNLOAD_HOST, FAKE_PAT, FakeGitHub
 from tests.support.jira import EVENT, SECRET
 from tests.support.mappings import keyword_for, summary_for
-from tests.support.models import ScriptedChatModel
+from tests.support.models import ScriptedChatModel, final
 
 IMAGE_DEFAULT = "ai-code-change-agent/execution-python:0.3.0"
 ISSUE_KEY = "SHOP-1"
@@ -165,10 +165,15 @@ def tool_turn(name: str, args: dict[str, Any], n: int, content: str = "") -> AIM
     )
 
 
+def final_turn(answer: dict[str, Any], n: int) -> AIMessage:
+    """The agent's final structured answer: JSON text (Claude's native structured output)."""
+    return reply(final(answer), n)
+
+
 def planning_script() -> list[AIMessage]:
     return [
         tool_turn("read_file", {"file_path": "/workspace/app/greeting.py"}, 1, content=BIG),
-        tool_turn("ImplementationPlan", PLAN, 2),
+        final_turn(PLAN, 2),
     ]
 
 
@@ -183,7 +188,7 @@ def implementation_script() -> list[AIMessage]:
             },
             3,
         ),
-        tool_turn("ImplementationReport", REPORT, 4),
+        final_turn(REPORT, 4),
     ]
 
 

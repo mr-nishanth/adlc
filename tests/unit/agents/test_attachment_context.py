@@ -14,7 +14,7 @@ from ai_code_change_agent.agents.coding.agent import CodingAgent
 from ai_code_change_agent.agents.coding.configuration import StoryAttachment
 from ai_code_change_agent.domain import attachments as rules
 from tests.support import attachment_files as files
-from tests.support.models import ScriptedChatModel, call
+from tests.support.models import ScriptedChatModel, call, final
 from tests.support.workflow import PLAN
 from tests.unit.agents.test_coding_agent import STORY, sandbox
 
@@ -35,9 +35,7 @@ def _blocks(prompt: list[BaseMessage]) -> list[str]:
 
 
 def _model() -> ScriptedChatModel:
-    model = ScriptedChatModel(
-        script=[call("ls", {"path": "/"}, 1), call("ImplementationPlan", PLAN.model_dump(), 2)]
-    )
+    model = ScriptedChatModel(script=[call("ls", {"path": "/"}, 1), final(PLAN.model_dump())])
     model.profile = {"max_input_tokens": 128_000}  # as providers/llm/factory.py sets it
     return model
 
