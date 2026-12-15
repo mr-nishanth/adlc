@@ -61,6 +61,16 @@ RUN ln -s /opt/maven/bin/mvn /usr/local/bin/mvn
 # An empty, root-owned directory: MAVEN_BASEDIR points at it so a repository's .mvn is ignored.
 RUN mkdir /opt/maven-basedir && chmod 555 /opt/maven-basedir
 
+# The trusted prefetch step (execution/docker/maven_dependencies.py runs it on the resolver network
+# only): an empty probe test class, compiled here for any JVM (--release 8), and the script that
+# runs the two fixed direct-goal Maven invocations. Both are root-owned and not writable.
+COPY AccaProbeTest.java /tmp/AccaProbeTest.java
+RUN mkdir /opt/acca \
+    && javac --release 8 -d /opt/acca /tmp/AccaProbeTest.java \
+    && rm /tmp/AccaProbeTest.java \
+    && chmod 555 /opt/acca
+COPY --chmod=0555 --chown=root:root acca-maven-prefetch /opt/acca/acca-maven-prefetch
+
 # Constants only. HOME, the local repository, MAVEN_OPTS and the tmp directory are chosen per run by
 # the toolchain, never here.
 ENV MAVEN_HOME=/opt/maven
