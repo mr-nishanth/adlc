@@ -28,9 +28,10 @@ keeps FAILED. A failure whose output names a file the change added, modified or 
 attributed: that is the change's.
 """
 
+import asyncio
 import hashlib
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
@@ -57,6 +58,7 @@ from ai_code_change_agent.validation.classification import (
     error_code,
 )
 from ai_code_change_agent.validation.git_inspector import changeset_sha256
+from ai_code_change_agent.validation.java_coverage import JavaEvidence, evaluate, needs_test_sources
 from ai_code_change_agent.validation.schemas import (
     OUTPUT_TAIL_MAX,
     ChangesetTests,
@@ -67,6 +69,11 @@ from ai_code_change_agent.validation.schemas import (
     EvidenceBinding,
     ResultEvidence,
     RunnerCounts,
+)
+from ai_code_change_agent.validation.source_coverage import (
+    MAX_FILE_BYTES,
+    MAX_TREE_BYTES,
+    MAX_TREE_FILES,
 )
 from ai_code_change_agent.validation.surefire import (
     SurefireSummary,
@@ -167,15 +174,6 @@ class _Focus:
 @dataclass(frozen=True)
 class _Before:
     """Nothing is computed on the baseline tree: Maven has no baseline collection to take."""
-
-
-@dataclass(frozen=True)
-class JavaEvidence:
-    """What the passed test commands proved, for the source-coverage check (W4b): the fully
-    qualified test classes with a passed test, and the test source files they live in."""
-
-    passed_classes: frozenset[str]
-    passed_test_files: frozenset[str]
 
 
 def _text(result: CommandResult) -> str:
@@ -327,6 +325,31 @@ async def _read_reports(ctx: ChecksContext, before: TreeManifest) -> SurefireSum
     return summarise(files)
 
 
+async def _test_sources(ctx: ChecksContext, rebuilt: TreeManifest) -> Mapping[str, str]:
+    """The text of the work tree's test sources (Maven's src/test/java, any module), read before
+    any command runs so that nothing a test writes can name a class for it. Read only when the
+    change has a Java source to link. Bounded like the Python tree (source_coverage): a file over
+    the limit, or one beyond the count or byte budget, or one that cannot be read, is left out: it
+    is never a witness."""
+    if not needs_test_sources(ctx.data.changes):
+        return {}
+    texts: dict[str, str] = {}
+    total = 0
+    paths = sorted(p for p in rebuilt.paths if p.endswith(".java") and TEST_SOURCE.fullmatch(p))
+    for path in paths[:MAX_TREE_FILES]:
+        try:
+            data = await ctx.runtime.read_file(
+                ctx.handle, path, tree="work", max_bytes=MAX_FILE_BYTES
+            )
+        except WorkspaceError:
+            continue
+        total += len(data)
+        if total > MAX_TREE_BYTES:
+            break
+        texts[path] = data.decode("utf-8", errors="replace")
+    return texts
+
+
 def _record(
     approved: ApprovedCommand,
     result: CommandResult,
@@ -390,6 +413,7 @@ class _Run:
     verdicts: list[tuple[int, Verdict]]
     own: set[str]  # command ids whose failure output names a file of the change
     summaries: list[SurefireSummary]
+    test_sources: Mapping[str, str]  # the work tree's test sources, read before any command
 
 
 class JavaChecks:
@@ -405,7 +429,7 @@ class JavaChecks:
         changes = data.changes
         focus = _Focus.of(changes)
         changeset = changeset_sha256(tuple(changes))
-        run = _Run([], [], set(), [])
+        run = _Run([], [], set(), [], await _test_sources(ctx, rebuilt))
         ordered = sorted(
             (c for c in data.profile.commands if c.kind in VALIDATION_KINDS),
             key=lambda c: VALIDATION_KINDS.index(c.kind),
@@ -522,7 +546,11 @@ class JavaChecks:
                 for summary in run.summaries:
                     classes |= summary.passed_classes
                     files |= {p for p, c in summary.test_files.items() if c.passed}
-        return JavaEvidence(frozenset(classes), frozenset(files)) if classes else None
+        return (
+            JavaEvidence(frozenset(classes), frozenset(files), run.test_sources)
+            if classes
+            else None
+        )
 
     @staticmethod
     async def _attributed(ctx: ChecksContext, run: _Run) -> list[CommandRecord]:
@@ -598,7 +626,10 @@ class JavaChecks:
     async def coverage(
         self, changes: tuple[FileChange, ...], evidence: object | None
     ) -> CheckRecord:
-        raise NotImplementedError("W4b")  # source coverage lands with the adapter's registration
+        """Is every changed Java source named by a passed test (validation/java_coverage.py)?
+        Never the Python import walker (validation/source_coverage.py)."""
+        assert evidence is None or isinstance(evidence, JavaEvidence)  # noqa: S101
+        return await asyncio.to_thread(evaluate, changes, evidence)  # off the loop
 
 
 def _syntax(status: CheckStatus, detail: str, reason: str | ReasonCode) -> CheckRecord:

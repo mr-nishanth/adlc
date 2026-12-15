@@ -2,8 +2,8 @@
 Maven that answers by goal and by the tree it sees): compile then test, the Surefire reports as the
 only evidence of a test, the outcomes of Maven's own words, and the "Add tests" rule.
 
-Source coverage is W4b's: `_Java` swaps in a coverage record (the engine needs one) and keeps what
-the toolchain handed it; nothing here calls `JavaChecks.coverage`."""
+Source coverage has its own tests (test_java_coverage.py): `_Java` swaps in a coverage record (the
+engine needs one) and keeps what the toolchain handed it; nothing here calls `JavaChecks.coverage`."""
 
 import uuid
 from collections.abc import Callable
@@ -193,10 +193,15 @@ async def validate(
     files: dict[str, bytes] | None = None,
     options: TaskOptions = ADD_TESTS,
     name: str = "ws",
+    real_coverage: bool = False,
 ) -> tuple[ValidationReport, ValidationInput, Maven]:
+    """real_coverage: the real JavaChecks.coverage instead of the stand-in record."""
     fake = maven or Maven(changes[0])
     d = _input(changes, files, options)
-    engine = ValidationEngine(_runtime(tmp_path / name, fake.runner), toolchains={"java": _Java()})
+    toolchain = JavaChecks() if real_coverage else _Java()
+    engine = ValidationEngine(
+        _runtime(tmp_path / name, fake.runner), toolchains={"java": toolchain}
+    )
     return await engine.validate(d), d, fake
 
 
