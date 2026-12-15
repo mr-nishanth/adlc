@@ -118,6 +118,12 @@ variable "browser_enabled" {
   default     = true
 }
 
+variable "java_enabled" {
+  description = "Also accept Java (Maven, JDK 21) repositories: load the approved Java execution image (release/java-image.json, which exists only once an image has been published and reviewed) and set WORKSPACE_JAVA_IMAGE and WORKSPACE_JAVA_IMAGE_ID. Off by default: the worker does not accept Java. The image is linux/amd64: keep it off on an arm64 host."
+  type        = bool
+  default     = false
+}
+
 variable "node_enabled" {
   description = "Also accept JavaScript/TypeScript (Node, React) repositories: load the approved Node execution image (release/node-image.json) and set WORKSPACE_NODE_IMAGE and WORKSPACE_NODE_IMAGE_ID. Off by default: the worker stays Python-only."
   type        = bool

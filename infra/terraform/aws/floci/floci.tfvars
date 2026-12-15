@@ -9,9 +9,11 @@ vpc_id        = "vpc-default-us-east-1"
 subnet_id     = "subnet-default-us-east-1-a"
 ami_id        = "ami-acca-ubuntu2404"
 instance_type = "t4g.medium"
-# The approved browser and Node images are linux/amd64.
+# The approved browser, Node and Java images are linux/amd64 (this instance is arm64: they would
+# pull and verify but fail with "exec format error").
 browser_enabled = false
 node_enabled    = false
+java_enabled    = false
 
 jira_project_keys         = ["SHOP"]
 jira_base_url             = "https://jira.invalid"

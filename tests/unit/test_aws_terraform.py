@@ -246,3 +246,97 @@ def test_prepare_pulls_the_node_image_by_digest(tmp_path: Path) -> None:
         f"image inspect {node}",
         f"pull --quiet {node}",
     ]
+
+
+# ---- the Java execution image (optional; off keeps the plan valid without release/java-image.json) ----
+
+JAVA_MANIFEST_PATH = REPO / "release" / "java-image.json"
+
+
+def test_java_is_optional_and_off_by_default() -> None:
+    block = variable_block("java_enabled")
+    assert re.search(r"^\s+type\s+= bool$", block, re.M)
+    assert re.search(r"^\s+default\s+= false$", block, re.M)
+    # the local Floci instance is arm64 and the approved java image linux/amd64, like node
+    assert re.search(
+        r"^java_enabled\s+= false$", (STACK / "floci" / "floci.tfvars").read_text(), re.M
+    )
+    assert "java_enabled" in (STACK / "terraform.tfvars.example").read_text()
+
+
+def test_java_settings_come_from_the_reviewed_manifest_by_digest_and_image_id() -> None:
+    worker = (STACK / "worker.tf").read_text()
+    assert "release/java-image.json" in worker
+    assert re.search(
+        r'WORKSPACE_JAVA_IMAGE\s+= "\$\{try\(local\.java_image\.repository, ""\)\}@', worker
+    )
+    assert re.search(r'WORKSPACE_JAVA_IMAGE_ID\s+= try\(local\.java_image\.image_id, ""\)', worker)
+    # Terraform refuses a missing or malformed manifest before the instance changes
+    assert "local.java_image != null" in worker
+    assert 'regex("^sha256:[0-9a-f]{64}$", local.java_image.digest)' in worker
+    assert 'regex("^sha256:[0-9a-f]{64}$", local.java_image.image_id)' in worker
+    digest = "sha256:" + "a" * 64
+    assert (
+        Settings(
+            _env_file=None,
+            workspace_java_image=f"ghcr.io/example/acca-execution-java@{digest}",
+            workspace_java_image_id=digest,
+        ).workspace_java_image_id
+        == digest
+    )
+    if JAVA_MANIFEST_PATH.exists():  # approved by a reviewed commit, later than this code
+        manifest = json.loads(JAVA_MANIFEST_PATH.read_text())
+        assert IMAGE_ID.fullmatch(manifest["digest"]) and IMAGE_ID.fullmatch(manifest["image_id"])
+        assert ":" not in manifest["repository"].rsplit("/", 1)[-1]
+
+
+def test_a_missing_java_manifest_does_not_break_the_plan_while_java_is_off() -> None:
+    worker = (STACK / "worker.tf").read_text()
+    # the manifest is read through try(): its absence is null, never an error at plan time
+    assert re.search(
+        r'java_image\s+= try\(jsondecode\(file\("\$\{path\.module\}/\.\./\.\./\.\./release/java-image\.json"\)\), null\)',
+        worker,
+    )
+    # and the only readers of the value are the map that is empty unless java_enabled and the
+    # precondition that is true unless java_enabled
+    assert "!var.java_enabled ||" in worker
+    assert not JAVA_MANIFEST_PATH.exists() or json.loads(JAVA_MANIFEST_PATH.read_text())
+
+
+def test_java_settings_are_set_only_when_java_is_enabled() -> None:
+    worker = (STACK / "worker.tf").read_text()
+    java = re.search(
+        r"\{\s*for key, value in \{((?:(?!for key, value).)*?)\} : key => value if var\.java_enabled\s*\}",
+        worker,
+        re.S,
+    )
+    assert java, "the Java settings must be a map that is empty unless var.java_enabled"
+    assert set(re.findall(r"^\s+([A-Z][A-Z0-9_]+)\s+=", java.group(1), re.M)) == {
+        "WORKSPACE_JAVA_IMAGE",
+        "WORKSPACE_JAVA_IMAGE_ID",
+    }
+    outside = worker.replace(java.group(0), "")
+    assert "WORKSPACE_JAVA" not in outside
+
+
+def test_prepare_loads_no_java_image_when_java_is_off(tmp_path: Path) -> None:
+    done = run_prepare(tmp_path, json.dumps({"APPROVAL_SIGNING_KEY": "k"}))
+
+    assert done.returncode == 0, done.stderr
+    assert "java" not in (tmp_path / "docker.log").read_text()
+
+
+def test_prepare_pulls_the_java_image_by_digest(tmp_path: Path) -> None:
+    java = "ghcr.io/example/acca-execution-java@sha256:" + "a" * 64
+    done = run_prepare(
+        tmp_path,
+        json.dumps({"APPROVAL_SIGNING_KEY": "k"}),
+        WORKSPACE_JAVA_IMAGE=java,
+        WORKSPACE_JAVA_IMAGE_ID="sha256:" + "b" * 64,
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "docker.log").read_text().splitlines()[-2:] == [
+        f"image inspect {java}",
+        f"pull --quiet {java}",
+    ]
