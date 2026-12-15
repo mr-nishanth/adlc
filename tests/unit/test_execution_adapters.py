@@ -522,7 +522,11 @@ def test_the_accepted_repository_languages_are_the_adapters_languages(tmp_path: 
     """One source of truth: a repository language is accepted only when an adapter can build and
     validate it; no setting widens that."""
     assert accepted_languages(execution_adapters(_settings(tmp_path))) == ["Python"]
-    assert ADAPTER_LANGUAGES == {"python": ("Python",), "node": ("JavaScript", "TypeScript")}
+    assert ADAPTER_LANGUAGES == {
+        "python": ("Python",),
+        "node": ("JavaScript", "TypeScript"),
+        "java": ("Java",),
+    }
 
 
 async def test_a_language_without_an_adapter_is_refused_as_not_built_yet() -> None:

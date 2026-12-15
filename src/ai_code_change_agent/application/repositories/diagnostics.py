@@ -46,7 +46,7 @@ _LIVE_FIX: dict[str, tuple[str, ...]] = {
     "github_unavailable": ("The git host could not be reached; check the network and run again.",),
     REPOSITORY_PROFILE_UNSUPPORTED: (
         "ACCA works on active (not archived) repositories in a supported language only "
-        "(Python, plus JavaScript and TypeScript where enabled): "
+        "(Python, plus JavaScript, TypeScript and Java where enabled): "
         "support for other languages is not built yet. Choose another repository.",
     ),
     REPOSITORY_IDENTITY_CHANGED: ("The name now points to another repository; file a new issue.",),
