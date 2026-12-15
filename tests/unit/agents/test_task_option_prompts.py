@@ -163,7 +163,7 @@ def test_the_java_prompt_with_tests_asks_for_junit_tests_under_src_test_java() -
 def test_the_java_prompt_without_tests_never_asks_for_them() -> None:
     system = implementation_system((), "java")
     assert "new behaviour has tests" not in system and "build, test and diagnose" not in system
-    assert "never create, modify or delete a test file" in system and "*IT.java" in system
+    assert "never create, modify or delete a test file" in system and "under src/test" in system
     assert "test_*.py" not in system and "conftest" not in system
     assert (
         "do not run the test suite" in system
