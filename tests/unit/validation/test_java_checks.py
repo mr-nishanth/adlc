@@ -548,14 +548,9 @@ async def test_the_toolchain_keeps_what_the_passed_tests_proved_for_coverage(
             ChangeOp.CREATE,
             b"package acca;\nclass CalculatorSpec { @Test void works() {} }\n",
         ),
-        FileChange(  # a test by name, in the wrong tree
-            "src/main/java/acca/CalculatorTest.java",
-            ChangeOp.CREATE,
-            b"package acca;\nclass X {}\n",
-        ),
         EDIT_TEST,
     ],
-    ids=["created-not-an-include", "created-in-the-wrong-tree", "modified"],
+    ids=["created-not-an-include", "modified"],
 )
 async def test_zero_tests_with_a_test_file_of_the_change_is_repairable_not_collected(
     tmp_path: Path, answer: Answer, touched: FileChange

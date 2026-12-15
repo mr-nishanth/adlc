@@ -11,8 +11,8 @@ lines ran: a test that merely names a class passes this check, and a class reach
 reflection, a framework's string wiring or a service file is not seen (fail closed: such a change
 can be BLOCKED although it is tested).
 
-- A test file (Maven's `src/test/**`, `*Test.java`, `*Tests.java`, `*TestCase.java`, `*IT.java`,
-  `Test*.java`) is left to the existing test rules.
+- A test file (Maven's place, `src/test/**` of any module; never a name such as `*Test.java`)
+  is left to the existing test rules.
 - Docs and data (the lists shared with source_coverage), `src/main/resources/**`, and the Java files
   that declare no class (`package-info.java`, `module-info.java`: the compile judges them) need
   nothing more. A deleted Java source needs nothing more either: a test or source that still uses
@@ -58,7 +58,7 @@ class JavaEvidence:
 
 def classify(path: str) -> PathKind:
     p = PurePosixPath(path)
-    if is_test_path(path):  # src/test/** (any module), *Test.java, Test*.java ... see is_test_path
+    if is_test_path(path):  # src/test/** of any module, see is_test_path
         return "test"
     if p.suffix == JAVA_SUFFIX and p.name not in DECLARES_NO_CLASS:
         return "java"

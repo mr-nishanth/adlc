@@ -138,9 +138,6 @@ def test_several_sources_all_need_a_witness() -> None:
         "src/test/java/acca/CalculatorTest.java",
         "src/test/java/acca/Helper.java",
         "src/test/resources/data.json",
-        "src/main/java/acca/CalculatorTests.java",
-        "src/main/java/acca/CalculatorTestCase.java",
-        "src/main/java/acca/TestSupport.java",
         "src/main/resources/application.properties",
         "mod/src/main/resources/db/migration/V1__x.sql",
         "README.md",
@@ -248,3 +245,16 @@ async def test_a_pom_xml_the_plan_names_reaches_coverage_and_is_unsupported(tmp_
     record = _coverage(report)
     assert (record.status, record.reason_code) == (B, "unsupported_source_technology")
     assert report.decision.value == "BLOCKED"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "src/main/java/acca/Testimonial.java",
+        "src/main/java/acca/SpeedTest.java",
+        "src/main/java/acca/CalculatorTests.java",
+        "src/main/java/acca/test/Helper.java",
+    ],
+)
+def test_a_production_class_with_a_test_like_name_still_needs_a_witness(path: str) -> None:
+    assert judge([change(path)], evidence({TEST_PATH: CALC_TEST})).status is B

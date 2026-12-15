@@ -22,9 +22,9 @@ from ai_code_change_agent.application.workspaces.models import FileChange
 TEST_FILE_CHANGED = "test_file_changed"
 _TEST_DIRS = frozenset({"tests", "test", "__tests__"})
 _JS_TEST_NAME = re.compile(r".\.(test|spec)\.(js|jsx|ts|tsx|mjs|cjs|mts|cts)\Z")
-# Maven's conventions (Surefire's default includes, plus Failsafe's *IT): case-sensitive, because
-# `Audit.java` and `Testimonial.java` differ from `AuditIT.java` only by case.
-JAVA_TEST_NAME = re.compile(r"(?:Test.*|.*(?:Test|Tests|TestCase|IT))\.java\Z")
+# A Java file is a test by Maven's place only (a src/test source root of any module), never by
+# its name: `Testimonial.java`, `SpeedTest.java` or a package `test` under src/main are production.
+JAVA_TEST_ROOT = re.compile(r"(?:.*/)?src/test/.+")
 
 
 @dataclass(frozen=True)
@@ -38,15 +38,14 @@ class TaskOptionViolation:
 
 def is_test_path(path: str) -> bool:
     """A test file by name (`test_*.py`, `*_test.py`, `conftest.py`, `*.test.*`/`*.spec.*` for
-    js, jsx, ts, tsx, mjs, cjs, mts, cts; `*Test.java`, `*Tests.java`, `*TestCase.java`,
-    `*IT.java`, `Test*.java`, case-sensitive) or by place (under a `tests/`, `test/` or `__tests__/`
-    directory); compared case-insensitively."""
+    js, jsx, ts, tsx, mjs, cjs, mts, cts) or by place (under a `tests/`, `test/` or `__tests__/`
+    directory); compared case-insensitively. A `.java` file is a test only under `src/test/`."""
     parts = [p.casefold() for p in PurePosixPath(path).parts]
     if not parts:
         return False
     name = parts[-1]
-    if JAVA_TEST_NAME.fullmatch(PurePosixPath(path).name):
-        return True
+    if name.endswith(".java"):
+        return JAVA_TEST_ROOT.fullmatch(path) is not None
     if name == "conftest.py" or (
         name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
     ):

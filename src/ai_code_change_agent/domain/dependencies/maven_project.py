@@ -4,8 +4,9 @@ Everything comes from repository evidence: a root pom.xml. Every pom.xml below i
 collected, except under target/, .mvn/, node_modules/, src/ (test fixture poms) and hidden
 directories; a module directory is never called src. Versions, modules and dependencies
 are not read: Maven resolves those itself. mvnw and .mvn/wrapper are ignored, never run and never an
-error; a pom with build extensions (<extensions> with children, or a plugin with extensions
-true) is refused, since Maven would run that code during dependency preparation; the container supplies the one Maven. A Gradle-only project is refused. Every refusal is a
+error; the container supplies the one Maven. A pom with build extensions (<extensions> with
+children, or a plugin with extensions true) is refused, since Maven would run that code during
+dependency preparation. A Gradle-only project is refused. Every refusal is a
 DependencyPolicyError with a fixed code and detail token; none of them is ever "tests not run".
 """
 

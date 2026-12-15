@@ -167,8 +167,8 @@ class _Focus:
     created: frozenset[str]
     modified: frozenset[str]
     deleted: frozenset[str]
-    # the change created or modified a Java test file (by Maven's place or by name, wherever it
-    # lies) or a test-harness control: tests the change put there should have run
+    # the change created or modified a Java test file (by Maven's place, src/test of any
+    # module) or a test-harness control: tests the change put there should have run
     touches_tests: bool = False
 
     @classmethod
