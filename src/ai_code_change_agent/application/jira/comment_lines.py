@@ -90,6 +90,15 @@ BLOCKED_HINTS: dict[str, str] = {
         "runs; this repository cannot be validated here"
     ),
     "toolchain_runs_no_tests": "the platform cannot run tests for this repository's toolchain yet",
+    "dependency_unavailable_offline": (
+        "Maven needs a dependency or plugin that is not in the prepared offline repository "
+        "(builds run without network); the repository cannot be validated here until it is "
+        "prepared with it"
+    ),
+    "java_release_unsupported": (
+        "the build targets a Java release the platform's JDK does not support; this repository "
+        "cannot be validated here"
+    ),
     "validation_infrastructure_unavailable": _INFRA_HINT,
     "validation_command_not_found": (
         "a validation command is not installed in the execution image; an operator must fix "
