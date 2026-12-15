@@ -286,7 +286,8 @@ _JAVA_BUILD_ITEM = (
     "`mvn test-compile`, test with `mvn test`; never pass -o, -s or -U and never run another goal\n"
     "(install, deploy, verify, package, exec and dependency are not available); never edit\n"
     "pom.xml, .mvn/ or mvnw and never add a dependency (the dependency repository is fixed);\n"
-    "never run pip or npm install. Quote every path in a shell command\n"
+    "never run pip or npm install. Maven's build output (target/) is never part of your change\n"
+    "and is left out; do not edit it. Quote every path in a shell command\n"
     "(`'src/main/java/acme/App.java'`)."
 )
 _JAVA_CHECK_ITEM = (

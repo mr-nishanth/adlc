@@ -194,6 +194,7 @@ from ai_code_change_agent.validation.git_inspector import (
     changed_paths,
     changeset,
     expected_manifest,
+    without_generated_output,
 )
 from ai_code_change_agent.validation.rules import TAMPER_RISK
 from ai_code_change_agent.validation.schemas import (
@@ -1614,9 +1615,11 @@ class CodeChangeSteps:
                     raise breach.error()
                 if sandbox.disk_limit_exceeded:
                     raise WorkspaceLimitError
-                ops = changed_paths(
-                    await self._d.runtime.manifest(handle, "baseline"),
-                    await self._d.runtime.manifest(handle, "work"),
+                work_tree = await self._d.runtime.manifest(handle, "work")
+                ops = without_generated_output(
+                    changed_paths(await self._d.runtime.manifest(handle, "baseline"), work_tree),
+                    work_tree,
+                    (await self._d.profiles.get(a.profile_version_id)).toolchains,
                 )
                 contents = {
                     p: await self._d.runtime.read_file(
