@@ -134,6 +134,9 @@ def test_every_blocking_code_has_a_short_hint(code: str) -> None:
         ("BLOCKED", "no_tests_found", True),
         ("BLOCKED", "validation_infrastructure_unavailable", True),
         ("BLOCKED", "workspace_disk_space_low", True),
+        # validation's own codes that carry the dependency_ prefix are validation's (M3)
+        ("BLOCKED", "dependency_unavailable_offline", True),
+        ("BLOCKED", "dependency_install_scripts_unsupported", True),
         ("BLOCKED", "dependency_conflict", False),  # dependency preparation, any phase
         ("BLOCKED", "dependency_preparation_requires_network", False),
         ("BLOCKED", "no_execution_image_for_toolchain", False),  # preparation

@@ -7,6 +7,7 @@ from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.jira.task_options import TASK_OPTION_UNRECOGNISED
 from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
 from ai_code_change_agent.domain.dependencies.policy import DependencyFailureCode
+from ai_code_change_agent.validation.classification import ReasonCode
 from ai_code_change_agent.validation.schemas import (
     WEAKER_PROOF,
     CheckKind,
@@ -27,6 +28,13 @@ NO_EXECUTION_IMAGE = "no_execution_image_for_toolchain"
 # (orchestration.steps.CodeChangeSteps.plan): not validation's either.
 PLANNING_BLOCKS = frozenset({TASK_OPTION_UNRECOGNISED})
 _DEPENDENCY = "dependency_"
+# validation's own reason codes that carry the prefix: BLOCKED by validation, not by preparation
+_VALIDATION_DEPENDENCY_CODES = frozenset(
+    {
+        ReasonCode.DEPENDENCY_UNAVAILABLE_OFFLINE.value,
+        ReasonCode.DEPENDENCY_INSTALL_SCRIPTS_UNSUPPORTED.value,
+    }
+)
 JAVA_UNSUPPORTED = DependencyFailureCode.JAVA_UNSUPPORTED.value  # a Maven-only platform
 _INFRA_HINT = (
     "Docker or the validation runtime was unavailable (daemon, container start, execution image "
@@ -327,7 +335,7 @@ def blocked_by_validation(status: str, failure_code: str | None) -> bool:
     code = failure_code or ""
     return (
         status == "BLOCKED"
-        and not code.startswith(_DEPENDENCY)
+        and (not code.startswith(_DEPENDENCY) or code in _VALIDATION_DEPENDENCY_CODES)
         and code != NO_EXECUTION_IMAGE
         and code not in PLANNING_BLOCKS
     )

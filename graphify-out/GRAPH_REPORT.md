@@ -1,12 +1,12 @@
 # Graph Report - ai-code-change-agent
 
 ## Corpus Check
-- 784 files · ~724,511 words
+- 784 files · ~724,560 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 
 ## Summary
-- 16138 nodes · 54799 edges · 428 communities (333 shown, 95 thin omitted)
+- 16138 nodes · 54801 edges · 428 communities (333 shown, 95 thin omitted)
 - Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8908 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
