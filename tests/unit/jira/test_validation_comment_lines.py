@@ -149,3 +149,39 @@ def test_hints_never_claim_the_change_did_not_cause_what_could_not_be_attributed
     assert "could not be attributed to the change" in BLOCKED_HINTS["pytest_internal_error"]
     plugin = BLOCKED_HINTS["pytest_plugin_unavailable"]
     assert "plugin or marker" in plugin and "not active" in plugin
+
+
+RUNNER_NEUTRAL = (
+    "no_tests_executed",
+    "test_result_missing",
+    "test_result_invalid",
+    "test_result_inconsistent",
+    "changeset_tests_not_collected",
+    "no_tests_found",
+)
+
+
+@pytest.mark.parametrize("code", RUNNER_NEUTRAL)
+def test_the_test_result_hints_name_the_test_run_not_only_pytest(code: str) -> None:
+    hint = BLOCKED_HINTS[code]
+    assert "test run" in hint and len(hint) <= 400
+    assert "platform's pytest result record" not in hint and "pytest finished" not in hint
+
+
+@pytest.mark.parametrize("code", ["test_result_missing", "test_result_invalid"])
+def test_the_evidence_hints_name_surefire_next_to_pytest(code: str) -> None:
+    assert "Surefire" in BLOCKED_HINTS[code] and "pytest" in BLOCKED_HINTS[code]  # meaning kept
+
+
+def test_the_not_collected_hint_tells_a_java_developer_what_surefire_runs() -> None:
+    hint = BLOCKED_HINTS["changeset_tests_not_collected"]
+    for word in ("src/test/java", "**/Test*.java", "**/*Test.java", "**/*Tests.java"):
+        assert word in hint
+    assert "**/*TestCase.java" in hint and "pytest collected none" in hint
+
+
+def test_the_platform_wording_is_not_python_only() -> None:
+    technology = BLOCKED_HINTS["unsupported_source_technology"]
+    assert "Python-only" not in technology and "pom.xml" in technology
+    assert "only Python" not in BLOCKED_HINTS["unsupported_toolchain"]
+    assert "Java" in BLOCKED_HINTS["unsupported_toolchain"]

@@ -46,6 +46,7 @@ from ai_code_change_agent.application.workspaces.models import (
     FileChange,
     TreeManifest,
 )
+from ai_code_change_agent.application.workspaces.paths import is_test_harness_control
 from ai_code_change_agent.application.workspaces.policy import authorise_command
 from ai_code_change_agent.domain.repositories.command_policy import CommandKind
 from ai_code_change_agent.validation.adapter import ChecksContext, ChecksRun
@@ -81,6 +82,7 @@ from ai_code_change_agent.validation.surefire import (
     limit_exceeded,
     summarise,
 )
+from ai_code_change_agent.validation.task_options_rules import is_test_path
 from ai_code_change_agent.validation.test_evidence import Verdict, changeset_requirement
 from ai_code_change_agent.validation.test_runner import VALIDATION_KINDS, _binding, _not_executed
 
@@ -154,6 +156,9 @@ class _Focus:
     created: frozenset[str]
     modified: frozenset[str]
     deleted: frozenset[str]
+    # the change created or modified a Java test file (by Maven's place or by name, wherever it
+    # lies) or a test-harness control: tests the change put there should have run
+    touches_tests: bool = False
 
     @classmethod
     def of(cls, changes: Sequence[FileChange]) -> "_Focus":
@@ -168,7 +173,15 @@ class _Focus:
                 )
             )
 
-        return cls(paths(ChangeOp.CREATE), paths(ChangeOp.MODIFY), paths(ChangeOp.DELETE))
+        touches = any(
+            c.op is not ChangeOp.DELETE
+            and (
+                (c.path.endswith(".java") and is_test_path(c.path))
+                or is_test_harness_control(c.path)
+            )
+            for c in changes
+        )
+        return cls(paths(ChangeOp.CREATE), paths(ChangeOp.MODIFY), paths(ChangeOp.DELETE), touches)
 
 
 @dataclass(frozen=True)
@@ -258,10 +271,17 @@ def _verdict(summary: SurefireSummary, focus: _Focus) -> Verdict:
     """The verification of a test command that exited 0, from its Surefire reports."""
     if summary.state == "invalid":
         return Verdict(_B, _R.TEST_RESULT_INVALID.value, "invalid", detail=summary.detail)
-    if summary.state == "none":
-        return Verdict(_B, _R.NO_TESTS_FOUND.value, "missing")
-    if summary.tests == 0:
-        return Verdict(_B, _R.NO_TESTS_FOUND.value, "rejected")
+    if summary.state == "none" or summary.tests == 0:
+        # nothing ran. Tests the change itself added or edited that Surefire did not pick up
+        # (its default includes: **/Test*.java, **/*Test.java, **/*Tests.java, **/*TestCase.java
+        # under src/test/java) are the change's to fix, exactly like pytest collecting none of
+        # them; with no such file it is the repository's: no tests to run (BLOCKED)
+        verification: Literal["missing", "rejected"] = (
+            "missing" if summary.state == "none" else "rejected"
+        )
+        if focus.touches_tests:
+            return Verdict(_F, _R.CHANGESET_TESTS_NOT_COLLECTED.value, verification)
+        return Verdict(_B, _R.NO_TESTS_FOUND.value, verification)
     if summary.failures or summary.errors:  # exit 0 with failures: the run contradicts itself
         return Verdict(_B, _R.TEST_RESULT_INCONSISTENT.value, "rejected")
     if summary.passed < 1:  # every test was skipped

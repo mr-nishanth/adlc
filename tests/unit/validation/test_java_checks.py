@@ -535,6 +535,68 @@ async def test_the_toolchain_keeps_what_the_passed_tests_proved_for_coverage(
     assert evidence.passed_test_files == {TEST_PATH}  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [Answer(0, OK_LOG), Answer(0, OK_LOG, {CALC_REPORT: suite()})],
+    ids=["no-reports", "zero-tests"],
+)
+@pytest.mark.parametrize(
+    "touched",
+    [
+        FileChange(
+            "src/test/java/acca/CalculatorSpec.java",  # not a Surefire include: never selected
+            ChangeOp.CREATE,
+            b"package acca;\nclass CalculatorSpec { @Test void works() {} }\n",
+        ),
+        FileChange(  # a test by name, in the wrong tree
+            "src/main/java/acca/CalculatorTest.java",
+            ChangeOp.CREATE,
+            b"package acca;\nclass X {}\n",
+        ),
+        EDIT_TEST,
+    ],
+    ids=["created-not-an-include", "created-in-the-wrong-tree", "modified"],
+)
+async def test_zero_tests_with_a_test_file_of_the_change_is_repairable_not_collected(
+    tmp_path: Path, answer: Answer, touched: FileChange
+) -> None:
+    maven = Maven(touched, **{"after__test": answer})
+    report, d, _ = await validate(tmp_path, (touched,), maven)
+    test = command(report, "test")
+    assert (test.outcome, test.reason_code, test.repair_eligible) == (
+        CheckStatus.FAILED,
+        "changeset_tests_not_collected",
+        True,
+    )
+    assert test.evidence is not None and not test.evidence.verified
+    assert report.decision is Decision.FAILED and refusals(report, d)
+
+
+async def test_zero_tests_without_a_test_file_in_the_change_stays_the_no_tests_result(
+    tmp_path: Path,
+) -> None:
+    deleted = FileChange(TEST_PATH, ChangeOp.DELETE)
+    for name, change in (("main", MAIN), ("deleted-test", deleted), ("doc", DOC)):
+        maven = Maven(change, after__test=Answer(0, OK_LOG))
+        report, _, _ = await validate(tmp_path, (change,), maven, name=name)
+        test = command(report, "test")
+        assert (test.outcome, test.reason_code, test.repair_eligible) == (
+            CheckStatus.BLOCKED,
+            "no_tests_found",
+            False,
+        )
+
+
+async def test_zero_tests_with_a_harness_control_change_is_repairable_not_collected(
+    tmp_path: Path,
+) -> None:
+    pom = FileChange("pom.xml", ChangeOp.MODIFY, b"<project><!-- skip --></project>\n")
+    maven = Maven(pom, after__test=Answer(0, OK_LOG))
+    report, _, _ = await validate(tmp_path, (pom,), maven)
+    test = command(report, "test")
+    assert (test.outcome, test.reason_code) == (CheckStatus.FAILED, "changeset_tests_not_collected")
+
+
 # ----- a change whose Story did not ask for tests: the compile only ------------------------
 
 

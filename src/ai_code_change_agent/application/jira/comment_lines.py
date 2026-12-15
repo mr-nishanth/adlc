@@ -105,20 +105,21 @@ BLOCKED_HINTS: dict[str, str] = {
         "the repository profile or the image"
     ),
     "no_tests_executed": (
-        "the test command ran but executed no test that passed (every test was skipped, "
-        "deselected, xfailed or only collected)"
+        "the test run executed no test that passed (every test was skipped, or only collected; "
+        "with pytest also deselected or xfailed)"
     ),
     "test_result_missing": (
-        "the test command exited 0 but the platform's pytest result record is missing (the "
-        "process ended before pytest finished, or the repository disabled the platform's "
-        "result plugin); a printed summary is never accepted as evidence"
+        "the test command exited 0 but the platform's record of the test run is missing (the "
+        "process ended before the run finished, the repository disabled the platform's pytest "
+        "result plugin, or Maven wrote no Surefire report); a printed summary is never accepted "
+        "as evidence"
     ),
     "test_result_invalid": (
-        "the platform's pytest result record was malformed, duplicated, oversized or not bound "
-        "to this run"
+        "the platform's record of the test run (the pytest result record or the Surefire "
+        "reports) was malformed, duplicated, oversized or not bound to this run"
     ),
     "test_result_inconsistent": (
-        "the platform's pytest result record contradicts the exit status (failures or errors "
+        "the platform's record of the test run contradicts the exit status (failures or errors "
         "with exit 0, or collected tests without a final outcome)"
     ),
     "tests_interrupted": (
@@ -156,9 +157,9 @@ BLOCKED_HINTS: dict[str, str] = {
         "modules), or a deleted module is still imported; a test that imports it must pass"
     ),
     "unsupported_source_technology": (
-        "the change touches a technology this Python-only platform cannot validate (JavaScript, "
-        "TypeScript, Java, a Node build manifest or another non-Python source); a person must "
-        "deliver it"
+        "the change touches a file this platform cannot link to a passing test (Python: "
+        "JavaScript, TypeScript, Java, a Node build manifest or another non-Python source; Java: "
+        "pom.xml, another build file or non-Java code); a person must deliver it"
     ),
     "execution_image_outdated": (
         "the execution image predates platform test result capture; an operator must rebuild "
@@ -207,18 +208,22 @@ BLOCKED_HINTS: dict[str, str] = {
     ),
     "invalid_test_path": "the test command names a test path that does not exist",
     "test_configuration_invalid": "the repository's pytest configuration is invalid",
-    "changeset_tests_not_collected": "pytest collected none of the tests the change touched",
+    "changeset_tests_not_collected": (
+        "the test run found none of the tests the change touched (pytest collected none; Maven "
+        "Surefire runs only src/test/java classes named **/Test*.java, **/*Test.java, "
+        "**/*Tests.java or **/*TestCase.java)"
+    ),
     "tests_present_not_collected": (
         "the repository has test files but pytest collected none (check testpaths and test "
         "file naming)"
     ),
-    "no_tests_found": "the repository has no tests pytest can collect",
+    "no_tests_found": "the repository has no tests the test run can collect (pytest) or execute",
     "profile_defines_no_test_command": "the repository profile defines no test command",
     "static_checks_failed": "the commands did not run because a static check failed",
     "rebuilt_tree_differs": "the rebuilt workspace does not match the validated change",
     "unsupported_toolchain": (
         "the repository profile does not name exactly one toolchain the platform can validate "
-        "(only Python); nothing was executed"
+        "(Python, JavaScript/TypeScript or Java, where enabled); nothing was executed"
     ),
     "coverage_record_invalid": (
         "the toolchain's validation returned an invalid source-coverage result; an operator "
