@@ -103,7 +103,11 @@ OFFLINE_MARKERS = re.compile(
     r"|Cannot access \S+ \(\S+\) in offline mode"
     r"|The following artifacts could not be resolved"
 )
-RELEASE_MARKERS = re.compile(r"release version \S+ not supported|invalid target release")
+# the same words as the release rows of execution/docker/maven_dependencies.py (pinned by a test)
+RELEASE_MARKERS = re.compile(
+    r"release version \S+ not supported|invalid target release|invalid source release"
+    r"|is no longer supported"
+)
 COMPILE_MARKERS = re.compile(r"COMPILATION ERROR|Compilation failure")
 CRASH_MARKERS = re.compile(
     r"The forked VM terminated without properly saying goodbye|Crashed tests:|System\.exit called"

@@ -66,3 +66,9 @@ Status: the unit tests and the local Docker tests (`-m docker`, Docker Desktop o
 ## Deferred and known limits
 
 Gradle, Kotlin/Scala/Groovy, private Maven repositories and credentials, other JDKs and multi-JDK images, Maven 4, Failsafe integration tests, Surefire flake reruns, hash-locked dependencies (no Maven lockfile), a host-architecture check at worker start (an amd64 image on an arm64 host fails at the first container exec), name-mention source coverage, Surefire-evidence trust level, `DEPENDENCY_*` limits tuned for large reactors.
+
+Known limits, not verified on real repositories:
+
+- **Preparation fetches less than validation's lifecycle may need.** Preparation runs `dependency:go-offline` and fixed direct goals; `mvn test` in validation runs every plugin bound up to `test` (enforcer, build-helper, jacoco, code generators such as protobuf or openapi), and such plugins can resolve artifacts at execution time that `go-offline` does not prefetch. A repository that needs one ends BLOCKED `dependency_unavailable_offline` (fail closed, never a verdict on the change), so many Spring or enterprise poms may not be usable yet. No smoke test on real public Maven projects has been run.
+- **`${maven.multiModuleProjectDirectory}`** points at the image's empty base directory (`MAVEN_BASEDIR`), not the repository; poms that use it for checkstyle or spotless configuration paths or shared resources fail or behave differently.
+- **The Linux acceptance workflow pulls `release/java-image.json` unconditionally**, so it fails at that pull step until the manifest exists, and the Python, browser and Node acceptance cannot be rerun through it until then.

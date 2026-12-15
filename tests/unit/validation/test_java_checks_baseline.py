@@ -294,3 +294,23 @@ def test_the_new_reason_codes_have_a_hint() -> None:
     for code in ("dependency_unavailable_offline", "java_release_unsupported"):
         assert code in BLOCKED_HINTS
         assert blocked_notice(code).splitlines()[1].startswith(f"Hint ({code}): ")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "[ERROR] error: release version 22 not supported",
+        "[ERROR] error: invalid target release: 22",
+        "[ERROR] error: invalid source release: 22",
+        "[ERROR] error: Source option 7 is no longer supported. Use 8 or later.",
+    ],
+)
+def test_every_release_word_of_preparation_is_a_release_word_of_validation(line: str) -> None:
+    from ai_code_change_agent.execution.docker.maven_dependencies import classify_maven_failure
+    from ai_code_change_agent.validation.java_checks import RELEASE_MARKERS
+
+    assert RELEASE_MARKERS.search(line)
+    assert classify_maven_failure(line.encode()) == (
+        "dependency_java_unsupported",
+        "release_unsupported",
+    )
