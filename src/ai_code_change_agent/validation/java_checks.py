@@ -82,7 +82,7 @@ from ai_code_change_agent.validation.surefire import (
     limit_exceeded,
     summarise,
 )
-from ai_code_change_agent.validation.task_options_rules import is_test_path
+from ai_code_change_agent.validation.task_options_rules import JAVA_TEST_PLACE, is_test_path
 from ai_code_change_agent.validation.test_evidence import Verdict, changeset_requirement
 from ai_code_change_agent.validation.test_runner import VALIDATION_KINDS, _binding, _not_executed
 
@@ -115,7 +115,7 @@ CRASH_MARKERS = re.compile(
 # Jansi cannot load its native library in a noexec /tmp: stderr noise, never a verdict
 JANSI_NOISE = re.compile(r"jansi|Failed to load native library", re.IGNORECASE)
 # A test class of the change: a file under src/test/java (any module) that defines a test
-TEST_SOURCE = re.compile(r"(?:.*/)?src/test/java/.+\.java")
+TEST_SOURCE = re.compile(JAVA_TEST_PLACE + r"java/.+\.java")
 DEFINES_TEST = re.compile(
     rb"@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b|\bextends\s+TestCase\b"
 )

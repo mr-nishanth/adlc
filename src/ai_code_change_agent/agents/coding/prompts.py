@@ -304,7 +304,7 @@ _JAVA_TESTED_ITEM = (
 )
 _JAVA_NO_TESTS_ITEM = (
     "2. this Story did not ask for tests: never create, modify or delete a test file (any file\n"
-    "   under src/test or a test/ directory) and do not run the test suite;"
+    "   under a src/test directory, in any module) and do not run the test suite;"
 )
 
 

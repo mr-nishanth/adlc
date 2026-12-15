@@ -290,6 +290,43 @@ def test_names_changed_file(output: str, changes: tuple[FileChange, ...], expect
     assert names_changed_file(output, changes) is expected
 
 
+GREEN_SUREFIRE = """\
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running acca.util.CalculatorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in acca.util.CalculatorTest
+[INFO] Running acca.util.NewTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in acca.util.NewTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] BUILD SUCCESS
+"""
+RED_OTHER_SUREFIRE = """\
+[INFO] Running acca.util.NewTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in acca.util.NewTest
+[INFO] Running acca.LegacyTest
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.05 s <<< FAILURE! -- in acca.LegacyTest
+[ERROR] acca.LegacyTest.old -- Time elapsed: 0.01 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <1> but was: <2>
+\tat acca.LegacyTest.old(LegacyTest.java:9)
+[ERROR] Failures:
+[ERROR]   LegacyTest.old:9 expected: <1> but was: <2>
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+"""
+
+
+def test_real_surefire_output_names_a_new_test_class_only_by_a_failure_of_it() -> None:
+    """Surefire 3.x prints a progress line for every class run (M1): green output names none."""
+    assert names_changed_file(GREEN_SUREFIRE, (NEWTEST,)) is False
+    assert names_changed_file(RED_OTHER_SUREFIRE, (NEWTEST,)) is False
+    red_new = RED_OTHER_SUREFIRE.replace("LegacyTest", "util.NewTest")
+    assert names_changed_file(red_new, (NEWTEST,)) is True
+
+
 def test_the_new_reason_codes_have_a_hint() -> None:
     for code in ("dependency_unavailable_offline", "java_release_unsupported"):
         assert code in BLOCKED_HINTS

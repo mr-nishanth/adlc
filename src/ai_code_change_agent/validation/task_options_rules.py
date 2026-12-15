@@ -24,7 +24,9 @@ _TEST_DIRS = frozenset({"tests", "test", "__tests__"})
 _JS_TEST_NAME = re.compile(r".\.(test|spec)\.(js|jsx|ts|tsx|mjs|cjs|mts|cts)\Z")
 # A Java file is a test by Maven's place only (a src/test source root of any module), never by
 # its name: `Testimonial.java`, `SpeedTest.java` or a package `test` under src/main are production.
-JAVA_TEST_ROOT = re.compile(r"(?:.*/)?src/test/.+")
+# One definition: java_checks builds its test-source pattern from the same prefix.
+JAVA_TEST_PLACE = r"(?:.*/)?src/test/"
+JAVA_TEST_ROOT = re.compile(JAVA_TEST_PLACE + r".+")
 
 
 @dataclass(frozen=True)

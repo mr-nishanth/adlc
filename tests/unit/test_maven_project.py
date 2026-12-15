@@ -213,6 +213,19 @@ def test_a_pom_with_build_extensions_is_refused(tmp_path: Path, build: str, wher
     )
 
 
+def test_java_test_place_has_one_definition() -> None:
+    from ai_code_change_agent.validation.java_checks import TEST_SOURCE
+    from ai_code_change_agent.validation.task_options_rules import is_test_path
+
+    for path in ("src/test/java/a/AT.java", "mod/src/test/java/a/AT.java"):
+        assert TEST_SOURCE.fullmatch(path) and is_test_path(path)
+    assert is_test_path("src/test/resources/x.java") and not TEST_SOURCE.fullmatch(
+        "src/test/resources/x.java"
+    )
+    for path in ("src/main/java/test/A.java", "test/A.java", "src/main/java/ATest.java"):
+        assert not TEST_SOURCE.fullmatch(path) and not is_test_path(path)
+
+
 def test_an_extensions_element_in_plugin_configuration_is_not_a_build_extension(
     tmp_path: Path,
 ) -> None:
