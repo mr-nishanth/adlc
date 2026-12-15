@@ -467,7 +467,6 @@ _TRANSIENT = (  # failure codes of a temporary cause (the comment names an opera
     "timeout",
     "unavailable",
     "rate_limited",
-    "agent_output",
     "connection",
     "outcome",
 )
@@ -499,6 +498,17 @@ _CODE_ADVICE = {
     OPAQUE_PATH_TOUCHED: (
         "no, change the Story: it needs a symlink, a submodule or a file over 1 MiB, which the "
         "agent never reads and cannot edit; ask for changes to other files. " + _NEW_STORY
+    ),
+    # agents/coding/agent.py: the final answer, never a temporary cause
+    "agent_output_invalid": (
+        "no, change the Story or the model first: the agent's final answer was missing, or was "
+        "refused by validation 3 times in a row (for example a generic commit subject, or a plan "
+        "that lists no file to change); make the Story's requested change concrete (which "
+        "function, file or behaviour), or have an operator set a stronger LLM_MODEL. " + _NEW_STORY
+    ),
+    "agent_output_truncated": (
+        "no, fix the cause first: the agent's final answer was cut off at the output token "
+        "limit; an operator must raise LLM_MAX_OUTPUT_TOKENS (thinking shares it). " + _NEW_STORY
     ),
     "dependency_manifest_conflict": (
         "no, fix the cause first: the repository has both uv.lock and poetry.lock while "
