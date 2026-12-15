@@ -8,7 +8,7 @@ The adapter is registered only when `WORKSPACE_JAVA_IMAGE` is set (and `ARTIFACT
 
 - In: Java, **Maven only**, **JDK 21 only** (Eclipse Temurin 21 LTS, Apache Maven 3.9.16), a root `pom.xml`. A multi-module reactor is accepted: every `pom.xml` (any depth, not under `target/`, `.mvn/`, `node_modules/` or `src/`; at most 200 poms and 8 MiB) is copied to the dependency step and the reactor runs unchanged. No module selection.
 - Language gate: the GitHub primary language must be Java. Kotlin, Scala and Groovy repositories are refused (the gate), and a repository whose primary language is something else is refused even when it holds a Maven project.
-- Not supported (refused, never silently chosen): **Gradle** (no `pom.xml`: `dependency_java_unsupported`, detail `build_system_unsupported`), a missing root pom (`dependency_manifest_invalid`, `pom_missing`), a malformed pom (`pom_invalid`; a DOCTYPE or entity declaration is refused), a `maven.compiler.release` or target above 21 (BLOCKED `java_release_unsupported`, read from the compiler output: no pom parsing, no second JDK, no silent upgrade), private or custom Maven repositories, Maven 4, other JDKs, Failsafe integration tests.
+- Not supported (refused, never silently chosen): **Gradle** (no `pom.xml`: `dependency_java_unsupported`, detail `build_system_unsupported`), a missing root pom (`dependency_manifest_invalid`, `pom_missing`), a pom with build `<extensions>` or a plugin with `extensions` true (`dependency_java_unsupported`, `pom_extensions_unsupported`), a malformed pom (`pom_invalid`; a DOCTYPE or entity declaration is refused), a `maven.compiler.release` or target above 21 (BLOCKED `java_release_unsupported`, read from the compiler output: no pom parsing, no second JDK, no silent upgrade), private or custom Maven repositories, Maven 4, other JDKs, Failsafe integration tests.
 - The **Maven Wrapper is ignored**: `mvnw`, `mvnw.cmd` and `.mvn/wrapper` are never executed and never downloaded; the image carries one checksum- and signature-verified Maven. `.mvn/maven.config`, `.mvn/jvm.config` and `.mvn/extensions.xml` are neutralised too (Maven's base directory is an empty root-owned directory of the image).
 
 ## Image (JDK 21, Maven 3.9.16)
@@ -30,7 +30,7 @@ The worker prepares dependencies outside the sandbox, like Python's resolver ste
 - The poms are compared byte for byte afterwards and never changed. The result is a content-addressed, read-only Maven local repository mounted read-only at `/m2` in the network-less sandbox (`mvn -B -ntp -o -C -Dmaven.repo.local=/m2`, fixed by the toolchain), re-verified on every reuse.
 - The plan may not add dependencies (a new package changes a pom, which is a harness control): `plan_dependencies_unsupported`.
 - Limits reuse `DEPENDENCY_MAX_BYTES` and `DEPENDENCY_TIMEOUT_SECONDS`. The proxy container uses the Python image, so the Python image must be present too. A corporate CA (`CORPORATE_CA_FILE`) reaches the JVM at preparation through a temporary truststore the prefetch script builds with `keytool` (unit-tested; not verified against a real TLS-intercepting proxy).
-- Project detection runs for **every** Java attempt at plan time: a Gradle-only or pom-less repository is BLOCKED `dependency_java_unsupported` / `dependency_manifest_invalid` before any agent run, never delivered unchecked. The Jira comment carries a fixed hint for `dependency_java_unsupported`; the details (`build_system_unsupported`, `pom_missing`, `pom_invalid`) are in the worker log, as for Node.
+- Project detection runs for **every** Java attempt at plan time: a Gradle-only or pom-less repository is BLOCKED `dependency_java_unsupported` / `dependency_manifest_invalid` before any agent run, never delivered unchecked. The Jira comment carries a fixed hint for `dependency_java_unsupported`; the details (`build_system_unsupported`, `pom_extensions_unsupported`, `pom_missing`, `pom_invalid`) are in the worker log, as for Node.
 
 ## Command selection (deterministic, nothing invented)
 
@@ -53,7 +53,7 @@ The command policy for `java` allows exactly `mvn test-compile` (BUILD) and `mvn
 
 ## Security
 
-No weakening of the sandbox: `--network none`, read-only root, non-root user, all capabilities dropped, no-new-privileges, default seccomp, cpu/memory/pids/file-size limits, no Docker socket, no secrets; the Maven repository is mounted read-only. Maven plugins and annotation processors of the repository execute only inside that network-less container. See [SECURITY.md](SECURITY.md#java-execution). Local macOS/Docker Desktop results are not Linux acceptance.
+No weakening of the sandbox: `--network none`, read-only root, non-root user, all capabilities dropped, no-new-privileges, default seccomp, cpu/memory/pids/file-size limits, no Docker socket, no secrets; the Maven repository is mounted read-only. The repository's own tests, annotation processors and plugins execute at validation only inside that network-less container; dependency preparation also executes the plugins and test-classpath code the poms select (see SECURITY.md, Java execution), at the same trust level (hardened container, resolver network, Central only, no credentials). See [SECURITY.md](SECURITY.md#java-execution). Local macOS/Docker Desktop results are not Linux acceptance.
 
 ## Release and acceptance
 

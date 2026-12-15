@@ -4,7 +4,8 @@ Everything comes from repository evidence: a root pom.xml. Every pom.xml below i
 collected, except under target/, .mvn/, node_modules/, src/ (test fixture poms) and hidden
 directories; a module directory is never called src. Versions, modules and dependencies
 are not read: Maven resolves those itself. mvnw and .mvn/wrapper are ignored, never run and never an
-error; the container supplies the one Maven. A Gradle-only project is refused. Every refusal is a
+error; a pom with build extensions (<extensions> with children, or a plugin with extensions
+true) is refused, since Maven would run that code during dependency preparation; the container supplies the one Maven. A Gradle-only project is refused. Every refusal is a
 DependencyPolicyError with a fixed code and detail token; none of them is ever "tests not run".
 """
 
@@ -73,6 +74,13 @@ def _check_well_formed(raw: bytes) -> None:
         raise _refuse(DependencyFailureCode.MANIFEST_INVALID, "pom_invalid") from None
     if root.tag.rpartition("}")[2] != "project":
         raise _refuse(DependencyFailureCode.MANIFEST_INVALID, "pom_invalid")
+    for element in root.iter():
+        if element.tag.rpartition("}")[2] == "extensions" and (
+            len(element) or (element.text or "").strip().lower() == "true"
+        ):
+            # a build extension or a plugin with extensions=true is loaded and run by Maven for
+            # any goal, including during dependency preparation: refused, never run
+            raise _refuse(DependencyFailureCode.JAVA_UNSUPPORTED, "pom_extensions_unsupported")
 
 
 def detect_maven_project(repo_root: Path) -> MavenProject:

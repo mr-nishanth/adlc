@@ -182,3 +182,31 @@ def test_a_symlinked_pom_is_refused(tmp_path: Path) -> None:
     with pytest.raises(DependencyPolicyError) as raised:
         detect_maven_project(tmp_path)
     assert raised.value.code == DependencyFailureCode.MANIFEST_INVALID
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        "<build><extensions><extension><groupId>g</groupId><artifactId>a</artifactId>"
+        "<version>1</version></extension></extensions></build>",
+        "<build><plugins><plugin><artifactId>p</artifactId><extensions>true</extensions>"
+        "</plugin></plugins></build>",
+    ],
+)
+@pytest.mark.parametrize("where", ["pom.xml", "m/pom.xml"])
+def test_a_pom_with_build_extensions_is_refused(tmp_path: Path, build: str, where: str) -> None:
+    pom = f"<project xmlns='http://maven.apache.org/POM/4.0.0'>{build}</project>"
+    files = {"pom.xml": POM, where: pom}
+    error = refused(tmp_path, files)
+    assert (error.code, error.detail) == (
+        DependencyFailureCode.JAVA_UNSUPPORTED,
+        "pom_extensions_unsupported",
+    )
+
+
+def test_plugins_without_extensions_are_accepted(tmp_path: Path) -> None:
+    pom = (
+        "<project><build><plugins><plugin><artifactId>p</artifactId><extensions>false"
+        "</extensions></plugin></plugins></build></project>"
+    )
+    assert detect_maven_project(repo(tmp_path, {"pom.xml": pom})).poms == ("pom.xml",)
