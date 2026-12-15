@@ -1,6 +1,6 @@
 # Python execution and documentation research
 
-Repository execution is **Python**, plus an optional Node.js (JavaScript/TypeScript, npm) adapter documented in [NODE-EXECUTION.md](NODE-EXECUTION.md); the rest of this page describes the Python path. The coding agent and the independent validation engine run every repository command in one Python execution image. Repositories in other languages (Node.js, React/Next.js, Android, Kotlin/Java, Flutter, iOS/Swift) are out of scope: a profile that names any toolchain other than `python` is BLOCKED (`no_execution_image_for_toolchain`) before any work.
+Repository execution is **Python**, plus an optional Node.js (JavaScript/TypeScript, npm) adapter documented in [NODE-EXECUTION.md](NODE-EXECUTION.md) and an optional Java (Maven) adapter documented in [JAVA-EXECUTION.md](JAVA-EXECUTION.md); the rest of this page describes the Python path. The coding agent and the independent validation engine run every repository command in one Python execution image. Repositories in other languages (React/Next.js beyond the Node adapter, Android, Kotlin, Flutter, iOS/Swift) are out of scope: a profile that names any toolchain other than `python` is BLOCKED (`no_execution_image_for_toolchain`) before any work.
 
 ## Execution image
 
@@ -73,9 +73,9 @@ See also [ADR-011](decisions/ADR-011-harness-side-reference-fetching.md).
 
 ## TODO: other languages
 
-Only the registered adapters' languages are accepted: Python always, JavaScript and TypeScript when `WORKSPACE_NODE_IMAGE` is set (the list comes from `ADAPTER_LANGUAGES` in `execution_adapters.py`; there is no other setting). A repository in another language is refused with `repository_profile_unsupported`. Not built yet:
+Only the registered adapters' languages are accepted: Python always, JavaScript and TypeScript when `WORKSPACE_NODE_IMAGE` is set, Java when `WORKSPACE_JAVA_IMAGE` is set (the list comes from `ADAPTER_LANGUAGES` in `execution_adapters.py`; there is no other setting). A repository in another language is refused with `repository_profile_unsupported`. Not built yet:
 
 - **JavaScript / TypeScript, beyond the first Node adapter** ([NODE-EXECUTION.md](NODE-EXECUTION.md)): test running and result parsing, `lint`/`build` as checks, pnpm, yarn, bun, monorepos.
-- **Java adapter** (planned, P2; not implemented): the same parts for Maven or Gradle.
+- **Java beyond the first adapter** ([JAVA-EXECUTION.md](JAVA-EXECUTION.md)): Gradle, Kotlin, private Maven repositories, other JDKs, integration tests.
 
 Each needs its own `ExecutionAdapter`, profile template and `ADAPTER_LANGUAGES` entry. A new adapter reuses baseline attribution by calling `failed_before_change(ctx, command, label)` from `validation/baseline_attribution.py` for the repository check that just failed, and turning a returned block into its BLOCKED record; it writes no attribution logic of its own.

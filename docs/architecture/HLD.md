@@ -6,7 +6,7 @@ Related: [../ARCHITECTURE.md](../ARCHITECTURE.md) (short architecture summary), 
 
 ## 1. Purpose
 
-The system turns a Jira issue into a draft GitHub pull request for one repository (Python, or JavaScript/TypeScript when the optional Node image is configured) selected by the Summary keywords and authorised by the GitHub token's repository selection (or several, for a multi-repository issue). One coding agent plans and implements the change inside an offline Docker sandbox; an independent, non-AI validation engine checks the result; approval gates bind each step to the exact plan and change hashes; and the outcome is reported back to Jira as one comment.
+The system turns a Jira issue into a draft GitHub pull request for one repository (Python, or JavaScript/TypeScript or Java when the optional Node or Java image is configured) selected by the Summary keywords and authorised by the GitHub token's repository selection (or several, for a multi-repository issue). One coding agent plans and implements the change inside an offline Docker sandbox; an independent, non-AI validation engine checks the result; approval gates bind each step to the exact plan and change hashes; and the outcome is reported back to Jira as one comment.
 
 ## 2. Scope
 
@@ -20,7 +20,7 @@ In scope (implemented on `main`):
 - Durable Jira outcome comments (posted whenever Jira REST is configured).
 - Same-PR review revisions (ADR-022): an authorised `/revise <feedback>` Jira comment on a delivered single-repository issue runs a new attempt from the draft PR's head and fast-forwards the same branch (no second PR, never a force push), bounded by `AGENT_MAX_REVIEW_REVISIONS`.
 - Multi-repository issues (up to `MULTI_REPO_MAX_REPOSITORIES`, default 5) as a parent with one child attempt per repository.
-- Python repositories, plus JavaScript/TypeScript (npm, one root project) when the optional Node image is configured: one execution image and command-policy family per toolchain, Node tests NOT RUN (see [NODE-EXECUTION.md](../NODE-EXECUTION.md)); other languages are refused.
+- Python repositories, plus JavaScript/TypeScript (npm, one root project) when the optional Node image is configured and Java (Maven, JDK 21) when the optional Java image is configured: one execution image and command-policy family per toolchain, Node tests NOT RUN, Java tests run through Surefire (see [NODE-EXECUTION.md](../NODE-EXECUTION.md), [JAVA-EXECUTION.md](../JAVA-EXECUTION.md)); other languages are refused.
 
 Out of scope: non-Python toolchains, automatic merging, Jira transitions or field edits, any HTTP admin API (operations are a CLI), and applied production infrastructure as code (`infra/terraform/aws` has been applied to Floci only, never to AWS).
 
@@ -194,7 +194,7 @@ Source: [diagrams/docker-execution-security.html](diagrams/docker-execution-secu
 - No automatic DLQ redrive; `jobs dlq` only peeks. Non-terminal jobs are recovered by the sweep.
 - Workspace size is monitored (Layer 1), not a filesystem quota: the worker measures each workspace's work tree while its sandbox lives and during validation commands and kills its containers on a breach (`workspace_limit_exceeded`, `workspace_file_count_exceeded`, `workspace_disk_space_low`). Overshoot: overshoot up to interval + scan time + container kill time; not a bound under host overload; one file is kernel-bounded (`--ulimit fsize`). Low free space stops only the workspace that grew most. See SECURITY.md residual risk 2.
 - `destroy_attempt_workspaces` removes workspaces and containers of the attempt that is starting a workspace (containers confirmed gone first). Workspaces of other attempts are decided by the workspace reaper (start-up and every maintenance round) from the job item's lease (strongly consistent base-table read, `lease_expires_at` compared by the reaper, never TTL) and the attempt's status: keep, remove, quarantine under `<WORKSPACE_ROOT>/.quarantine`, or skip when the state is unreadable. Dependency resolver and installer containers have a separate orphan reap (`reap_orphans`).
-- Python repositories, plus JavaScript/TypeScript (npm, one root project) only when `WORKSPACE_NODE_IMAGE` is set; Node tests are never run (see [../NODE-EXECUTION.md](../NODE-EXECUTION.md)). Java (Maven, P2) is in progress: its container, dependency and validation parts exist, but no Java adapter is registered yet, so Java repositories are still refused.
+- Python repositories, plus JavaScript/TypeScript (npm, one root project) only when `WORKSPACE_NODE_IMAGE` is set; Node tests are never run (see [../NODE-EXECUTION.md](../NODE-EXECUTION.md)). Java (Maven only, JDK 21) only when `WORKSPACE_JAVA_IMAGE` is set; its tests run through Surefire and its dependencies are a checksum-verified, not hash-locked, offline Maven repository (see [../JAVA-EXECUTION.md](../JAVA-EXECUTION.md)); the Java image is not yet published and has had no Linux acceptance run.
 - Review revisions (ADR-022) cover single-repository issues only; the real Jira `comment_created` payload and GitHub's PATCH-ref behaviour with a fine-grained PAT are LIVE_ENVIRONMENT_UNVERIFIED. Drain old workers before deploying the slot lifecycle (ADR-022).
 - `infra/terraform/aws` defines the production topology (one EC2 worker) and has been applied to Floci only. Behaviour on real AWS is UNVERIFIED.
 

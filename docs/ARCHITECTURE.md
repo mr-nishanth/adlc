@@ -16,11 +16,11 @@ Persistence is AWS-native ([ADR-015](decisions/ADR-015-dynamodb-sqs-s3-persisten
 | Webhook ingress | API Gateway HTTP API → native Python Lambda | Jira webhook intake only; never runs agents |
 | Workflow | Python / LangGraph | One workflow per attempt, gates, retries |
 | Coding agent | Python / Deep Agents | Plans and implements inside the sandbox |
-| Execution sandbox | Python Docker image (`execution-python:0.3.0`) | Offline, hardened; runs Python repositories, and JavaScript/TypeScript (npm) repositories through the optional Node image `WORKSPACE_NODE_IMAGE` ([NODE-EXECUTION.md](NODE-EXECUTION.md); tests never run) |
+| Execution sandbox | Python Docker image (`execution-python:0.3.0`) | Offline, hardened; runs Python repositories, and JavaScript/TypeScript (npm) repositories through the optional Node image `WORKSPACE_NODE_IMAGE` ([NODE-EXECUTION.md](NODE-EXECUTION.md); tests never run) and Java (Maven) repositories through the optional Java image `WORKSPACE_JAVA_IMAGE` ([JAVA-EXECUTION.md](JAVA-EXECUTION.md); tests run through Surefire) |
 | Validation | Python, independent of the agent | Fresh offline container. Default: static checks and a compile check of the changed Python files, no tests. With the "Add tests" checkbox: runs the profile's Python commands, and a test command passes only on verified platform-captured evidence (ADR-024) |
 | Persistence | AWS DynamoDB, SQS, S3 (locally Floci) | DynamoDB: domain state (with the authorised repository targets), job state and outbox, cost ledger, checkpoints; SQS (+ DLQ): job delivery; S3: artifacts and large checkpoint payloads |
 
-**Scope:** multi-repository means several repositories per issue, each authorised by the same live check, (for example a backend API and a Python client, SDK or worker). Each repository must be in a language an execution adapter exists for: Python, and JavaScript/TypeScript (npm) when the Node image is configured ([NODE-EXECUTION.md](NODE-EXECUTION.md); a mixed Python and Node fan-out is not verified end to end). Android, Kotlin/Java (Java is planned, not built), Flutter and iOS/Swift repositories are out of scope.
+**Scope:** multi-repository means several repositories per issue, each authorised by the same live check, (for example a backend API and a Python client, SDK or worker). Each repository must be in a language an execution adapter exists for: Python, JavaScript/TypeScript (npm) when the Node image is configured ([NODE-EXECUTION.md](NODE-EXECUTION.md); a mixed Python and Node fan-out is not verified end to end), and Java (Maven) when the Java image is configured ([JAVA-EXECUTION.md](JAVA-EXECUTION.md)). Android, Kotlin, Flutter and iOS/Swift repositories are out of scope.
 
 ## Flow
 
@@ -141,4 +141,4 @@ Jira issue --webhook--> Lambda --job--> worker: IntakeHandler
 Deep Agent tools (worker side, sandbox stays offline): search_docs, fetch_reference
 ```
 
-Still one workflow, one Deep Agent and one validation engine. Every child is a repository in a language an execution adapter supports (Python, or JavaScript/TypeScript when the Node image is configured). See [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md), [PYTHON-EXECUTION-AND-RESEARCH.md](PYTHON-EXECUTION-AND-RESEARCH.md), [ADR-013](decisions/ADR-013-multi-repository-fan-out.md).
+Still one workflow, one Deep Agent and one validation engine. Every child is a repository in a language an execution adapter supports (Python, JavaScript/TypeScript when the Node image is configured, or Java when the Java image is configured). See [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md), [PYTHON-EXECUTION-AND-RESEARCH.md](PYTHON-EXECUTION-AND-RESEARCH.md), [ADR-013](decisions/ADR-013-multi-repository-fan-out.md).
