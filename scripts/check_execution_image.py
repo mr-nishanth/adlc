@@ -60,6 +60,12 @@ TARGETS = {
         "ai-code-change-agent/execution-node:0.1.0",
         "docker/execution-node",
     ),
+    "java": Target(
+        "java",
+        "WORKSPACE_JAVA_IMAGE",
+        "ai-code-change-agent/execution-java:0.1.0",
+        "docker/execution-java",
+    ),
     "browser": Target(
         "browser", "BROWSER_IMAGE", "ai-code-change-agent/browser:0.2.0", "docker/browser"
     ),
@@ -178,9 +184,11 @@ def main(
         print(f"error: {exc}", file=err)
         return 2
     state, short = inspect_image(image, run)
-    hint = {"execution": "make image-build", "node": "make image-build-node"}.get(
-        target.name, "make image-build-browser"
-    )
+    hint = {
+        "execution": "make image-build",
+        "node": "make image-build-node",
+        "java": "make image-build-java",
+    }.get(target.name, "make image-build-browser")
     protocol = expected_protocol(target, root)
     if state == "present" and protocol is not None and image_protocol(image, run) != protocol:
         state = "outdated"  # the same tag built from an older launcher: the worker refuses it
