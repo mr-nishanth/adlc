@@ -29,16 +29,16 @@ usermod -aG docker adlc
 chmod 0700 /var/lib/adlc
 
 # ---- code: the archive Terraform uploaded, verified by its hash ---------------------------------
-install -d -m 0755 /opt/acca /opt/acca/app /etc/adlc /var/log/adlc
+install -d -m 0755 /opt/adlc /opt/adlc/app /etc/adlc /var/log/adlc
 aws s3 cp "s3://${bucket}/${source_key}" /tmp/adlc-source.tar.gz --region "${region}"
 echo "${source_hash}  /tmp/adlc-source.tar.gz" | sha256sum -c -
-tar -xzf /tmp/adlc-source.tar.gz -C /opt/acca/app --no-same-owner
+tar -xzf /tmp/adlc-source.tar.gz -C /opt/adlc/app --no-same-owner
 rm /tmp/adlc-source.tar.gz
 
-python3 -m venv /opt/acca/uv
-/opt/acca/uv/bin/pip install --quiet uv==0.11.10
-(cd /opt/acca/app && UV_PROJECT_ENVIRONMENT=/opt/acca/venv \
-  /opt/acca/uv/bin/uv sync --frozen --no-dev --no-python-downloads --python /usr/bin/python3.12)
+python3 -m venv /opt/adlc/uv
+/opt/adlc/uv/bin/pip install --quiet uv==0.11.10
+(cd /opt/adlc/app && UV_PROJECT_ENVIRONMENT=/opt/adlc/venv \
+  /opt/adlc/uv/bin/uv sync --frozen --no-dev --no-python-downloads --python /usr/bin/python3.12)
 
 # ---- settings (not secret) ----------------------------------------------------------------------
 cat >/etc/adlc/worker.env <<'ADLC_ENV'
@@ -84,7 +84,7 @@ ADLC_CW
   -c file:/etc/adlc/cloudwatch-agent.json -s
 
 # ---- service ------------------------------------------------------------------------------------
-install -m 0644 /opt/acca/app/infra/terraform/aws/worker/adlc-worker.service /etc/systemd/system/
+install -m 0644 /opt/adlc/app/infra/terraform/aws/worker/adlc-worker.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable adlc-worker.service
 # --no-block: until the operator sets the secret the service keeps retrying.

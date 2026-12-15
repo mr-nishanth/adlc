@@ -10,13 +10,13 @@ StartLimitIntervalSec=0
 User=adlc
 Group=adlc
 SupplementaryGroups=docker
-WorkingDirectory=/opt/acca/app
+WorkingDirectory=/opt/adlc/app
 EnvironmentFile=/etc/adlc/worker.env
 # Written by ExecStartPre: root-only, on tmpfs. systemd reads it before ExecStart.
 EnvironmentFile=-/run/adlc/secrets.env
 # "+": run this step as root.
-ExecStartPre=+/bin/sh /opt/acca/app/infra/terraform/aws/worker/adlc-prepare.sh
-ExecStart=/opt/acca/venv/bin/ai-code-change worker
+ExecStartPre=+/bin/sh /opt/adlc/app/infra/terraform/aws/worker/adlc-prepare.sh
+ExecStart=/opt/adlc/venv/bin/ai-code-change worker
 Restart=always
 RestartSec=30
 # The first start pulls the images.

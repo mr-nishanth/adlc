@@ -207,7 +207,7 @@ def check_instance(instance: Instance) -> None:
     info = instance.sh("docker info --format '{{.ServerVersion}}, {{.Driver}}'").strip()
     check(info, f"Docker inside the instance: {info}")
     # AWS pulls the approved image by digest; here it is built on the instance.
-    instance.sh(f"docker build -q -t {SANDBOX_IMAGE} /opt/acca/app/docker/execution", timeout=900)
+    instance.sh(f"docker build -q -t {SANDBOX_IMAGE} /opt/adlc/app/docker/execution", timeout=900)
     check(True, "sandbox image built inside the instance")
 
 
@@ -284,13 +284,13 @@ def check_webhook_to_worker(
 def check_sandbox(instance: Instance) -> None:
     """The repository's sandbox acceptance, run on the instance as the worker's user."""
     instance.sh(
-        "cd /opt/acca/app && UV_PROJECT_ENVIRONMENT=/var/lib/adlc/check-venv "
-        "/opt/acca/uv/bin/uv sync -q --frozen --no-python-downloads --python /usr/bin/python3.12",
+        "cd /opt/adlc/app && UV_PROJECT_ENVIRONMENT=/var/lib/adlc/check-venv "
+        "/opt/adlc/uv/bin/uv sync -q --frozen --no-python-downloads --python /usr/bin/python3.12",
         timeout=900,
     )
     image_id = instance.sh(f"docker image inspect --format '{{{{.Id}}}}' {SANDBOX_IMAGE}").strip()
     output = instance.sh(
-        "cd /opt/acca/app && runuser -u adlc -- "
+        "cd /opt/adlc/app && runuser -u adlc -- "
         f"env HOME=/var/lib/adlc WORKSPACE_IMAGE={SANDBOX_IMAGE} WORKSPACE_IMAGE_ID={image_id} "
         "/var/lib/adlc/check-venv/bin/python scripts/linux_sandbox_acceptance.py "
         "--require-linux --evidence /tmp/sandbox-evidence.json 2>&1",

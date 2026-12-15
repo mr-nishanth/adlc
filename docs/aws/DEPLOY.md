@@ -63,7 +63,7 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
    credentials `test`/`test`; the names are `adlc-tftest/worker` and
    `adlc-tftest/jira-webhook-secret`. Add `ANTHROPIC_API_KEY` to the worker secret.
 4. Find the instance and build the sandbox image on it:
-   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t ai-code-change-agent/execution-python:0.3.0 /opt/acca/app/docker/execution`
+   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t ai-code-change-agent/execution-python:0.3.0 /opt/adlc/app/docker/execution`
 5. Add a repository mapping with
    `DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-tftest-repository-mappings uv run ai-code-change mappings add ...`,
    then send one real issue to the `webhook_api_id` that step 2 printed:
@@ -161,9 +161,9 @@ sudo tail -f /var/log/adlc/worker.log            # also in CloudWatch: /adlc/adl
 - In staging and production the final gate is a person. On the instance:
 
   ```bash
-  sudo systemd-run --pipe --wait -p User=adlc -p WorkingDirectory=/opt/acca/app \
+  sudo systemd-run --pipe --wait -p User=adlc -p WorkingDirectory=/opt/adlc/app \
     -p EnvironmentFile=/etc/adlc/worker.env -p EnvironmentFile=/run/adlc/secrets.env \
-    /opt/acca/venv/bin/ai-code-change changes show <attempt>
+    /opt/adlc/venv/bin/ai-code-change changes show <attempt>
   # then the same with: changes approve --gate FINAL --sha256 <hash> <attempt>
   ```
 
