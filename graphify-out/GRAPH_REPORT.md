@@ -6,8 +6,8 @@
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 
 ## Summary
-- 15710 nodes · 53075 edges · 434 communities (334 shown, 100 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8618 edges (avg confidence: 0.92)
+- 15710 nodes · 53074 edges · 434 communities (334 shown, 100 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8617 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -143,6 +143,7 @@
 - test_java_image_docker.py
 - test_result_capture.py
 - ReferenceRefusedError
+- ManifestError
 - test_llm_provider.py
 - test_delivery_evidence.py
 - org.junit.jupiter.api.Test
@@ -158,7 +159,6 @@
 - test_intake_resolution.py
 - aws_local_test.py
 - ArtifactStore
-- ManifestError
 - test_proxy.py
 - DurableJiraReporter
 - json_response
@@ -188,7 +188,6 @@
 - test_graphify_hook.py
 - GateStatus
 - ReportState
-- test_release_manifest.py
 - test_workflow_browser.py
 - test_settings.py
 - test_model_fallback.py
@@ -211,6 +210,7 @@
 - ._call
 - test_delivery_eligibility.py
 - environment
+- test_release_manifest.py
 - map_issue
 - test_resolver_tls_docker.py
 - browser-image-release.yml
@@ -940,69 +940,69 @@ Nodes (40): extract_frame(), frame(), _base(), _focus(), _node(), _raw(), _run_w
 Cohesion: 0.09
 Nodes (34): ReferenceRefusedError, _hosts(), load_reference_sources(), ReferenceSources, test_compose_pins_the_console_to_loopback(), test_a_refusal_code_with_a_newline_or_spaces_is_sanitised(), fetch(), hop() (+26 more)
 
-### Community 132 - "test_llm_provider.py"
+### Community 132 - "ManifestError"
+Cohesion: 0.07
+Nodes (23): _java_release_manifest(), _node_release_manifest(), _release_manifest(), _require_release_identity(), docker_client_env(), image_label(), _ImageManifest, JavaReleaseManifest (+15 more)
+
+### Community 133 - "test_llm_provider.py"
 Cohesion: 0.11
 Nodes (31): require_worker_environment(), build_chat_model(), bedrock(), floci_bedrock(), s(), test_an_empty_bedrock_endpoint_means_real_bedrock(), test_anthropic_builds_the_claude_api_model_without_a_network_call(), test_anthropic_retries_rate_limits_within_the_policy() (+23 more)
 
-### Community 133 - "test_delivery_evidence.py"
+### Community 134 - "test_delivery_evidence.py"
 Cohesion: 0.10
 Nodes (34): captured(), answer(), honest(), runs_tests(), answer(), on_run(), run(), automatic() (+26 more)
 
-### Community 134 - "org.junit.jupiter.api.Test"
+### Community 135 - "org.junit.jupiter.api.Test"
 Cohesion: 0.06
 Nodes (14): Calculator, CalculatorTest, Calculator, CalculatorTest, Calculator, CalculatorTest, Calculator, CalculatorTest (+6 more)
 
-### Community 135 - "ImplementationPlan"
+### Community 136 - "ImplementationPlan"
 Cohesion: 0.08
 Nodes (19): 4.7 Checkpoints and S3 offload, 9.4 Configuration (approved), AgentRunUsage, ImplementationPlan, ImplementationReport, PlannedChange, Agent, FakeAgent (+11 more)
 
-### Community 136 - "ChangeConflictError"
+### Community 137 - "ChangeConflictError"
 Cohesion: 0.11
 Nodes (29): 5.1 Unit of work, ChangeConflictError, ConcurrentModificationError, _attempt_refused(), failure(), duplicate(), assert_clean(), _Broken (+21 more)
 
-### Community 137 - "hashlib"
+### Community 138 - "hashlib"
 Cohesion: 0.10
 Nodes (20): BaselineEntry, DeliveryOutcome, tree_hash(), gate_key(), blob_bytes(), PublishRig, sha(), test_a_branch_of_any_format_is_delivered_retried_and_revised() (+12 more)
 
-### Community 138 - "test_slice4_config.py"
+### Community 139 - "test_slice4_config.py"
 Cohesion: 0.11
 Nodes (29): build_browser_provider(), settings(), test_a_deployment_that_configured_no_browser_image_starts_without_a_browser(), test_an_issue_without_a_website_never_needs_the_browser_image(), test_the_browser_is_on_by_default(), clean_environment(), settings(), test_a_credentials_file_with_wrong_permissions_stops_start_up() (+21 more)
 
-### Community 139 - "FakeDriver"
+### Community 140 - "FakeDriver"
 Cohesion: 0.14
 Nodes (26): FakeDriver, one(), req(), run(), test_bad_arguments(), test_bad_ids_are_invalid_request_with_null_id(), test_close_ends_the_loop_and_later_requests_are_not_answered(), test_driver_errors_keep_their_code() (+18 more)
 
-### Community 140 - "ProcessResult"
+### Community 141 - "ProcessResult"
 Cohesion: 0.08
 Nodes (24): ProcessResult, entries(), recover(), root(), run_worker(), test_a_crash_after_publication_is_reused_after_verification(), test_a_crash_before_publication_leaves_nothing_usable(), test_a_crashed_partial_bundle_never_verifies_as_a_cache_entry() (+16 more)
 
-### Community 141 - "validation/test_evidence.py"
+### Community 142 - "validation/test_evidence.py"
 Cohesion: 0.07
 Nodes (18): ChangesetTests, RunnerCounts, attribute(), paths(), created_files_status(), defines_tests(), output(), FrameOutcomes (+10 more)
 
-### Community 142 - "jira/models.py"
+### Community 143 - "jira/models.py"
 Cohesion: 0.10
 Nodes (21): JiraAttachment, JiraComment, JiraCommentList, JiraCustomField, JiraProject, JiraUser, _Model, JiraIssueReader (+13 more)
 
-### Community 143 - "test_dependency_manifests.py"
+### Community 144 - "test_dependency_manifests.py"
 Cohesion: 0.12
 Nodes (36): discover_repository_dependencies(), discover_dependencies_from_files(), _reqs(), test_a_constraint_incompatible_with_a_requirement_is_a_conflict(), test_an_unsafe_lock_wins_over_an_unobtainable_target(), test_discover_dependencies_from_files_and_merge(), test_in_memory_mapping_reader_dot_slash_normalization(), test_in_memory_mapping_reader_limits_utf8_and_missing_include() (+28 more)
 
-### Community 144 - "test_intake_resolution.py"
+### Community 145 - "test_intake_resolution.py"
 Cohesion: 0.13
 Nodes (26): repo_state(), ScriptedAccess, mapping_item(), live_coordinator(), test_children_follow_dependencies_then_the_declared_order(), test_every_child_carries_the_target_the_live_check_authorised(), test_more_repositories_than_the_limit_are_refused_without_extra_requests(), test_one_bad_reference_fails_the_whole_story_before_any_child() (+18 more)
 
-### Community 145 - "aws_local_test.py"
+### Community 146 - "aws_local_test.py"
 Cohesion: 0.11
 Nodes (19): check(), check_instance(), check_resources(), check_sandbox(), check_webhook_to_worker(), post(), check_worker(), Instance (+11 more)
 
-### Community 146 - "ArtifactStore"
+### Community 147 - "ArtifactStore"
 Cohesion: 0.12
 Nodes (5): ArtifactStore, TestS3StoreContract, ArtifactBackdoor, ArtifactStoreContract, TestFilesystemStoreContract
-
-### Community 147 - "ManifestError"
-Cohesion: 0.08
-Nodes (21): _java_release_manifest(), _node_release_manifest(), _release_manifest(), _require_release_identity(), docker_client_env(), image_label(), _ImageManifest, JavaReleaseManifest (+13 more)
 
 ### Community 148 - "test_proxy.py"
 Cohesion: 0.13
@@ -1116,97 +1116,97 @@ Nodes (23): _junit(), _terraform(), decide(), GateSpec, GateStatus, _filled(), _
 Cohesion: 0.12
 Nodes (23): marker(), report_text(), ReportState, Rig, test_a_200_posts_once_with_the_marker_and_settles_posted(), test_a_429_waits_retry_after_then_posts_after_checking_for_the_marker(), test_a_comment_by_someone_else_carrying_the_marker_does_not_suppress_the_report(), test_a_failed_lookup_never_posts_blindly() (+15 more)
 
-### Community 178 - "test_release_manifest.py"
-Cohesion: 0.14
-Nodes (21): load_release_manifest(), test_the_committed_browser_manifest_is_valid_digest_pinned_and_matches_the_client(), test_the_committed_manifest_is_valid_and_digest_pinned(), Docker, _load(), _state(), test_a_different_image_id_is_a_mismatch(), test_a_missing_image_is_missing_and_other_docker_failures_fail_closed() (+13 more)
-
-### Community 179 - "test_workflow_browser.py"
+### Community 178 - "test_workflow_browser.py"
 Cohesion: 0.16
 Nodes (24): FakeProvider, rig_for(), status(), test_a_browser_that_cannot_start_also_hides_the_credential_references(), test_a_browser_that_cannot_start_does_not_fail_the_attempt(), test_a_cleanup_failure_after_the_agent_finished_keeps_the_result(), test_a_labelled_target_gets_one_fresh_session_per_phase_run(), test_a_phase_timeout_still_closes_the_session() (+16 more)
 
-### Community 180 - "test_settings.py"
+### Community 179 - "test_settings.py"
 Cohesion: 0.14
 Nodes (27): s(), test_a_deployed_worker_or_cli_loads_without_the_webhook_keys(), test_a_shells_aws_variables_never_configure_the_application(), test_aws_defaults_name_the_local_resources(), test_aws_resource_names_are_validated(), test_configured_github_outside_development_and_test_requires_a_manual_final_gate(), test_cost_settings_are_read_from_the_environment(), test_cost_settings_default_to_the_documented_values() (+19 more)
 
-### Community 181 - "test_model_fallback.py"
+### Community 180 - "test_model_fallback.py"
 Cohesion: 0.14
 Nodes (19): tool(), build_fallback_model(), answer(), down(), note(), plan_answer(), provider(), respond() (+11 more)
 
-### Community 182 - "test_commit_identity.py"
+### Community 181 - "test_commit_identity.py"
 Cohesion: 0.10
 Nodes (16): DeliveryPublisher, DeliveryPublishers, build_delivery_publishers(), commit_identity(), CommitIdentity, publishers(), commits(), settings() (+8 more)
 
-### Community 183 - "InMemoryWebhookRepository"
+### Community 182 - "InMemoryWebhookRepository"
 Cohesion: 0.11
 Nodes (19): WebhookHandler, deliver_twice(), test_a_signed_webhook_is_one_dynamodb_transaction(), post(), InMemoryWebhookRepository, _Exploding, handler(), json_logging() (+11 more)
 
-### Community 184 - "test_paths_fs_policy.py"
+### Community 183 - "test_paths_fs_policy.py"
 Cohesion: 0.10
 Nodes (21): DirectoryBaseline, base(), cmd(), profile(), test_a_command_id_that_is_not_in_the_profile_is_blocked(), test_a_fifo_in_a_tree_never_blocks_a_read_or_a_write(), test_a_profile_command_becomes_an_approved_command(), test_create_never_overwrites_and_modify_needs_an_existing_file() (+13 more)
 
-### Community 185 - "execution_references.py"
+### Community 184 - "execution_references.py"
 Cohesion: 0.14
 Nodes (17): _aliases(), _argument(), _checked(), _dotted(), _hides_failure(), _ignored(), _literal(), _may_not_pass() (+9 more)
 
-### Community 186 - "test_env_scripts.py"
+### Community 185 - "test_env_scripts.py"
 Cohesion: 0.23
 Nodes (25): assert_no_values(), files(), run(), test_a_file_that_is_not_utf8_is_reported_by_path_only(), test_an_advanced_setting_is_known_and_survives_a_sync(), test_an_empty_required_key_counts_as_missing(), test_an_unclosed_quote_never_turns_value_lines_into_key_names(), test_apply_backs_up_and_rewrites_with_the_example_comments() (+17 more)
 
-### Community 187 - "graphify-validation.yml"
+### Community 186 - "graphify-validation.yml"
 Cohesion: 0.08
 Nodes (30): concurrency, cancel-in-progress, group, if, runs-on, steps, timeout-minutes, jobs (+22 more)
 
-### Community 188 - "aws/outputs.tf"
+### Community 187 - "aws/outputs.tf"
 Cohesion: 0.11
 Nodes (30): aws_cloudwatch_log_group.worker, aws_cloudwatch_metric_alarm.jobs_dlq, aws_dynamodb_table.this, aws_iam_role_policy.worker, aws_s3_bucket_lifecycle_configuration.this, aws_s3_bucket_public_access_block.this, aws_s3_bucket_server_side_encryption_configuration.this, aws_s3_bucket.this (+22 more)
 
-### Community 189 - "test_local_status.py"
+### Community 188 - "test_local_status.py"
 Cohesion: 0.16
 Nodes (20): main(), _client(), _default_queue_name(), _missing(), _outbox_client(), _queue_stub(), _queue_with(), _Stub (+12 more)
 
-### Community 190 - "test_release_enforcement.py"
+### Community 189 - "test_release_enforcement.py"
 Cohesion: 0.19
 Nodes (19): ReleaseManifest, _fresh_manifest_cache(), _manifest(), _no_manifest(), Probe, _prod(), _start(), test_a_local_image_that_is_not_the_approved_artifact_is_refused() (+11 more)
 
-### Community 191 - "test_execution_image.py"
+### Community 190 - "test_execution_image.py"
 Cohesion: 0.14
 Nodes (21): _dockerfile(), FakeDocker, LabelledDocker, launcher_protocol(), _run(), test_an_image_built_before_the_result_protocol_is_outdated_and_rebuilt(), test_an_image_with_the_current_protocol_is_present_and_not_rebuilt(), test_build_context_is_only_dockerfile_and_requirements() (+13 more)
 
-### Community 192 - "test_delivery_without_tests.py"
+### Community 191 - "test_delivery_without_tests.py"
 Cohesion: 0.19
 Nodes (25): check(), compiled(), compiler(), manifest_of(), refusals(), test_a_body_over_the_size_limit_is_still_rejected(), test_a_changed_test_file_fails_before_anything_runs(), test_a_compile_that_cannot_run_is_blocked_not_passed() (+17 more)
 
-### Community 193 - "test_bedrock_proxy.py"
+### Community 192 - "test_bedrock_proxy.py"
 Cohesion: 0.10
 Nodes (18): Bedrock (staging and production), Bedrock through Floci (local only): provider `bedrock-floci`, Limitations, LLM API usage and cost tracking, Pricing, Provider and model, Reports, Verified run: KAN-7, 2026-11-25 (+10 more)
 
-### Community 194 - "ResumeHandler"
+### Community 193 - "ResumeHandler"
 Cohesion: 0.10
 Nodes (11): RepositoryMappingReader, ResumeHandler, handler(), FakeGraph, paused_rig(), resume_job(), test_a_successful_resume_posts_no_failure_report(), test_an_attempt_waiting_at_a_gate_can_fail() (+3 more)
 
-### Community 195 - "test_node_dependency_toolchain.py"
+### Community 194 - "test_node_dependency_toolchain.py"
 Cohesion: 0.12
 Nodes (18): compact_inventory(), InventoryNotice, RepositoryDependenciesDoc, _storable_inventory(), test_a_stored_inventory_is_bounded(), test_an_artifact_stored_before_the_inventory_still_loads(), test_an_inventory_the_secret_scanner_refuses_is_withheld(), FakePreparer (+10 more)
 
-### Community 196 - "RejectionCode"
+### Community 195 - "RejectionCode"
 Cohesion: 0.14
 Nodes (17): RejectionCode, VerificationResult, JiraCloudSignatureVerifier, adf(), sign(), test_altered_body_mismatch(), test_malformed_signature(), test_missing_signature() (+9 more)
 
-### Community 197 - "to_rich_text"
+### Community 196 - "to_rich_text"
 Cohesion: 0.17
 Nodes (24): _attr(), _blocks(), _children(), _inline(), _list(), _render(), _State, to_rich_text() (+16 more)
 
-### Community 198 - "._call"
+### Community 197 - "._call"
 Cohesion: 0.14
 Nodes (6): resolve_failure(), deserialize_item(), _failure_args(), _single(), on_condition(), on_condition()
 
-### Community 199 - "test_delivery_eligibility.py"
+### Community 198 - "test_delivery_eligibility.py"
 Cohesion: 0.21
 Nodes (24): _evidence(), passed(), baseline(), refusals(), _runner(), test_a_blocked_source_coverage_check_is_refused_whatever_the_decision(), test_a_legacy_report_is_refused_first_as_missing_evidence(), test_a_legacy_report_without_evidence_is_never_deliverable() (+16 more)
 
-### Community 200 - "environment"
+### Community 199 - "environment"
 Cohesion: 0.07
 Nodes (29): name, FLOCI_DEFAULT_REGION, FLOCI_SERVICES_DOCKER_NETWORK, FLOCI_SERVICES_UI_BIND_ADDRESS, FLOCI_SERVICES_UI_IMAGE, FLOCI_STORAGE_MODE, FLOCI_STORAGE_PERSISTENT_PATH, FLOCI_STORAGE_SERVICES_DYNAMODB_ITEM_LAYOUT (+21 more)
+
+### Community 200 - "test_release_manifest.py"
+Cohesion: 0.18
+Nodes (19): load_release_manifest(), Docker, _load(), _state(), test_a_different_image_id_is_a_mismatch(), test_a_missing_image_is_missing_and_other_docker_failures_fail_closed(), test_a_missing_manifest_is_refused(), test_a_valid_manifest_names_the_immutable_reference() (+11 more)
 
 ### Community 201 - "map_issue"
 Cohesion: 0.13
@@ -1756,7 +1756,7 @@ Nodes (3): ADR-020: Repository registry removed, Consequences, Context
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Settings` connect `Settings` to `typing`, `PriceTable`, `coordinator.py`, `test_llm_provider.py`, `ReferenceRefusedError`, `ChangeConflictError`, `test_slice4_config.py`, `dynamodb/__init__.py`, `test_coding_agent.py`, `test_settings_docs.py`, `ManifestError`, `worker_app`, `subprocess`, `test_run_issue.py`, `test_browser_e2e_local.py`, `attachments.py`, `ListBaseline`, `test_pipeline_floci.py`, `test_portable_paths.py`, `test_webhook_items.py`, `safety.py`, `test_resolver_tls.py`, `deploy_webhook_lambda_floci.py`, `tests/conftest.py`, `ArtifactKind`, `test_pipeline.py`, `test_closeout_regressions.py`, `GitHub setup (personal access token)`, `GateStatus`, `test_settings.py`, `operations.py`, `test_commit_identity.py`, `test_model_fallback.py`, `InMemoryWebhookRepository`, `main.py`, `ResolverEgress`, `test_operations.py`, `test_release_enforcement.py`, `test_checkpointer_dynamo.py`, `test_bedrock_proxy.py`, `GitHubTokenAuth`, `install`, `receive.py`, `json`, `jira/errors.py`, `lambda_handler.py`, `DestinationPolicy`, `pipeline.py`, `test_java_image.py`, `test_maven_dependency_preparer.py`, `test_acceptance_can_build_no_publisher_and_no_reporter`, `ConfigurationError`, `test_jira_webhook_simulator.py`, `test_execution_adapters.py`, `.from_settings`, `execution_adapters`, `test_agent_integration.py`, `test_node_image.py`, `argparse`, `cli/mappings.py`, `uuid`, `test_private_policy.py`, `pytest`, `test_browser_release.py`, `test_branch_format.py`, `Advanced: the default is fine`?**
+- **Why does `Settings` connect `Settings` to `typing`, `PriceTable`, `coordinator.py`, `ManifestError`, `test_llm_provider.py`, `ReferenceRefusedError`, `ChangeConflictError`, `dynamodb/__init__.py`, `test_slice4_config.py`, `test_coding_agent.py`, `test_settings_docs.py`, `worker_app`, `subprocess`, `test_run_issue.py`, `test_browser_e2e_local.py`, `attachments.py`, `ListBaseline`, `test_pipeline_floci.py`, `test_portable_paths.py`, `test_webhook_items.py`, `safety.py`, `test_resolver_tls.py`, `deploy_webhook_lambda_floci.py`, `tests/conftest.py`, `ArtifactKind`, `test_pipeline.py`, `test_closeout_regressions.py`, `GitHub setup (personal access token)`, `GateStatus`, `test_settings.py`, `test_model_fallback.py`, `operations.py`, `test_commit_identity.py`, `InMemoryWebhookRepository`, `main.py`, `ResolverEgress`, `test_operations.py`, `test_release_enforcement.py`, `test_bedrock_proxy.py`, `test_checkpointer_dynamo.py`, `GitHubTokenAuth`, `install`, `receive.py`, `json`, `jira/errors.py`, `lambda_handler.py`, `DestinationPolicy`, `pipeline.py`, `test_java_image.py`, `test_maven_dependency_preparer.py`, `test_acceptance_can_build_no_publisher_and_no_reporter`, `ConfigurationError`, `test_jira_webhook_simulator.py`, `test_execution_adapters.py`, `.from_settings`, `execution_adapters`, `test_agent_integration.py`, `test_node_image.py`, `argparse`, `cli/mappings.py`, `uuid`, `test_private_policy.py`, `pytest`, `test_browser_release.py`, `test_branch_format.py`, `Advanced: the default is fine`?**
   _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Are the 204 inferred relationships involving `Settings` (e.g. with `2.3 Configuration loading` and `Configuration (environment contract)`) actually correct?**
   _`Settings` has 204 INFERRED edges - model-reasoned connections that need verification._

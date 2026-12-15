@@ -25,6 +25,7 @@ _FIXED_ENV = {
     "MAVEN_OPTS": "",
     "JAVA_TOOL_OPTIONS": "",
     "JDK_JAVA_OPTIONS": "",
+    "_JAVA_OPTIONS": "",
 }
 
 

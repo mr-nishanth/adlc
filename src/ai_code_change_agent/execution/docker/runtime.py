@@ -1182,6 +1182,9 @@ def check_image_present(image: str, docker: str = "docker", toolchain: str = "py
     not TEST_RESULT_PROTOCOL), 'wrong_toolchain' (node, java: the image does not declare that
     toolchain, e.g. the Python image given as the node image), 'missing' or 'docker_unavailable'
     for one local image. Never pulls."""
+    if toolchain not in ("python", "node", "java"):  # never a silent python check
+        msg = f"unknown toolchain family {toolchain!r}"
+        raise ValueError(msg)
     try:
         done = subprocess.run(  # noqa: S603 - fixed argv; image validated by the caller
             [docker, "image", "inspect", "--format", "{{json .Config.Labels}}", image],
@@ -1202,9 +1205,6 @@ def check_image_present(image: str, docker: str = "docker", toolchain: str = "py
             return "present" if labels.get(NODE_TOOLCHAIN_LABEL) == "node" else "wrong_toolchain"
         if toolchain == "java":  # likewise for java: Surefire XML, no launcher, no protocol label
             return "present" if labels.get(JAVA_TOOLCHAIN_LABEL) == "java" else "wrong_toolchain"
-        if toolchain != "python":  # never a silent python check for another family
-            msg = f"unknown toolchain family {toolchain!r}"
-            raise ValueError(msg)
         found = labels.get(TEST_RESULT_PROTOCOL_LABEL)
         return "present" if found == TEST_RESULT_PROTOCOL else "outdated"
     err = done.stderr.lower()

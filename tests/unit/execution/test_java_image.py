@@ -36,7 +36,6 @@ from ai_code_change_agent.execution.docker.release_manifest import (
     DEFAULT_JAVA_MANIFEST,
     JavaReleaseManifest,
     ManifestError,
-    NodeReleaseManifest,
     ReleaseManifest,
     load_java_release_manifest,
     load_node_release_manifest,
@@ -77,6 +76,7 @@ def test_sandbox_and_command_env_are_fixed_identical_and_offline(tmp_path: Path)
         "MAVEN_OPTS": "",
         "JAVA_TOOL_OPTIONS": "",
         "JDK_JAVA_OPTIONS": "",
+        "_JAVA_OPTIONS": "",
     }
     assert MAVEN_REPOSITORY_MOUNT == "/m2"
     assert not any(k.startswith(("PYTHON", "PIP", "npm_", "NODE")) for k in sandbox)
@@ -87,6 +87,7 @@ def test_a_profile_cannot_override_the_fixed_java_environment(tmp_path: Path) ->
         "MAVEN_OPTS": "-javaagent:/x.jar",
         "JAVA_TOOL_OPTIONS": "-Xmx9g",
         "JDK_JAVA_OPTIONS": "--add-opens a/b=ALL-UNNAMED",
+        "_JAVA_OPTIONS": "-Xmx9g",
         "MAVEN_ARGS": "-U",
         "MAVEN_BASEDIR": "/workspace",
         "A": "b",
@@ -460,7 +461,6 @@ def test_a_java_release_mismatch_blocks_production(monkeypatch: pytest.MonkeyPat
 
 def test_node_behaviour_is_unchanged_next_to_java() -> None:
     assert NODE_CONTAINER.capture_argv(["npm", "test"]) is None
-    assert NodeReleaseManifest.model_fields["profile"] is not None
     node_only = _s(workspace_image="py:1", workspace_node_image="node:1")
     assert composition._image(node_only, "node") == "node:1"
 
