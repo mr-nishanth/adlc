@@ -1,7 +1,8 @@
 """Execution adapters: one record per toolchain family (docs/architecture/LLD.md, ADR in
 docs/ARCHITECTURE-DECISIONS.md). Python and Node (JavaScript/TypeScript, npm; its tests are
-never run) are built; Java is not built yet
-(docs/PYTHON-EXECUTION-AND-RESEARCH.md).
+never run) are built. Java (Maven; its tests run through Surefire) is in progress: its container,
+dependency and validation parts exist (validation/java_checks.py), but no Java adapter record is
+registered here yet, so Java repositories are still refused (docs/PYTHON-EXECUTION-AND-RESEARCH.md).
 
 An adapter supplies only what is specific to a toolchain: its execution image, its container
 environment and launcher argv, its dependency discovery, merge and bundle, and its validation

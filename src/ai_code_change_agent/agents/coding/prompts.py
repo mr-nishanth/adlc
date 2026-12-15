@@ -209,11 +209,55 @@ _NODE_DEPENDENCIES = (
 )
 
 
+_JAVA_DEPENDENCIES = (
+    "DEPENDENCIES: the repository's dependencies come only from its pom.xml and the platform's\n"
+    "fixed offline Maven repository, which is provided read-only; adding a dependency is not\n"
+    "supported on this platform. Leave `dependencies` EMPTY, and plan only changes that use\n"
+    "libraries the repository already declares. Do not plan edits to pom.xml, the .mvn/\n"
+    "directory, mvnw or the JUnit configuration (junit-platform.properties); such a change fails\n"
+    "validation."
+)
+_JAVA_PLAN_TESTS = (
+    "\nTESTS: they live under src/test/java in the repository's existing layout (JUnit as the\n"
+    "project already uses it) and follow Surefire's naming (Test*, *Test, *Tests or *TestCase):\n"
+    "a class named otherwise is never run. Never plan a test that sleeps (Thread.sleep) or uses\n"
+    "the network."
+)
+_JAVA_PATH_EXAMPLES = (
+    (
+        "`app/main.py` or `tests/test_main.py`",
+        "`src/main/java/acme/App.java` or the test `src/test/java/acme/AppTest.java`",
+    ),
+    (
+        "`tests/test_main.py: rejects an empty name`",
+        "`src/test/java/acme/AppTest.java: rejects an empty name`",
+    ),
+)
+
+KNOWN_TOOLCHAINS = ("python", "node", "java")
+
+
+def _known(toolchain: str) -> str:
+    """The prompts exist for exactly these families; an unknown one is never given Python's."""
+    if toolchain not in KNOWN_TOOLCHAINS:
+        raise ValueError(f"no prompts for toolchain {toolchain!r}")
+    return toolchain
+
+
 def planning_system(options: Collection[TaskOption] = (), toolchain: str = "python") -> str:
     """The planning system prompt; it asks for tests only with the "Add tests" task option. The
-    Node toolchain has no Python package listing: its plans never add a package."""
-    system = _PLANNING_WITH_TESTS if TaskOption.ADD_TESTS in options else PLANNING_SYSTEM
-    if toolchain != "node":
+    Node and Java toolchains have no Python package listing: their plans never add a package.
+    An unknown toolchain raises (it is never given the Python prompt)."""
+    toolchain = _known(toolchain)
+    with_tests = TaskOption.ADD_TESTS in options
+    system = _PLANNING_WITH_TESTS if with_tests else PLANNING_SYSTEM
+    if toolchain == "python":
+        return system
+    if toolchain == "java":
+        java = _JAVA_DEPENDENCIES + (_JAVA_PLAN_TESTS if with_tests else "")
+        system = system.replace(_PLAN_DEPENDENCIES, java).replace(_PLAN_NO_DEPENDENCIES, java)
+        for python_example, java_example in _JAVA_PATH_EXAMPLES:
+            system = system.replace(python_example, java_example)
         return system
     return system.replace(_PLAN_DEPENDENCIES, _NODE_DEPENDENCIES).replace(
         _PLAN_NO_DEPENDENCIES, _NODE_DEPENDENCIES
@@ -237,14 +281,51 @@ _NODE_CHECK_ITEM = (
 )
 
 
+_JAVA_BUILD_ITEM = (
+    "Maven runs offline in the sandbox and its options are preconfigured: build with\n"
+    "`mvn test-compile`, test with `mvn test`; never pass -o, -s or -U and never run another goal\n"
+    "(install, deploy, verify, package, exec and dependency are not available); never edit\n"
+    "pom.xml, .mvn/ or mvnw and never add a dependency (the dependency repository is fixed);\n"
+    "never run pip or npm install. Quote every path in a shell command\n"
+    "(`'src/main/java/acme/App.java'`)."
+)
+_JAVA_CHECK_ITEM = (
+    "4. every Java file you create or modify compiles (check with `mvn test-compile`). No test\n"
+    "   will catch a mistake, so re-read your diff carefully against the Story and the code that\n"
+    "   calls what you changed."
+)
+_JAVA_TESTED_ITEM = (
+    "4. each Java source you create or modify is named by a test that passes (validation blocks a\n"
+    "   change no passing test mentions). Tests live under src/test/java in the repository's\n"
+    "   existing layout (JUnit as the project already uses it) and are named Test*, *Test,\n"
+    "   *Tests or *TestCase, else Surefire never runs them; never write a test that sleeps\n"
+    "   (Thread.sleep) or uses the network."
+)
+_JAVA_NO_TESTS_ITEM = (
+    "2. this Story did not ask for tests: never create, modify or delete a test file (*Test.java,\n"
+    "   *Tests.java, *TestCase.java, *IT.java, Test*.java or any file under src/test or a test/\n"
+    "   directory) and do not run the test suite;"
+)
+
+
 def implementation_system(options: Collection[TaskOption] = (), toolchain: str = "python") -> str:
     """The implementation system prompt; it asks for tests, and to run them, only with the "Add
-    tests" task option. The Node toolchain names its own checks (never Python's)."""
+    tests" task option. The Node and Java toolchains name their own checks (never Python's). An
+    unknown toolchain raises."""
+    toolchain = _known(toolchain)
     system = (
         _IMPLEMENTATION_WITH_TESTS if TaskOption.ADD_TESTS in options else IMPLEMENTATION_SYSTEM
     )
-    if toolchain != "node":
+    if toolchain == "python":
         return system
+    if toolchain == "java":
+        return (
+            system.replace(_IMPORT_ITEM, _JAVA_TESTED_ITEM)
+            .replace(_COMPILE_ITEM, _JAVA_CHECK_ITEM)
+            .replace(_NO_TESTS_ITEM, _JAVA_NO_TESTS_ITEM)
+            .replace(_INSTALLED_ITEM, _JAVA_BUILD_ITEM)
+            .replace(_NOT_INSTALLED_ITEM, _JAVA_BUILD_ITEM)
+        )
     return (
         system.replace(_IMPORT_ITEM, _NODE_CHECK_ITEM)
         .replace(_COMPILE_ITEM, _NODE_CHECK_ITEM)
@@ -278,6 +359,7 @@ _NO_TEST_CHECKS = {
         "TypeScript, JSX and TSX only through the repository's own `typecheck`, `lint` or `build` "
         "script (nothing else is run)"
     ),
+    "java": "it compiles main and test sources with `mvn test-compile` (nothing else is run)",
 }
 
 
