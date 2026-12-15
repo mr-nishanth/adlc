@@ -36,7 +36,7 @@ from ai_code_change_agent.validation.schemas import (
     Decision,
     ValidationReport,
 )
-from tests.integration.test_java_dependency_bundle_docker import REPOSITORY
+from tests.integration.test_java_dependency_bundle_docker import require_maven_central
 from tests.support.changes import ADD_TESTS
 from tests.unit.execution.fakes import ListBaseline
 
@@ -151,12 +151,7 @@ def aica_before() -> set[str]:
 def maven_ready(aica_before: set[str]) -> None:
     if _docker("image", "inspect", PROXY_IMAGE).returncode != 0:
         pytest.skip(f"the python image '{PROXY_IMAGE}' (resolver proxy) is not built")
-    try:
-        import httpx
-
-        httpx.get(f"{REPOSITORY}/junit/junit/maven-metadata.xml", timeout=10).raise_for_status()
-    except Exception:
-        pytest.skip("Maven Central is not reachable from this host")
+    require_maven_central()
 
 
 def _tree(name: str) -> dict[str, bytes]:

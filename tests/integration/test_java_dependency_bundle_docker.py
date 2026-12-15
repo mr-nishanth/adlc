@@ -9,6 +9,7 @@ Central are missing."""
 import os
 import shutil
 import subprocess
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,29 @@ pytestmark = pytest.mark.docker
 JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")
 PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
 REPOSITORY = "https://repo.maven.apache.org/maven2"
+
+
+def require_maven_central() -> None:
+    """Skip (which still fails the acceptance harness) unless Maven Central answers; retried, and
+    the skip reason carries the real exception or HTTP status."""
+    import httpx
+
+    reason: Exception | None = None
+    for attempt in range(3):
+        try:
+            httpx.get(
+                f"{REPOSITORY}/junit/junit/maven-metadata.xml",
+                timeout=10,
+                follow_redirects=True,
+                headers={"User-Agent": "ai-code-change-agent-acceptance"},
+            ).raise_for_status()
+            return
+        except httpx.HTTPError as exc:
+            reason = exc
+            time.sleep(5 * (attempt + 1))
+    pytest.skip(f"Maven Central is not reachable from this host: {reason!r}")
+
+
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "java"
 POM_REPOSITORIES = """
   <repositories>
@@ -49,12 +73,7 @@ def _requirements() -> None:
     for image in (JAVA_IMAGE, PROXY_IMAGE):
         if not _ok("docker", "image", "inspect", image):
             pytest.skip(f"image '{image}' is not built")
-    try:
-        import httpx
-
-        httpx.get(f"{REPOSITORY}/junit/junit/maven-metadata.xml", timeout=10).raise_for_status()
-    except Exception:
-        pytest.skip("Maven Central is not reachable from this host")
+    require_maven_central()
 
 
 def _listing(root: Path) -> list[str]:
