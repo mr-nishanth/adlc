@@ -309,13 +309,16 @@ def test_an_unknown_family_has_no_identity_or_manifest_to_fall_back_on() -> None
         composition._require_release_identity(s, lambda _m: "verified", "ruby")
 
 
-def test_a_configured_java_family_without_an_adapter_never_routes_to_python() -> None:
-    settings = _s(workspace_image="py:1", workspace_java_image=JAVA_IMAGE)
-    assert "java" in execution_families(settings)
-    with pytest.raises(ConfigurationError, match=r"java toolchain family.*no execution adapter"):
+def test_a_configured_family_without_an_adapter_never_routes_to_python(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = _s(workspace_image="py:1")
+    monkeypatch.setattr(composition, "execution_families", lambda _s: ("python", "ruby"))
+    with pytest.raises(ConfigurationError, match=r"ruby toolchain family.*no execution adapter"):
         execution_adapters(settings)
+    monkeypatch.undo()
     # and without the image, the Python-only registration is unchanged
-    assert list(execution_adapters(_s(workspace_image="py:1"))) == ["python"]
+    assert list(execution_adapters(settings)) == ["python"]
 
 
 class Probe:

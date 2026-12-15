@@ -76,6 +76,7 @@ from ai_code_change_agent.execution.browser.adapter import DockerBrowserProvider
 from ai_code_change_agent.execution.browser.session import BrowserLimits, reap_orphans
 from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
 from ai_code_change_agent.execution.docker.image_identity import image_identity_state
+from ai_code_change_agent.execution.docker.maven_dependencies import build_java_dependency_toolchain
 from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
 from ai_code_change_agent.execution.docker.node_dependencies import NodeDependencyPreparer
 from ai_code_change_agent.execution.docker.process import SubprocessRunner
@@ -105,6 +106,7 @@ from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
 from ai_code_change_agent.execution_adapters import (
     ExecutionAdapter,
     accepted_languages,
+    java_adapter,
     node_adapter,
     python_adapter,
 )
@@ -782,9 +784,10 @@ def execution_adapters(
     settings: Settings, preparer: DependencyPreparer | None = None
 ) -> dict[str, ExecutionAdapter]:
     """The one toolchain family -> execution adapter mapping every execution part is derived
-    from. Python uses WORKSPACE_IMAGE; Node is registered only when WORKSPACE_NODE_IMAGE is
-    configured (execution_families), with its own image and npm dependency path; a profile
-    declaring any other toolchain is BLOCKED before any work."""
+    from. Python uses WORKSPACE_IMAGE; Node and Java are registered only when WORKSPACE_NODE_IMAGE
+    or WORKSPACE_JAVA_IMAGE is configured (execution_families), each with its own image and
+    dependency path (npm; Maven on the repository host only, its egress proxy on the Python
+    image); a profile declaring any other toolchain is BLOCKED before any work."""
     adapters = {
         "python": python_adapter(
             image=_image(settings),
@@ -798,6 +801,16 @@ def execution_adapters(
             adapters["node"] = node_adapter(
                 image=_image(settings, "node"),
                 dependencies=build_node_dependency_toolchain(settings),
+            )
+        elif family == "java":
+            adapters["java"] = java_adapter(
+                image=_image(settings, "java"),
+                dependencies=build_java_dependency_toolchain(
+                    settings,
+                    image=_image(settings, "java"),
+                    proxy_image=_image(settings),
+                    root=dependency_root(settings),
+                ),
             )
         elif family != "python":  # a configured family never silently runs as another one
             msg = (

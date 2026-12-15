@@ -143,6 +143,7 @@ from ai_code_change_agent.domain.dependencies.manifests import (
     CategorizedDependencies,
     ManifestDiscoveryResult,
 )
+from ai_code_change_agent.domain.dependencies.maven_project import detect_maven_project
 from ai_code_change_agent.domain.dependencies.node_project import (
     detect_node_project,
     has_check_script,
@@ -768,12 +769,17 @@ def needs_packages(options: Collection[TaskOption] | None) -> bool:
     return TaskOption.ADD_TESTS in (options or ())
 
 
+def _is_java(profile: RepositoryProfile) -> bool:
+    return profile.toolchains == ("java",)
+
+
 def packages_wanted(options: Collection[TaskOption] | None, profile: RepositoryProfile) -> bool:
     """Whether the attempt may need the repository's packages. Python: only to run tests. A
     toolchain with no test runner (Node) wants them for the checks that run its own scripts
     (typecheck, lint, build), whatever the options: discovery then prepares a bundle only when
-    the repository has such a script (plan step), and later steps follow what discovery stored."""
-    return needs_packages(options) or untestable(profile.toolchains)
+    the repository has such a script (plan step), and later steps follow what discovery stored.
+    Java (Maven) always wants them: every compile and test runs offline against the bundle."""
+    return needs_packages(options) or untestable(profile.toolchains) or _is_java(profile)
 
 
 # A token starts at a boundary (never inside ../x, .github/x, /abs/x, a\x or ~/x, so an unsafe
@@ -1306,6 +1312,16 @@ class CodeChangeSteps:
                         )
                         raise
                     needed = has_check_script(baseline_tree)
+                elif needed and _is_java(profile):
+                    # a Gradle-only repository, a missing or malformed pom: refused before any
+                    # agent run (JAVA_UNSUPPORTED / MANIFEST_INVALID), never silently delivered
+                    try:
+                        await asyncio.to_thread(detect_maven_project, baseline_tree)
+                    except DependencyPolicyError as exc:
+                        _log.warning(
+                            "repository_dependencies_refused", code=exc.code, detail=exc.detail
+                        )
+                        raise
                 discovered = ManifestDiscoveryResult()
                 missing = await self._unobtainable(a) if needed else None
                 if needed and missing is None:
@@ -2287,6 +2303,7 @@ class CodeChangeSteps:
             f"{_blocked_lines(a)}"
             f"{_refusal_lines(a)}"
             f"{_option_lines(a)}"
+            f"{_java_unsupported_lines(a)}"
             f"{await self._delivery_started_line(a)}"
             f"{await self._failure_detail(a)}"
             f"Retryable: {advice}.\n" + _pull_request_line(a, await self._pushed_branch(a))
@@ -2549,6 +2566,15 @@ def _refusal_lines(a: CodeChangeAttempt) -> str:
     end BLOCKED, so _blocked_lines does not apply)."""
     code = a.failure_code
     if a.status is not S.FAILED or code not in REFUSAL_CODES or code not in BLOCKED_HINTS:
+        return ""
+    return f"Hint ({code}): {BLOCKED_HINTS[code]}.\n"
+
+
+def _java_unsupported_lines(a: CodeChangeAttempt) -> str:
+    """The hint of a Java repository the platform cannot build (Gradle only, a release above 21,
+    a pom change in the plan); the other dependency codes have none, as before."""
+    code = a.failure_code
+    if code != DependencyFailureCode.JAVA_UNSUPPORTED.value:
         return ""
     return f"Hint ({code}): {BLOCKED_HINTS[code]}.\n"
 

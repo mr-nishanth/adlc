@@ -6,6 +6,7 @@ import re
 from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.jira.task_options import TASK_OPTION_UNRECOGNISED
 from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
+from ai_code_change_agent.domain.dependencies.policy import DependencyFailureCode
 from ai_code_change_agent.validation.schemas import (
     WEAKER_PROOF,
     CheckKind,
@@ -26,6 +27,7 @@ NO_EXECUTION_IMAGE = "no_execution_image_for_toolchain"
 # (orchestration.steps.CodeChangeSteps.plan): not validation's either.
 PLANNING_BLOCKS = frozenset({TASK_OPTION_UNRECOGNISED})
 _DEPENDENCY = "dependency_"
+JAVA_UNSUPPORTED = DependencyFailureCode.JAVA_UNSUPPORTED.value  # a Maven-only platform
 _INFRA_HINT = (
     "Docker or the validation runtime was unavailable (daemon, container start, execution image "
     "or the repository read); an operator must check the worker host"
@@ -90,6 +92,10 @@ BLOCKED_HINTS: dict[str, str] = {
         "runs; this repository cannot be validated here"
     ),
     "toolchain_runs_no_tests": "the platform cannot run tests for this repository's toolchain yet",
+    JAVA_UNSUPPORTED: (
+        "this Java repository cannot be built here: only a Maven project with a root pom.xml "
+        "(JDK 21, no Gradle-only build, no new dependency in the plan) is supported"
+    ),
     "dependency_unavailable_offline": (
         "Maven needs a dependency or plugin that is not in the prepared offline repository "
         "(builds run without network); the repository cannot be validated here until it is "
