@@ -58,6 +58,9 @@ RUN set -eu; \
 COPY --from=maven /opt/maven /opt/maven
 RUN ln -s /opt/maven/bin/mvn /usr/local/bin/mvn
 
+# An empty, root-owned directory: MAVEN_BASEDIR points at it so a repository's .mvn is ignored.
+RUN mkdir /opt/maven-basedir && chmod 555 /opt/maven-basedir
+
 # Constants only. HOME, the local repository, MAVEN_OPTS and the tmp directory are chosen per run by
 # the toolchain, never here.
 ENV MAVEN_HOME=/opt/maven

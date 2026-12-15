@@ -19,6 +19,11 @@ from ai_code_change_agent.domain.dependencies.policy import (
     DependencyPolicyError,
 )
 
+# The pinned Java execution runtime: the JDK major of the image base and the Apache Maven release
+# in it (docker/execution-java/Dockerfile is tested against both; one definition).
+JAVA_RUNTIME_MAJOR = 21
+MAVEN_VERSION = "3.9.16"
+
 MAX_POMS = 200
 MAX_TOTAL_POM_BYTES = 8 * 1_048_576
 _MAX_WALK_ENTRIES = 20_000

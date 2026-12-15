@@ -32,6 +32,7 @@ _RELEASE_DIR = Path(__file__).resolve().parents[4] / "release"
 DEFAULT_MANIFEST = _RELEASE_DIR / "execution-image.json"
 DEFAULT_BROWSER_MANIFEST = _RELEASE_DIR / "browser-image.json"
 DEFAULT_NODE_MANIFEST = _RELEASE_DIR / "node-image.json"  # added when the node image is published
+DEFAULT_JAVA_MANIFEST = _RELEASE_DIR / "java-image.json"  # added when the java image is published
 
 _SHA256 = r"sha256:[0-9a-f]{64}"
 _RUN = Callable[..., "subprocess.CompletedProcess[bytes]"]
@@ -79,6 +80,12 @@ class NodeReleaseManifest(_ImageManifest):
     profile: Literal["node"]
 
 
+class JavaReleaseManifest(_ImageManifest):
+    """The Java execution image (release/java-image.json): the same identity, its own profile."""
+
+    profile: Literal["java"]
+
+
 class BrowserReleaseManifest(_ImageManifest):
     """The browser runtime image (release/browser-image.json): the same identity plus the
     Playwright client version it carries and the browser build it was verified with."""
@@ -104,6 +111,10 @@ def load_release_manifest(path: Path | None = None) -> ReleaseManifest:
 
 def load_node_release_manifest(path: Path | None = None) -> NodeReleaseManifest:
     return _load(path or DEFAULT_NODE_MANIFEST, NodeReleaseManifest)
+
+
+def load_java_release_manifest(path: Path | None = None) -> JavaReleaseManifest:
+    return _load(path or DEFAULT_JAVA_MANIFEST, JavaReleaseManifest)
 
 
 def load_browser_release_manifest(path: Path | None = None) -> BrowserReleaseManifest:
@@ -190,14 +201,17 @@ def image_label(
 
 __all__ = [
     "DEFAULT_BROWSER_MANIFEST",
+    "DEFAULT_JAVA_MANIFEST",
     "DEFAULT_MANIFEST",
     "DEFAULT_NODE_MANIFEST",
     "BrowserReleaseManifest",
+    "JavaReleaseManifest",
     "ManifestError",
     "NodeReleaseManifest",
     "ReleaseManifest",
     "image_label",
     "load_browser_release_manifest",
+    "load_java_release_manifest",
     "load_node_release_manifest",
     "load_release_manifest",
     "release_image_state",

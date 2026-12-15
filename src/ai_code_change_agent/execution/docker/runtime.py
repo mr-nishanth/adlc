@@ -1174,11 +1174,12 @@ def _image_missing(stderr: bytes | str) -> bool:
 
 
 NODE_TOOLCHAIN_LABEL = "ai-code-change-agent.toolchain"
+JAVA_TOOLCHAIN_LABEL = NODE_TOOLCHAIN_LABEL  # one label key; the value names the toolchain
 
 
 def check_image_present(image: str, docker: str = "docker", toolchain: str = "python") -> str:
     """'present', 'outdated' (python: built before the current test result protocol, its label is
-    not TEST_RESULT_PROTOCOL), 'wrong_toolchain' (node: the image does not declare the node
+    not TEST_RESULT_PROTOCOL), 'wrong_toolchain' (node, java: the image does not declare that
     toolchain, e.g. the Python image given as the node image), 'missing' or 'docker_unavailable'
     for one local image. Never pulls."""
     try:
@@ -1199,6 +1200,11 @@ def check_image_present(image: str, docker: str = "docker", toolchain: str = "py
         labels = labels if isinstance(labels, dict) else {}
         if toolchain == "node":  # no result capture for node: its identity is its toolchain label
             return "present" if labels.get(NODE_TOOLCHAIN_LABEL) == "node" else "wrong_toolchain"
+        if toolchain == "java":  # likewise for java: Surefire XML, no launcher, no protocol label
+            return "present" if labels.get(JAVA_TOOLCHAIN_LABEL) == "java" else "wrong_toolchain"
+        if toolchain != "python":  # never a silent python check for another family
+            msg = f"unknown toolchain family {toolchain!r}"
+            raise ValueError(msg)
         found = labels.get(TEST_RESULT_PROTOCOL_LABEL)
         return "present" if found == TEST_RESULT_PROTOCOL else "outdated"
     err = done.stderr.lower()
