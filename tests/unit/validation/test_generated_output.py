@@ -28,6 +28,13 @@ def test_a_package_named_target_is_a_source_not_build_output() -> None:
     assert ops == {"src/main/java/acme/target/Goal.java": ChangeOp.CREATE}
 
 
+def test_a_deleted_poms_target_is_still_build_output() -> None:
+    base = _tree("pom.xml", "mod/pom.xml", "mod/src/A.java")
+    work = _tree("pom.xml", "mod/target/classes/A.class")
+    ops = without_generated_output(changed_paths(base, work), work, ("java",))
+    assert ops == {"mod/pom.xml": ChangeOp.DELETE, "mod/src/A.java": ChangeOp.DELETE}
+
+
 def test_tracked_target_files_and_other_families_are_left_alone() -> None:
     base = _tree("pom.xml", "target/keep.txt")
     work = _tree("pom.xml", "target/keep.txt", "target/new.class")

@@ -108,6 +108,7 @@ from ai_code_change_agent.application.workspaces.errors import (
     WORKSPACE_LIMIT_HINTS,
     WorkspaceLimitError,
 )
+from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
 from ai_code_change_agent.application.workspaces.models import (
     TreeEntry,
     TreeManifest,
@@ -265,7 +266,13 @@ class SandboxStarter(Protocol):
 
 class Runtime(Protocol):  # the parts of DockerWorkspaceRuntime the steps use
     async def create(self, spec: WorkspaceSpec, baseline: Any) -> WorkspaceHandle: ...
-    async def manifest(self, handle: WorkspaceHandle, tree: Any = "work") -> TreeManifest: ...
+    async def manifest(
+        self,
+        handle: WorkspaceHandle,
+        tree: Any = "work",
+        *,
+        generated: GeneratedOutput | None = None,
+    ) -> TreeManifest: ...
     async def read_file(
         self, handle: WorkspaceHandle, path: str, *, tree: Any = "work", max_bytes: int = 262_144
     ) -> bytes: ...
@@ -1616,11 +1623,15 @@ class CodeChangeSteps:
                     raise breach.error()
                 if sandbox.disk_limit_exceeded:
                     raise WorkspaceLimitError
-                work_tree = await self._d.runtime.manifest(handle, "work")
+                toolchains = (await self._d.profiles.get(a.profile_version_id)).toolchains
+                base_tree = await self._d.runtime.manifest(handle, "baseline")
+                work_tree = await self._d.runtime.manifest(
+                    handle,
+                    "work",
+                    generated=GeneratedOutput(toolchains, frozenset(base_tree.paths)),
+                )
                 ops = without_generated_output(
-                    changed_paths(await self._d.runtime.manifest(handle, "baseline"), work_tree),
-                    work_tree,
-                    (await self._d.profiles.get(a.profile_version_id)).toolchains,
+                    changed_paths(base_tree, work_tree), work_tree, toolchains
                 )
                 contents = {
                     p: await self._d.runtime.read_file(

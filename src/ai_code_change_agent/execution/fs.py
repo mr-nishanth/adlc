@@ -21,6 +21,7 @@ from ai_code_change_agent.application.workspaces.errors import (
     UnsupportedEntryError,
     WorkspaceLimitError,
 )
+from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
 from ai_code_change_agent.application.workspaces.models import TreeEntry, TreeManifest
 from ai_code_change_agent.application.workspaces.paths import validate_relative_path
 
@@ -122,8 +123,15 @@ def exists_regular(base: Path, rel: str) -> bool:
         os.close(dir_fd)
 
 
-def manifest(base: Path, *, max_entries: int, max_bytes: int) -> TreeManifest:
-    """Hash every regular file. Any symlink, device or other entry fails closed."""
+def manifest(
+    base: Path,
+    *,
+    max_entries: int,
+    max_bytes: int,
+    generated: GeneratedOutput | None = None,
+) -> TreeManifest:
+    """Hash every regular file. Any symlink, device or other entry fails closed. The generated
+    output named by `generated` (a Maven `target/`) is neither entered, counted nor hashed."""
     entries: list[TreeEntry] = []
     total = 0
     for current, dirs, files in os.walk(base, followlinks=False):
@@ -133,6 +141,10 @@ def manifest(base: Path, *, max_entries: int, max_bytes: int) -> TreeManifest:
                 stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)
             ):
                 raise UnsupportedEntryError
+        if generated is not None:
+            rel_dir = Path(current).relative_to(base).as_posix()
+            skip = generated.skipped("" if rel_dir == "." else rel_dir, dirs, files)
+            dirs[:] = [d for d in dirs if d not in skip]
         for name in files:
             full = Path(current) / name
             rel = full.relative_to(base).as_posix()

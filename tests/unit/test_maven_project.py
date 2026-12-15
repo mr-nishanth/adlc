@@ -191,6 +191,15 @@ def test_a_symlinked_pom_is_refused(tmp_path: Path) -> None:
         "<version>1</version></extension></extensions></build>",
         "<build><plugins><plugin><artifactId>p</artifactId><extensions>true</extensions>"
         "</plugin></plugins></build>",
+        # a property is interpolated by Maven: any text but empty or false is refused
+        "<properties><x>true</x></properties><build><plugins><plugin><artifactId>p</artifactId>"
+        "<extensions>${x}</extensions></plugin></plugins></build>",
+        "<build><pluginManagement><plugins><plugin><artifactId>p</artifactId>"
+        "<extensions>TRUE</extensions></plugin></plugins></pluginManagement></build>",
+        "<profiles><profile><id>x</id><build><plugins><plugin><artifactId>p</artifactId>"
+        "<extensions>yes</extensions></plugin></plugins></build></profile></profiles>",
+        "<profiles><profile><id>x</id><build><extensions><extension><artifactId>a</artifactId>"
+        "</extension></extensions></build></profile></profiles>",
     ],
 )
 @pytest.mark.parametrize("where", ["pom.xml", "m/pom.xml"])
@@ -202,6 +211,26 @@ def test_a_pom_with_build_extensions_is_refused(tmp_path: Path, build: str, wher
         DependencyFailureCode.JAVA_UNSUPPORTED,
         "pom_extensions_unsupported",
     )
+
+
+def test_an_extensions_element_in_plugin_configuration_is_not_a_build_extension(
+    tmp_path: Path,
+) -> None:
+    pom = (
+        "<project><build><plugins><plugin><artifactId>asciidoctor-maven-plugin</artifactId>"
+        "<configuration><extensions><extension>diagram</extension></extensions>"
+        "<extensions>true</extensions></configuration></plugin></plugins></build></project>"
+    )
+    assert detect_maven_project(repo(tmp_path, {"pom.xml": pom})).poms == ("pom.xml",)
+
+
+@pytest.mark.parametrize("text", ["", "false", " FALSE "])
+def test_plugin_extensions_empty_or_false_is_accepted(tmp_path: Path, text: str) -> None:
+    pom = (
+        "<project><build><plugins><plugin><artifactId>p</artifactId>"
+        f"<extensions>{text}</extensions></plugin></plugins></build></project>"
+    )
+    assert detect_maven_project(repo(tmp_path, {"pom.xml": pom})).poms == ("pom.xml",)
 
 
 def test_plugins_without_extensions_are_accepted(tmp_path: Path) -> None:

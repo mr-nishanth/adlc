@@ -27,6 +27,7 @@ from typing import Any, cast
 from ai_code_change_agent.application.artifacts.errors import ArtifactStorageError
 from ai_code_change_agent.application.jobs.queue import current_claim
 from ai_code_change_agent.application.workspaces import errors as e
+from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
 from ai_code_change_agent.application.workspaces.models import (
     CAPTURE_TAIL_BYTES,
     LAUNCHER_PATH,
@@ -810,12 +811,19 @@ class DockerWorkspaceRuntime:
             yield monitor
 
     # ----- files ---------------------------------------------------------------------------
-    async def manifest(self, handle: WorkspaceHandle, tree: Tree = "work") -> TreeManifest:
+    async def manifest(
+        self,
+        handle: WorkspaceHandle,
+        tree: Tree = "work",
+        *,
+        generated: GeneratedOutput | None = None,
+    ) -> TreeManifest:
         return await asyncio.to_thread(
             fs.manifest,
             self._tree(handle, tree),
             max_entries=self._limits.max_files,
             max_bytes=self._limits.max_workspace_bytes,
+            generated=generated,
         )
 
     async def read_file(

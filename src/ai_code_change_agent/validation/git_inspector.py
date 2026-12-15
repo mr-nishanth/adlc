@@ -7,6 +7,7 @@ import hashlib
 import json
 from collections.abc import Mapping, Sequence
 
+from ai_code_change_agent.application.workspaces.generated_output import output_prefixes
 from ai_code_change_agent.application.workspaces.models import (
     ChangeOp,
     FileChange,
@@ -30,26 +31,14 @@ def changed_paths(baseline: TreeManifest, work: TreeManifest) -> dict[str, Chang
     return ops
 
 
-# Build output a toolchain's own commands leave in the work tree. Python avoids it at the source
-# (PYTHONDONTWRITEBYTECODE) and Node mounts node_modules read-only; Maven has no such switch, so its
-# `target/` directories (next to a pom.xml) are left out of the changeset: they are never a change.
-_GENERATED_OUTPUT_DIR = {"java": "target"}
-
-
 def without_generated_output(
     ops: Mapping[str, ChangeOp], work: TreeManifest, toolchains: Sequence[str]
 ) -> dict[str, ChangeOp]:
     """`ops` without the files a toolchain's build created (CREATE only: a file the baseline
     tracks is still a change) under its output directory beside a project file."""
-    prefixes: list[str] = []
-    for family in toolchains:
-        dirname = _GENERATED_OUTPUT_DIR.get(family)
-        if dirname is None:
-            continue
-        for entry in work.entries:
-            head, _, name = entry.path.rpartition("/")
-            if name == "pom.xml":
-                prefixes.append(f"{head}/{dirname}/" if head else f"{dirname}/")
+    # a deleted project file's output directory is still output (the manifest left it out too)
+    deleted = (p for p, op in ops.items() if op is ChangeOp.DELETE)
+    prefixes = output_prefixes(toolchains, [*(e.path for e in work.entries), *deleted])
     return {
         p: op
         for p, op in ops.items()

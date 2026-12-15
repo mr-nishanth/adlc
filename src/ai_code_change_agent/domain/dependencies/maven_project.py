@@ -4,10 +4,12 @@ Everything comes from repository evidence: a root pom.xml. Every pom.xml below i
 collected, except under target/, .mvn/, node_modules/, src/ (test fixture poms) and hidden
 directories; a module directory is never called src. Versions, modules and dependencies
 are not read: Maven resolves those itself. mvnw and .mvn/wrapper are ignored, never run and never an
-error; the container supplies the one Maven. A pom with build extensions (<extensions> with
-children, or a plugin with extensions true) is refused, since Maven would run that code during
-dependency preparation. A Gradle-only project is refused. Every refusal is a
-DependencyPolicyError with a fixed code and detail token; none of them is ever "tests not run".
+error; the container supplies the one Maven. A pom whose build (or a profile's build) declares
+<extensions>, or a plugin <extensions>, other than empty or false (a property such as ${x}
+included) is refused, since Maven would run that code during dependency preparation; extensions
+inherited from a parent pom outside the repository are not detected. A Gradle-only project is
+refused. Every refusal is a DependencyPolicyError with a fixed code and detail token; none of them
+is ever "tests not run".
 """
 
 import os
@@ -75,13 +77,28 @@ def _check_well_formed(raw: bytes) -> None:
         raise _refuse(DependencyFailureCode.MANIFEST_INVALID, "pom_invalid") from None
     if root.tag.rpartition("}")[2] != "project":
         raise _refuse(DependencyFailureCode.MANIFEST_INVALID, "pom_invalid")
-    for element in root.iter():
-        if element.tag.rpartition("}")[2] == "extensions" and (
-            len(element) or (element.text or "").strip().lower() == "true"
-        ):
-            # a build extension or a plugin with extensions=true is loaded and run by Maven for
-            # any goal, including during dependency preparation: refused, never run
-            raise _refuse(DependencyFailureCode.JAVA_UNSUPPORTED, "pom_extensions_unsupported")
+    if _declares_build_extensions(root):
+        # a build extension or a plugin with extensions=true is loaded and run by Maven for any
+        # goal, including during dependency preparation: refused, never run
+        raise _refuse(DependencyFailureCode.JAVA_UNSUPPORTED, "pom_extensions_unsupported")
+
+
+def _declares_build_extensions(project: ET.Element) -> bool:
+    """True when this pom declares `<build><extensions>` or a plugin `<extensions>` (in build,
+    pluginManagement, or the same under a profile) that is not empty or false. Plugin
+    configuration elements that merely carry the name are not build extensions. A property
+    (`${x}`) is interpolated by Maven, so any other text is refused. Extensions inherited from a
+    parent pom outside the repository are not seen here."""
+    builds = [*project.findall("{*}build"), *project.findall("{*}profiles/{*}profile/{*}build")]
+    for build in builds:
+        found = [
+            *build.findall("{*}extensions"),
+            *build.findall("{*}plugins/{*}plugin/{*}extensions"),
+            *build.findall("{*}pluginManagement/{*}plugins/{*}plugin/{*}extensions"),
+        ]
+        if any(len(e) or (e.text or "").strip().lower() not in ("", "false") for e in found):
+            return True
+    return False
 
 
 def detect_maven_project(repo_root: Path) -> MavenProject:

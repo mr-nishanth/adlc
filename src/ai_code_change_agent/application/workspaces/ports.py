@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator, Sequence
 from typing import Literal, Protocol
 
+from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
 from ai_code_change_agent.application.workspaces.models import (
     ApprovedCommand,
     BaselineFile,
@@ -28,7 +29,16 @@ class BaselineSource(Protocol):
 class WorkspaceRuntime(Protocol):
     async def create(self, spec: WorkspaceSpec, baseline: BaselineSource) -> WorkspaceHandle: ...
 
-    async def manifest(self, handle: WorkspaceHandle, tree: Tree = "work") -> TreeManifest: ...
+    async def manifest(
+        self,
+        handle: WorkspaceHandle,
+        tree: Tree = "work",
+        *,
+        generated: GeneratedOutput | None = None,
+    ) -> TreeManifest:
+        """Hash the tree. `generated` leaves a toolchain's build output out of it (and out of
+        the limits)."""
+        ...
 
     async def read_file(
         self, handle: WorkspaceHandle, path: str, *, tree: Tree = "work", max_bytes: int = 262_144
