@@ -57,13 +57,9 @@ def answer(model: str, name: str, args: dict[str, Any], n: int) -> httpx2.Respon
 
 
 def plan_answer(n: int) -> httpx2.Response:
-    """Sonnet 5.5 has native structured output, so LangChain asks it for the plan as JSON text
-    (ProviderStrategy), while Haiku 5.5 is asked for a tool call (ToolStrategy)."""
-    response = answer(FALLBACK, "unused", {}, n)
-    body = json.loads(response.content)
-    body["content"] = [{"type": "text", "text": PLAN.model_dump_json()}]
-    body["stop_reason"] = "end_turn"
-    return httpx2.Response(200, json=body)
+    """The agent uses an explicit ToolStrategy, so even Sonnet 5.5 (native structured output)
+    returns the plan as a tool call."""
+    return answer(FALLBACK, "ImplementationPlan", PLAN.model_dump(mode="json"), n)
 
 
 def down() -> httpx2.Response:
@@ -124,9 +120,9 @@ async def test_the_fallback_answers_when_the_primary_is_down(
     # still one agent: the fallback is offered the primary's tools, none of them a subagent
     asked = {t["name"] for t in bodies[0]["tools"]}
     offered = {t["name"] for t in bodies[-1]["tools"]}
-    assert offered == asked - {"ImplementationPlan"}
+    assert offered == asked and "ImplementationPlan" in offered
     assert "execute" in offered and "task" not in offered
-    assert "output_config" in bodies[-1] and "output_config" not in bodies[0]
+    assert all("output_config" not in b for b in bodies)  # never ProviderStrategy
     # each call is in the ledger under the model that was asked
     failed, answered = store.records
     assert (failed.model, failed.succeeded, failed.cost_usd) == (PRIMARY, False, None)

@@ -107,9 +107,11 @@ class ImplementationReport(BaseModel):
     outcome: Literal["implemented", "partially_implemented", "blocked"]
     summary: str = _Text
     # One line saying what really changed; becomes the commit subject and pull request title
-    # after structural sanitising (naming.commit_subject), cut at 72 characters there. Generic
-    # text is rejected here, so the SDK feeds the message back and the agent retries.
-    commit_subject: str = Field(max_length=1000)
+    # after structural sanitising (naming.commit_subject), cut at 72 characters there. Required
+    # (and checked by the same naming.is_specific) unless the outcome is "blocked", where no
+    # commit is made. The agent runs with an explicit ToolStrategy, which feeds a refusal
+    # (generic text) back to the model as a ToolMessage so it answers again.
+    commit_subject: str = Field(default="", max_length=1000)
     changed_files: StrList = Field(default_factory=list, max_length=200)
     tests_added_or_updated: StrList = Field(default_factory=list, max_length=100)
     commands_run: StrList = Field(default_factory=list, max_length=100)
@@ -120,9 +122,8 @@ class ImplementationReport(BaseModel):
     # Documentation consulted (URLs with retrieval dates), when research tools were used.
     references: StrList = Field(default_factory=list, max_length=30)
 
-    @field_validator("commit_subject")
-    @classmethod
-    def _specific_subject(cls, value: str) -> str:
-        if not is_specific(value):
+    @model_validator(mode="after")
+    def _specific_subject(self) -> "ImplementationReport":
+        if self.outcome != "blocked" and not is_specific(self.commit_subject):
             raise ValueError(NOT_SPECIFIC)
-        return value
+        return self

@@ -43,6 +43,7 @@ from langchain.agents.middleware import (
     TodoListMiddleware,
     ToolCallLimitMiddleware,
 )
+from langchain.agents.structured_output import ToolStrategy
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
@@ -528,7 +529,15 @@ class CodingAgent:
             # implementation is long and multi-step: give it the built-in todo list; planning
             # already returns a structured TODO list in its plan.
             middleware=middleware,
-            response_format=ImplementationPlan if planning else ImplementationReport,
+            # One explicit strategy on every model: a ToolStrategy feeds a schema refusal (such
+            # as a generic commit_subject) back as a ToolMessage and the model answers again
+            # (BoundStructuredOutputRetries bounds it). A bare schema is AutoStrategy, which picks
+            # ProviderStrategy for models with native structured output (Sonnet 5.5): that path
+            # raises StructuredOutputValidationError instead of retrying.
+            response_format=ToolStrategy(
+                schema=ImplementationPlan if planning else ImplementationReport,
+                handle_errors=True,
+            ),
             # no checkpointer on purpose: tool results hold raw screenshot base64 and the
             # Story's attachments, which must not be persisted in checkpoints
             checkpointer=None,

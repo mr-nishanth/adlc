@@ -12,12 +12,22 @@ from ai_code_change_agent.application.delivery.naming import commit_message, com
 from ai_code_change_agent.application.delivery.pull_request import pull_request_title
 
 KEY = "ADLC-22"
-GENERIC = ["update code", "implement Jira issue", "update", "changes", "-", "x", "fix issue", ""]
+GENERIC = [
+    *("update code", "implement Jira issue", "update", "changes", "-", "x", "fix issue", ""),
+    # key or bracket prefix hiding generic text, and key echoes
+    *("ADLC-22 : update code", "[auth] update code", "KAN-1 update code", "update code for KAN-1"),
+    # vague verb and noun pairs
+    *("various fixes", "fix bugs", "address review comments", "implement feature"),
+    *("work in progress", "minor updates", "made changes", "update logic", "fix problem"),
+    *("apply changes", "update implementation", "KAN-1 : fix bugs"),
+]
 SPECIFIC = [
     "changed auth",
     "changed method name from load_ro to load_arc_ro",
     "rename load_ro to load_arc_ro",
     "add retry to publisher",
+    *("fix bug in parser", "handle empty list", "fix null check in load_user", "add tests"),
+    *("bump retry limit to 5", "use utf-8 decoding"),
 ]
 
 
@@ -48,9 +58,33 @@ def test_the_schema_accepts_specific_text(text: str) -> None:
     assert report.commit_subject == text
 
 
-def test_the_report_requires_a_commit_subject() -> None:
-    with pytest.raises(ValidationError):
-        ImplementationReport.model_validate({"outcome": "implemented", "summary": "done"})
+@pytest.mark.parametrize("outcome", ["implemented", "partially_implemented"])
+def test_a_report_that_commits_requires_a_commit_subject(outcome: str) -> None:
+    with pytest.raises(ValidationError, match="must name what changed"):
+        ImplementationReport.model_validate({"outcome": outcome, "summary": "done"})
+
+
+def test_a_blocked_report_needs_no_commit_subject() -> None:
+    report = ImplementationReport.model_validate({"outcome": "blocked", "summary": "no file"})
+    assert report.commit_subject == ""
+
+
+@pytest.mark.parametrize("text", [*GENERIC, *SPECIFIC])
+def test_the_schema_and_delivery_decide_alike(text: str) -> None:
+    """One rule: whatever the schema lets through, commit_subject builds; and the reverse."""
+    try:
+        ImplementationReport.model_validate(
+            {"outcome": "implemented", "summary": "done", "commit_subject": text}
+        )
+        schema_ok = True
+    except ValidationError:
+        schema_ok = False
+    try:
+        commit_subject(KEY, text)
+        delivery_ok = True
+    except DeliveryError:
+        delivery_ok = False
+    assert schema_ok == delivery_ok == (text in SPECIFIC)
 
 
 @pytest.mark.parametrize(
@@ -92,9 +126,12 @@ def test_a_key_prefix_repeated_by_the_model_is_stripped(echoed: str) -> None:
     assert commit_subject(KEY, echoed) == "ADLC-22 : renamed x"
 
 
-def test_a_key_prefix_is_stripped_only_at_the_end_of_the_key() -> None:
-    assert commit_subject(KEY, "ADLC-221 fix overflow") == "ADLC-22 : ADLC-221 fix overflow"
-    assert commit_subject("KAN-1", "KAN-12 handled in loader") == "KAN-1 : KAN-12 handled in loader"
+def test_a_key_or_bracket_prefix_is_stripped_whole_not_partly() -> None:
+    assert commit_subject(KEY, "ADLC-221 fix overflow") == "ADLC-22 : fix overflow"
+    assert (
+        commit_subject("KAN-1", "[auth] KAN-12: handled in loader") == "KAN-1 : handled in loader"
+    )
+    assert commit_subject(KEY, "ADLC-22x fix overflow") == "ADLC-22 : ADLC-22x fix overflow"
 
 
 def test_a_key_echo_hiding_generic_text_is_an_error() -> None:
@@ -114,7 +151,7 @@ _GENERIC = ("implement Jira issue", "ADLC change", "(attempt", "review revision"
     [
         ("SHOP-1", 1, None, "renamed x", "renamed x"),  # first attempt
         ("SHOP-1", 2, None, "changed auth", "changed auth"),  # retry
-        ("SHOP-1", 3, 1, "fixed y per review", "fixed y per review"),  # revision
+        ("SHOP-1", 3, 1, "fixed load_user per review", "fixed load_user per review"),  # revision
         ("API-7", 1, None, "add svc/api.py", "add svc/api.py"),  # multi-repo: own key
         ("SDK-9", 1, None, "added client call", "added client call"),
     ],

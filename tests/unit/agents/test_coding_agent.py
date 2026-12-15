@@ -2,6 +2,7 @@
 
 import base64
 import gc
+import json
 import re
 import uuid
 import warnings
@@ -404,13 +405,12 @@ def anthropic_model(**kw: object) -> BaseChatModel:
     from ai_code_change_agent.core.config import Settings
     from ai_code_change_agent.providers.llm.factory import build_chat_model
 
-    settings = Settings(
-        _env_file=None,
-        llm_model="claude-haiku-5-5",
-        anthropic_api_key=SECRET_KEY,
-        llm_max_retries=2,
-        **kw,  # type: ignore[arg-type]
-    )
+    base: dict[str, object] = {
+        "llm_model": "claude-haiku-5-5",
+        "anthropic_api_key": SECRET_KEY,
+        "llm_max_retries": 2,
+    }
+    settings = Settings(_env_file=None, **(base | kw))  # type: ignore[arg-type]
     return build_chat_model(settings)
 
 
@@ -788,3 +788,71 @@ async def test_a_provider_400_that_no_attachment_explains_still_fails(tmp_path: 
         await CodingAgent(Broken(script=[])).plan(
             replace(STORY, attachments=(one,)), sandbox(tmp_path, False), thread_id="t"
         )
+
+
+def report_answer(model: str, subject: str | None, n: int) -> httpx2.Response:
+    args: dict[str, Any] = {"outcome": "implemented", "summary": "done"}
+    if subject is not None:
+        args["commit_subject"] = subject
+    response = httpx2.Response(
+        200,
+        json={
+            "id": f"msg_{n}",
+            "type": "message",
+            "role": "assistant",
+            "model": model,
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": f"toolu_{n}",
+                    "name": "ImplementationReport",
+                    "input": args,
+                }
+            ],
+            "stop_reason": "tool_use",
+            "stop_sequence": None,
+            "usage": {"input_tokens": 10, "output_tokens": 10},
+        },
+    )
+    return response
+
+
+@pytest.mark.parametrize("model", ["claude-haiku-5-5", "claude-sonnet-5-5"])
+@pytest.mark.parametrize("generic", ["update code", "ADLC-22 : update code", "[auth] fix bugs"])
+async def test_a_generic_commit_subject_is_sent_back_and_retried_on_every_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str, generic: str
+) -> None:
+    """One explicit ToolStrategy for the report: the SDK feeds the validation error back as a
+    ToolMessage and the model answers again, whatever its native structured-output support (an
+    AutoStrategy would pick ProviderStrategy for Sonnet, which raises instead of retrying)."""
+    answers = iter([generic, "changed method name from load_ro to load_arc_ro"])
+    bodies: list[dict[str, Any]] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        bodies.append(json.loads(request.content))
+        return report_answer(model, next(answers), len(bodies))
+
+    anthropic_over_fake_http(monkeypatch, respond)
+    report = await CodingAgent(anthropic_model(llm_model=model)).implement(
+        STORY, PLAN, sandbox(tmp_path, True), thread_id="t"
+    )
+    assert report.commit_subject == "changed method name from load_ro to load_arc_ro"
+    assert len(bodies) == 2 and all("output_config" not in b for b in bodies)
+    refusal = [m for m in bodies[1]["messages"] if m["role"] == "user"][-1]["content"]
+    assert "commit_subject must name what changed" in json.dumps(refusal)
+
+
+async def test_a_blocked_report_needs_no_commit_subject(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        response = report_answer("claude-sonnet-5-5", None, 1)
+        body = json.loads(response.content)
+        body["content"][0]["input"]["outcome"] = "blocked"
+        return httpx2.Response(200, json=body)
+
+    anthropic_over_fake_http(monkeypatch, respond)
+    report = await CodingAgent(anthropic_model(llm_model="claude-sonnet-5-5")).implement(
+        STORY, PLAN, sandbox(tmp_path, True), thread_id="t"
+    )
+    assert report.outcome == "blocked" and report.commit_subject == ""
