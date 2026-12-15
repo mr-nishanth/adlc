@@ -50,8 +50,8 @@ HARNESS = [s for s in STEPS if "scripts/linux_sandbox_acceptance.py" in s.get("r
 
 
 def test_it_runs_the_existing_harness_for_every_runtime_and_requires_linux() -> None:
-    assert len(HARNESS) == 3
-    for step, profile in zip(HARNESS, ("python", "browser", "node"), strict=True):
+    assert len(HARNESS) == 4
+    for step, profile in zip(HARNESS, ("python", "browser", "node", "java"), strict=True):
         assert "--require-linux" in step["run"] and f"--profile {profile}" in step["run"]
         assert step["run"].count("pytest") == 0  # no custom command bypasses the harness
 
@@ -68,13 +68,16 @@ def test_it_checks_the_boundary_between_the_runtimes() -> None:
 
 def test_the_node_harness_comes_after_the_two_it_did_not_change() -> None:
     names = [s.get("name", "") for s in STEPS]
-    python, browser, node = (
+    python, browser, node, java = (
         next(i for i, n in enumerate(names) if n.startswith(f"{p} runtime acceptance"))
-        for p in ("Python", "Browser", "Node")
+        for p in ("Python", "Browser", "Node", "Java")
     )
-    assert python < browser < node
+    assert python < browser < node < java
     assert "--profile node" in STEPS[node]["run"]
     assert "var/linux-node-evidence.json" in STEPS[node]["run"]
+    assert "--profile java" in STEPS[java]["run"]
+    assert "var/linux-java-evidence.json" in STEPS[java]["run"]
+    assert "var/linux-java-output.log" in STEPS[java]["run"]
 
 
 def test_the_harness_exit_code_is_the_step_exit_code() -> None:
@@ -90,16 +93,18 @@ def test_the_harness_exit_code_is_the_step_exit_code() -> None:
 
 def test_every_approved_image_is_pulled_by_digest_and_never_built() -> None:
     runs = "\n".join(s["run"] for s in STEPS if "run" in s)
-    for manifest in ("execution", "browser", "node"):
+    for manifest in ("execution", "browser", "node", "java"):
         assert f"release/{manifest}-image.json" in runs
     assert "pull release/node-image.json WORKSPACE_NODE" in runs
     assert "check_execution_image.py check --target node" in runs
+    assert "pull release/java-image.json WORKSPACE_JAVA" in runs
+    assert "check_execution_image.py check --target java" in runs
     assert "docker pull" in runs and "sha256:[0-9a-f]{64}" in runs  # validated before the pull
     assert ".image_id" in runs  # the pulled image must be the manifest's, not merely present
     assert "build" not in runs.replace("docker buildx", "")
     # no digest or tag is typed into the workflow: the reviewed manifests are the only source
     assert not re.search(r"sha256:[0-9a-f]{64}", TEXT)
-    assert not re.search(r"acca-(execution-python|execution-node|browser):", TEXT)
+    assert not re.search(r"acca-(execution-python|execution-node|execution-java|browser):", TEXT)
 
 
 def test_it_uploads_the_evidence_even_when_the_run_fails_and_fails_when_it_is_missing() -> None:
@@ -110,6 +115,8 @@ def test_it_uploads_the_evidence_even_when_the_run_fails_and_fails_when_it_is_mi
     assert "var/linux-browser-evidence.json" in up["with"]["path"]
     assert "var/linux-node-evidence.json" in up["with"]["path"]
     assert "var/linux-node-output.log" in up["with"]["path"]
+    assert "var/linux-java-evidence.json" in up["with"]["path"]
+    assert "var/linux-java-output.log" in up["with"]["path"]
 
 
 @pytest.mark.parametrize(

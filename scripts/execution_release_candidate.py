@@ -21,6 +21,7 @@ from typing import Any
 from ai_code_change_agent.execution.browser.protocol import PLAYWRIGHT_LABEL, PLAYWRIGHT_VERSION
 from ai_code_change_agent.execution.docker.release_manifest import (
     BrowserReleaseManifest,
+    JavaReleaseManifest,
     NodeReleaseManifest,
     ReleaseManifest,
     image_label,
@@ -133,6 +134,7 @@ def build_candidate(
         model: Any = {
             "browser": BrowserReleaseManifest,
             "node": NodeReleaseManifest,
+            "java": JavaReleaseManifest,
         }.get(profile, ReleaseManifest)
         manifest = model.model_validate(data)
     except ValueError:
@@ -151,7 +153,9 @@ def main(
     run: Any = subprocess.run,
 ) -> int:
     parser = argparse.ArgumentParser(prog="execution_release_candidate", description=__doc__)
-    parser.add_argument("--profile", choices=("python", "browser", "node"), default="python")
+    parser.add_argument(
+        "--profile", choices=("python", "browser", "node", "java"), default="python"
+    )
     parser.add_argument("--reference", required=True, help="repository@sha256:<digest>")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)

@@ -87,6 +87,21 @@ PROFILES = {
         "node",
         True,
     ),
+    # the Java image: the same three kinds of tests; the dependency bundle test needs the Python
+    # image for the resolver proxy container and Maven Central from the runner (a skip fails).
+    "java": Profile(
+        "java",
+        (
+            "tests/integration/test_java_image_docker.py",
+            "tests/integration/test_java_dependency_bundle_docker.py",
+            "tests/integration/test_java_checks_docker.py",
+        ),
+        "WORKSPACE_JAVA_IMAGE",
+        "WORKSPACE_JAVA_IMAGE_ID",
+        "ai-code-change-agent/execution-java:0.1.0",
+        "java",
+        True,
+    ),
 }
 PROFILE = PROFILES["python"]
 TESTS = PROFILE.tests
