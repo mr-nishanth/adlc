@@ -73,6 +73,7 @@ PLAN: dict[str, Any] = {
 REPORT: dict[str, Any] = {
     "outcome": "implemented",
     "summary": "greet returns Goodbye",
+    "commit_subject": "changed greeting to Goodbye",
     "changed_files": ["app/greeting.py"],
 }
 # Over DynamoDBSaver's 358,400-byte payload threshold once serialised: the planning run's first

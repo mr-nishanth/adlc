@@ -137,7 +137,9 @@ suggest it. Validation fails such a result and a repair cannot widen the plan, s
 needs another file, stop and report outcome "blocked" naming that file.
 If the plan turns out to be impossible, stop and report outcome "blocked" with the reason.
 Repair failures within your budget, inspect your final diff, then return the structured
-implementation report."""
+implementation report. Its `commit_subject` is one imperative line (at most 60 characters, no
+Jira key, no trailing period) saying what actually changed, for example "changed method name from
+load_ro to load_arc_ro"; it becomes the commit subject and the pull request title."""
 )
 
 

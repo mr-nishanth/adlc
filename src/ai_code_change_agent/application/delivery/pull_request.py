@@ -27,10 +27,13 @@ def safe_path(value: str) -> str:
     return value if _SAFE_PATH.fullmatch(value) else "(withheld: unsupported characters)"
 
 
-def pull_request_title(issue_key: str) -> str:
-    if not _KEY.fullmatch(issue_key):
+def pull_request_title(issue_key: str, commit_message: str) -> str:
+    """The commit's subject line, so the title says what changed; the key stays first (a
+    repository rule may require it)."""
+    subject = commit_message.split("\n", 1)[0]
+    if not _KEY.fullmatch(issue_key) or not subject.startswith(f"{issue_key} : "):
         raise DeliveryError("pr_text_rejected")
-    return f"{issue_key} implement Jira issue"  # the key first: a repository rule may require it
+    return subject
 
 
 def tests_not_run_line(issue_key: str, unobtainable: Unobtainable | None = None) -> str:
@@ -127,7 +130,11 @@ def build_pull_request(
     body = "\n".join(lines)
     if len(body) > MAX_BODY:
         raise DeliveryError("pr_text_rejected")
-    return PullRequestSpec(pull_request_title(manifest.issue_key), body, draft=draft or untested)
+    return PullRequestSpec(
+        pull_request_title(manifest.issue_key, manifest.commit_message),
+        body,
+        draft=draft or untested,
+    )
 
 
 def _result(status: CheckStatus, untested: bool) -> str:

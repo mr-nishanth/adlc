@@ -228,7 +228,11 @@ async def test_same_story_same_pr_one_new_commit_on_the_same_branch(tmp_path: Pa
     ((request, number),) = ctx.publisher.updates
     assert number == 7 and request.branch == first.pr_branch and request.base_commit_sha == HEAD
     assert request.pull_request is None
-    assert "review revision 1" in request.commit_message
+    subject, _, body = request.commit_message.partition("\n")
+    assert (
+        subject == "SHOP-1 : changed greeting text"
+    )  # the revision's own report, not attempt text
+    assert "Attempt: 2\n" in body and "Review-Revision: 1\n" in body
     # the agent got the feedback as framed untrusted data, in planning and implementation
     stories = [s for s in ctx.agent.stories if s.review_feedback]
     assert len(stories) == 2 and stories[0].revision_number == 1

@@ -164,7 +164,12 @@ async def test_the_deep_agent_plans_and_implements_inside_the_real_sandbox(
     tool_texts = " ".join(str(m.content) for batch in planner.seen for m in batch)
     assert "Hello" in tool_texts  # the real file was read through the sandbox
 
-    report = {"outcome": "implemented", "summary": "done", "changed_files": ["app/greeting.py"]}
+    report = {
+        "outcome": "implemented",
+        "summary": "done",
+        "commit_subject": "x",
+        "changed_files": ["app/greeting.py"],
+    }
     coder = ScriptedChatModel(
         script=[
             call(

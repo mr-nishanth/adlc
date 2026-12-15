@@ -1946,6 +1946,8 @@ class CodeChangeSteps:
                 validation_report_sha256=report_sha,
                 revision_number=a.revision_number,
                 tests_run=tests_run,
+                suggested_subject=await self._commit_subject(a),
+                changes=[(c.path, c.op.value) for c in changes],
             ),
             commit_time=datetime.now(UTC).replace(microsecond=0),
         )
@@ -2414,6 +2416,21 @@ class CodeChangeSteps:
             self._d.artifacts, self._scope(a), latest[0], latest[1], ImplementationPlan
         )
         return clarification_detail(plan)
+
+    async def _commit_subject(self, a: CodeChangeAttempt) -> str | None:
+        """The agent's one-line description of what it changed (best effort: the delivery text
+        falls back to the changed files without it). A revision has its own report."""
+        try:
+            latest = await self._latest_optional(a, ArtifactKind.IMPLEMENTATION_REPORT)
+            if latest is None:
+                return None
+            report = await load_verified(
+                self._d.artifacts, self._scope(a), latest[0], latest[1], ImplementationReport
+            )
+        except Exception as exc:
+            _log.warning("commit_subject_unavailable", attempt_id=str(a.id), code=_code(exc))
+            return None
+        return report.commit_subject or None
 
     async def _blocked_detail(self, a: CodeChangeAttempt) -> str:
         """The agent's own (bounded, secret-checked) summary of why it could not proceed."""

@@ -105,6 +105,10 @@ class ImplementationReport(BaseModel):
 
     outcome: Literal["implemented", "partially_implemented", "blocked"]
     summary: str = _Text
+    # One imperative line saying what really changed; becomes the commit subject and pull request
+    # title after structural sanitising (naming.commit_subject); an empty or unusable one falls
+    # back to a description built from the changed files.
+    commit_subject: str = Field(max_length=300)
     changed_files: StrList = Field(default_factory=list, max_length=200)
     tests_added_or_updated: StrList = Field(default_factory=list, max_length=100)
     commands_run: StrList = Field(default_factory=list, max_length=100)
