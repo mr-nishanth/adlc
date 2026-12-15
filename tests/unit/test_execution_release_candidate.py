@@ -22,7 +22,7 @@ REPO = "ghcr.io/example-org/acca-execution-python"
 REF = f"{REPO}@{DIGEST}"
 ENV = {
     "GITHUB_SHA": "0123456789abcdef0123456789abcdef01234567",
-    "GITHUB_REPOSITORY": "example-org/acca",
+    "GITHUB_REPOSITORY": "example-org/adlc",
     "GITHUB_RUN_ID": "987654",
     "GITHUB_SERVER_URL": "https://github.com",
 }
@@ -51,7 +51,7 @@ def test_a_pulled_image_becomes_the_exact_manifest() -> None:
     assert manifest.reference == REF and manifest.image_id == IMAGE_ID
     assert manifest.platform == "linux/amd64"
     assert manifest.source_commit == ENV["GITHUB_SHA"]
-    assert manifest.build_run == "https://github.com/example-org/acca/actions/runs/987654"
+    assert manifest.build_run == "https://github.com/example-org/adlc/actions/runs/987654"
 
 
 @pytest.mark.parametrize(

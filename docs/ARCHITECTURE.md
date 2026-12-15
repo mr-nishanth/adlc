@@ -7,7 +7,7 @@ Summary. The authoritative current architecture is [architecture/HLD.md](archite
 - **Webhook ingress**: an API Gateway HTTP API (payload format 2.0) in front of a native Python Lambda (`ingress/lambda_handler.py`). Jira webhook intake only; it never runs agents. No web framework, no API container, no health endpoints ([ADR-016](decisions/ADR-016-native-lambda-webhook-ingress.md)).
 - **Worker**: a trusted host process that runs jobs, the workflow and the sandboxes, and the job dispatcher (outbox relay and lost-message sweep) as a loop of its own.
 
-Persistence is AWS-native ([ADR-015](decisions/ADR-015-dynamodb-sqs-s3-persistence.md)): DynamoDB, SQS and S3; locally the Floci emulator on the `acca-floci` network ([ADR-014](decisions/ADR-014-floci-local-aws-emulator.md)).
+Persistence is AWS-native ([ADR-015](decisions/ADR-015-dynamodb-sqs-s3-persistence.md)): DynamoDB, SQS and S3; locally the Floci emulator on the `adlc-floci` network ([ADR-014](decisions/ADR-014-floci-local-aws-emulator.md)).
 
 ### Components
 

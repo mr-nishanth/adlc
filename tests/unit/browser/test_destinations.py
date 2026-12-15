@@ -119,12 +119,12 @@ def test_loopback_can_only_be_allowed_by_the_explicit_test_seam() -> None:
     assert DestinationPolicy().check_address("127.0.0.1") == "loopback_address"
 
 
-def test_acca_endpoints_add_their_names_ports_and_addresses() -> None:
+def test_adlc_endpoints_add_their_names_ports_and_addresses() -> None:
     hosts, ports, ips = endpoint_denials(
-        ["http://acca-floci:4566", "http://127.0.0.1:4570", "https://10.1.2.3:9443/x", "junk::"]
+        ["http://adlc-floci:4566", "http://127.0.0.1:4570", "https://10.1.2.3:9443/x", "junk::"]
     )
     assert (
-        hosts == {"acca-floci"} and ports == {4566, 4570, 9443} and ips == {"127.0.0.1", "10.1.2.3"}
+        hosts == {"adlc-floci"} and ports == {4566, 4570, 9443} and ips == {"127.0.0.1", "10.1.2.3"}
     )
 
 

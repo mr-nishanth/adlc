@@ -1,10 +1,10 @@
 #!/bin/bash
-# First boot of the worker (Ubuntu 24.04). Log: /var/log/acca-bootstrap.log.
-# The local Floci test runs this same script. No secrets here: acca-prepare.sh reads them at every
+# First boot of the worker (Ubuntu 24.04). Log: /var/log/adlc-bootstrap.log.
+# The local Floci test runs this same script. No secrets here: adlc-prepare.sh reads them at every
 # service start.
 set -euo pipefail
-exec > >(tee -a /var/log/acca-bootstrap.log) 2>&1
-trap 'echo "acca-bootstrap: failed at line $LINENO"' ERR
+exec > >(tee -a /var/log/adlc-bootstrap.log) 2>&1
+trap 'echo "adlc-bootstrap: failed at line $LINENO"' ERR
 export DEBIAN_FRONTEND=noninteractive
 until systemctl list-units >/dev/null 2>&1; do sleep 1; done
 
@@ -24,16 +24,16 @@ dpkg -i /tmp/cloudwatch-agent.deb
 rm -rf /tmp/aws /tmp/awscli.zip /tmp/cloudwatch-agent.deb
 
 # The sandbox runs containers as the worker's own uid, so the worker is not root.
-useradd --system --create-home --home-dir /var/lib/acca --shell /usr/sbin/nologin acca
-usermod -aG docker acca
-chmod 0700 /var/lib/acca
+useradd --system --create-home --home-dir /var/lib/adlc --shell /usr/sbin/nologin adlc
+usermod -aG docker adlc
+chmod 0700 /var/lib/adlc
 
 # ---- code: the archive Terraform uploaded, verified by its hash ---------------------------------
-install -d -m 0755 /opt/acca /opt/acca/app /etc/acca /var/log/acca
-aws s3 cp "s3://${bucket}/${source_key}" /tmp/acca-source.tar.gz --region "${region}"
-echo "${source_hash}  /tmp/acca-source.tar.gz" | sha256sum -c -
-tar -xzf /tmp/acca-source.tar.gz -C /opt/acca/app --no-same-owner
-rm /tmp/acca-source.tar.gz
+install -d -m 0755 /opt/acca /opt/acca/app /etc/adlc /var/log/adlc
+aws s3 cp "s3://${bucket}/${source_key}" /tmp/adlc-source.tar.gz --region "${region}"
+echo "${source_hash}  /tmp/adlc-source.tar.gz" | sha256sum -c -
+tar -xzf /tmp/adlc-source.tar.gz -C /opt/acca/app --no-same-owner
+rm /tmp/adlc-source.tar.gz
 
 python3 -m venv /opt/acca/uv
 /opt/acca/uv/bin/pip install --quiet uv==0.11.10
@@ -41,16 +41,16 @@ python3 -m venv /opt/acca/uv
   /opt/acca/uv/bin/uv sync --frozen --no-dev --no-python-downloads --python /usr/bin/python3.12)
 
 # ---- settings (not secret) ----------------------------------------------------------------------
-cat >/etc/acca/worker.env <<'ACCA_ENV'
+cat >/etc/adlc/worker.env <<'ADLC_ENV'
 %{ for key, value in environment ~}
 ${key}="${replace(replace(value, "\\", "\\\\"), "\"", "\\\"")}"
 %{ endfor ~}
-ACCA_ENV
-chmod 0644 /etc/acca/worker.env
+ADLC_ENV
+chmod 0644 /etc/adlc/worker.env
 
 # ---- logs ---------------------------------------------------------------------------------------
-cat >/etc/logrotate.d/acca <<'ACCA_ROTATE'
-/var/log/acca/worker.log {
+cat >/etc/logrotate.d/adlc <<'ADLC_ROTATE'
+/var/log/adlc/worker.log {
     daily
     rotate 7
     compress
@@ -58,9 +58,9 @@ cat >/etc/logrotate.d/acca <<'ACCA_ROTATE'
     missingok
     notifempty
 }
-ACCA_ROTATE
+ADLC_ROTATE
 
-cat >/etc/acca/cloudwatch-agent.json <<'ACCA_CW'
+cat >/etc/adlc/cloudwatch-agent.json <<'ADLC_CW'
 {
   "logs": {
 %{ if endpoint_url != "" ~}
@@ -70,7 +70,7 @@ cat >/etc/acca/cloudwatch-agent.json <<'ACCA_CW'
       "files": {
         "collect_list": [
           {
-            "file_path": "/var/log/acca/worker.log",
+            "file_path": "/var/log/adlc/worker.log",
             "log_group_name": "${log_group}",
             "log_stream_name": "{instance_id}"
           }
@@ -79,14 +79,14 @@ cat >/etc/acca/cloudwatch-agent.json <<'ACCA_CW'
     }
   }
 }
-ACCA_CW
+ADLC_CW
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 \
-  -c file:/etc/acca/cloudwatch-agent.json -s
+  -c file:/etc/adlc/cloudwatch-agent.json -s
 
 # ---- service ------------------------------------------------------------------------------------
-install -m 0644 /opt/acca/app/infra/terraform/aws/worker/acca-worker.service /etc/systemd/system/
+install -m 0644 /opt/acca/app/infra/terraform/aws/worker/adlc-worker.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable acca-worker.service
+systemctl enable adlc-worker.service
 # --no-block: until the operator sets the secret the service keeps retrying.
-systemctl start --no-block acca-worker.service
-echo "acca-bootstrap: done"
+systemctl start --no-block adlc-worker.service
+echo "adlc-bootstrap: done"

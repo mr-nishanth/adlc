@@ -8,9 +8,9 @@
 # so that is one explicit command (it deletes the table's items):
 #   DYNAMODB_RECREATE_ON_DRIFT=1 sh infra/floci/init/60-dynamodb.sh
 # The layout is compared with a short-lived probe table created from the same schema file.
-# Names: DYNAMODB_TABLE_NAME (default acca-local-app),
-# DYNAMODB_CHECKPOINT_TABLE_NAME (default acca-local-checkpoints) and
-# DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME (default acca-local-repository-mappings).
+# Names: DYNAMODB_TABLE_NAME (default adlc-local-app),
+# DYNAMODB_CHECKPOINT_TABLE_NAME (default adlc-local-checkpoints) and
+# DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME (default adlc-local-repository-mappings).
 set -eu
 FLOCI_INIT_DIR=${FLOCI_INIT_DIR:-$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)}
 # shellcheck source=infra/floci/init/_env.sh
@@ -83,7 +83,7 @@ ensure_table() {
   log "dynamodb table $name ttl enabled on $ttl_attribute"
 }
 
-ensure_table "${DYNAMODB_TABLE_NAME:-acca-local-app}" acca-app.json expires_at
-ensure_table "${DYNAMODB_CHECKPOINT_TABLE_NAME:-acca-local-checkpoints}" acca-checkpoints.json ttl
-ensure_table "${DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME:-acca-local-repository-mappings}" \
-  acca-repository-mappings.json
+ensure_table "${DYNAMODB_TABLE_NAME:-adlc-local-app}" adlc-app.json expires_at
+ensure_table "${DYNAMODB_CHECKPOINT_TABLE_NAME:-adlc-local-checkpoints}" adlc-checkpoints.json ttl
+ensure_table "${DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME:-adlc-local-repository-mappings}" \
+  adlc-repository-mappings.json

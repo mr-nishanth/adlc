@@ -5,7 +5,7 @@ container, one browser container and one long-lived "docker exec -i" runner proc
 JSON Lines protocol of protocol.py. Everything is created for the job and removed when it ends.
 
 The browser container is attached ONLY to a Docker "--internal" network, so the proxy is its single
-way out; the proxy (browser_proxy.py) refuses ACCA infrastructure. Nothing is published, no Docker
+way out; the proxy (browser_proxy.py) refuses ADLC infrastructure. Nothing is published, no Docker
 socket or privileged mode is involved and the only host files mounted are four read-only scripts.
 Every resource is labelled with the owning worker host and pid so a crashed worker's leftovers
 can be removed by the next worker on the same host (reap_orphans) without touching a live worker's.

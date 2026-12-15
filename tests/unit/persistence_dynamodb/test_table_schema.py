@@ -32,7 +32,7 @@ def schema(name: str) -> dict[str, Any]:
 
 
 def projections() -> dict[str, dict[str, Any]]:
-    return {g["IndexName"]: g["Projection"] for g in schema("acca-app")["GlobalSecondaryIndexes"]}
+    return {g["IndexName"]: g["Projection"] for g in schema("adlc-app")["GlobalSecondaryIndexes"]}
 
 
 def test_no_index_projects_all_attributes() -> None:
@@ -47,12 +47,12 @@ def test_no_index_projects_all_attributes() -> None:
 
 
 def test_both_tables_are_on_demand_standard_class() -> None:
-    for name in ("acca-app", "acca-checkpoints"):
+    for name in ("adlc-app", "adlc-checkpoints"):
         document = schema(name)
         assert document["BillingMode"] == "PAY_PER_REQUEST"
         assert document["TableClass"] == "STANDARD"
         assert "TableName" not in document and "ProvisionedThroughput" not in document
-    assert "GlobalSecondaryIndexes" not in schema("acca-checkpoints")
+    assert "GlobalSecondaryIndexes" not in schema("adlc-checkpoints")
 
 
 def test_terraform_decodes_the_same_schema_files() -> None:
@@ -79,7 +79,7 @@ def test_terraform_and_bootstrap_enable_the_same_ttl_attributes() -> None:
                    r'ttl_attribute\s*=\s*"(\w+)"', MAIN_TF)
     )  # fmt: skip
     sh_ttl = dict(re.findall(r'^ensure_table "[^"]*" ([\w-]+)\.json (\w+)$', DYNAMODB_SH, re.M))
-    assert tf_ttl == sh_ttl == {"acca-app": "expires_at", "acca-checkpoints": "ttl"}
+    assert tf_ttl == sh_ttl == {"adlc-app": "expires_at", "adlc-checkpoints": "ttl"}
 
 
 def _index_keys(item: dict[str, Any]) -> set[str]:

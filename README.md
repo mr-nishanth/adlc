@@ -4,7 +4,7 @@ ADLC is the product name; the Python package keeps the name `ai_code_change_agen
 
 Turns a Jira issue into a **draft pull request** on your Python repository (or, optionally, a JavaScript/TypeScript npm repository, see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md), or a Java Maven repository, see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md)). An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
 
-**Tests are opt-in.** By default ACCA does not write or run any test: it checks that the changed Python files compile, applies its safety checks and opens a draft pull request that says tests were not run. Tick **Add tests** on the Jira issue to have tests written and run ([how](#tests-are-opt-in)).
+**Tests are opt-in.** By default ADLC does not write or run any test: it checks that the changed Python files compile, applies its safety checks and opens a draft pull request that says tests were not run. Tick **Add tests** on the Jira issue to have tests written and run ([how](#tests-are-opt-in)).
 
 > Be aware: by default, a change that compiles but breaks existing behaviour will reach the PR with nothing catching it. Your developers' review becomes the only check.
 
@@ -71,7 +71,7 @@ Only **Python** repositories are supported.
 
 ## Tests are opt-in
 
-Without the checkbox, ACCA does not run tests, does not add, change or delete test files, and does not need the repository to have any. It also installs no packages, so a dependency it could not install (a source-only package such as PySpark, a private package) does not stop the run. To be able to ask for tests, create the checkbox once:
+Without the checkbox, ADLC does not run tests, does not add, change or delete test files, and does not need the repository to have any. It also installs no packages, so a dependency it could not install (a source-only package such as PySpark, a private package) does not stop the run. To be able to ask for tests, create the checkbox once:
 
 1. In Jira, create a custom field of type **Checkboxes** (for example "AI options") with one option named exactly `Add tests`.
 2. Add the field to your project's create and edit screens.
@@ -99,7 +99,7 @@ A ticked box means it was seen working.
 ### Pending testing
 
 - [ ] "Add tests" checkbox, live. Needs a Checkbox field with option "Add tests" added by hand to the Jira project (team-managed projects cannot get fields through the API), then `JIRA_OPTIONS_FIELD=customfield_<number>`
-- [ ] `/revise` comment, live. Needs a second Jira user as reporter or assignee (ACCA ignores comments from the account whose API token it uses)
+- [ ] `/revise` comment, live. Needs a second Jira user as reporter or assignee (ADLC ignores comments from the account whose API token it uses)
 - [ ] `/revise` refused on a closed PR, live
 - [ ] Skipping dependencies without "Add tests", and the TESTS NOT RUN fallback when packages cannot be installed, live (automated tests only; no live run or real package index)
 - [ ] Jira attachments, live

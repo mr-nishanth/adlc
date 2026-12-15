@@ -57,7 +57,7 @@ def aws(floci: str) -> AwsClients:
 
 @pytest.fixture
 def bucket(aws: AwsClients) -> Iterator[str]:
-    name = unique_name("acca-att")
+    name = unique_name("adlc-att")
     aws.s3.create_bucket(Bucket=name)
     try:
         yield name

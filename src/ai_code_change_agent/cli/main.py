@@ -28,7 +28,7 @@ from ai_code_change_agent.domain.webhooks.models import PersistenceError
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ai-code-change",
-        description="ACCA operator CLI (CLI only; no HTTP admin API).",
+        description="ADLC operator CLI (CLI only; no HTTP admin API).",
     )
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     top = parser.add_subparsers(dest="area", required=True)

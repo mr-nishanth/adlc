@@ -158,9 +158,9 @@ def _blocked_report(issue_key: str, problems: list[str]) -> str:
         "Nothing was cloned, changed or published: every repository is checked before any of "
         "them starts, and one that fails stops them all. Fix the issue or the credentials:\n"
         + "\n".join(f"- {p}" for p in problems)
-        + "\nEach repository the Summary's keywords map to must be accessible to ACCA's token "
+        + "\nEach repository the Summary's keywords map to must be accessible to ADLC's token "
         "(APP_GITHUB_TOKEN: give the token access to it), be active (not archived), writable and "
-        "be in a language ACCA supports (others are not built yet); dependencies must name "
+        "be in a language ADLC supports (others are not built yet); dependencies must name "
         "selected repositories and form no cycle.\nRetryable: no, the cause must be fixed first."
     )
 

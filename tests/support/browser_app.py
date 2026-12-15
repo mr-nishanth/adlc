@@ -42,7 +42,7 @@ REQUESTS: list[str] = []  # every request, for the end-to-end tests (/requests)
 BODIES: list[str] = []  # every non-GET request with its body and the port it arrived on (/bodies)
 OTHER_PORT = int(os.environ.get("OTHER_PORT") or 8090)
 
-INDEX = b"""<!doctype html><html><head><title>ACCA test app</title></head><body>
+INDEX = b"""<!doctype html><html><head><title>ADLC test app</title></head><body>
 <h1>Dashboard</h1><p id=status>idle</p>
 <button id=menu aria-expanded=false onclick="
   document.getElementById('nav').hidden = false; this.setAttribute('aria-expanded','true');

@@ -11,7 +11,7 @@ locals {
   # Until then it is absent, and that is fine while java_enabled is false: the plan stays valid.
   java_image = try(jsondecode(file("${path.module}/../../../release/java-image.json")), null)
 
-  source_archive = coalesce(var.source_archive_path, "${path.module}/../../../dist/acca-source.tar.gz")
+  source_archive = coalesce(var.source_archive_path, "${path.module}/../../../dist/adlc-source.tar.gz")
 }
 
 # The container only. The operator sets the value (docs/aws/DEPLOY.md).
@@ -22,7 +22,7 @@ resource "aws_secretsmanager_secret" "worker" {
 }
 
 resource "aws_cloudwatch_log_group" "worker" {
-  name              = "/acca/${var.name}/worker"
+  name              = "/adlc/${var.name}/worker"
   retention_in_days = var.log_retention_days
 }
 
@@ -84,7 +84,7 @@ data "aws_vpc" "worker" {
 
 resource "aws_security_group" "worker" {
   name        = local.worker_name
-  description = "ACCA worker: no inbound rules, all outbound."
+  description = "ADLC worker: no inbound rules, all outbound."
   vpc_id      = data.aws_vpc.worker.id
 }
 
@@ -122,14 +122,14 @@ locals {
       JIRA_PROJECT_KEYS                       = join(",", var.jira_project_keys)
       GIT_COMMIT_IDENTITY_NAME                = var.git_commit_identity_name
       GIT_COMMIT_IDENTITY_EMAIL               = var.git_commit_identity_email
-      WORKSPACE_ROOT                          = "/var/lib/acca/workspaces"
-      ARTIFACT_ROOT                           = "/var/lib/acca/artifacts"
+      WORKSPACE_ROOT                          = "/var/lib/adlc/workspaces"
+      ARTIFACT_ROOT                           = "/var/lib/adlc/artifacts"
       WORKSPACE_IMAGE                         = "${local.execution_image.repository}@${local.execution_image.digest}"
       BROWSER_ENABLED                         = tostring(var.browser_enabled)
       BROWSER_IMAGE                           = var.browser_enabled ? "${local.browser_image.repository}@${local.browser_image.digest}" : ""
       # The browser must never reach the VPC (S2138 section 18).
       BROWSER_DENY_CIDRS = join(",", [for a in data.aws_vpc.worker.cidr_block_associations : a.cidr_block])
-      # Read by worker/acca-prepare.sh.
+      # Read by worker/adlc-prepare.sh.
       WORKER_SECRET_ID     = aws_secretsmanager_secret.worker.arn
       WORKER_SECRET_REGION = var.aws_region
     },

@@ -96,7 +96,7 @@ def test_unrecognised_output_is_left_to_the_caller() -> None:
 
 
 # ---- a throwaway CA generated per test (never a real one) -----------------------------------
-def _pem_certificate(common_name: str = "acca throwaway test root") -> tuple[bytes, bytes]:
+def _pem_certificate(common_name: str = "adlc throwaway test root") -> tuple[bytes, bytes]:
     pytest.importorskip("cryptography")
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -210,8 +210,8 @@ class FakeDocker:
             )  # fmt: skip
         m = _mounts(argv)
         if "download" in argv:
-            if "/acca-ca" in m:
-                bundle = Path(m["/acca-ca"].removesuffix(",readonly")) / "bundle.pem"
+            if "/adlc-ca" in m:
+                bundle = Path(m["/adlc-ca"].removesuffix(",readonly")) / "bundle.pem"
                 self.bundle_seen = (stat.S_IMODE(bundle.stat().st_mode), bundle.read_bytes())
             if self.fail is not None:
                 return ProcessResult(
@@ -250,7 +250,7 @@ async def test_without_a_ca_the_resolver_is_unchanged(tmp_path: Path) -> None:
     assert await _preparer(tmp_path, docker, None).prepare(_req()) is not None
     assert len(docker.calls) == 2  # resolver + installer only: no trust store probe
     resolver = docker.role("download")
-    assert "/acca-ca" not in _mounts(resolver)
+    assert "/adlc-ca" not in _mounts(resolver)
     assert not {"PIP_CERT", "SSL_CERT_FILE"} & set(_env(resolver))
 
 
@@ -270,8 +270,8 @@ async def test_with_a_ca_only_the_resolver_trusts_default_plus_developer_ca(
         assert argv[argv.index("--user") + 1] == "1000:1000"
     # resolver: bundle mounted read-only, pip and OpenSSL pointed at it, verification on
     m, env = _mounts(resolver), _env(resolver)
-    assert m["/acca-ca"].endswith(",readonly")
-    assert env["PIP_CERT"] == env["SSL_CERT_FILE"] == "/acca-ca/bundle.pem"
+    assert m["/adlc-ca"].endswith(",readonly")
+    assert env["PIP_CERT"] == env["SSL_CERT_FILE"] == "/adlc-ca/bundle.pem"
     assert not any("trusted-host" in a or "PYTHONHTTPSVERIFY" in a for a in resolver)
     assert resolver[resolver.index("--network") + 1] == "aica-test-resolver"
     assert docker.bundle_seen is not None
@@ -281,7 +281,7 @@ async def test_with_a_ca_only_the_resolver_trusts_default_plus_developer_ca(
     # installer: offline, hash-locked, no CA at all
     assert installer[installer.index("--network") + 1] == "none"
     assert {"--require-hashes", "--no-deps", "--no-index"} <= set(installer)
-    assert "/acca-ca" not in _mounts(installer)
+    assert "/adlc-ca" not in _mounts(installer)
     assert not {"PIP_CERT", "SSL_CERT_FILE"} & set(_env(installer))
     # the temporary bundle is gone and never published
     assert not list((tmp_path / "deps").rglob("bundle.pem"))

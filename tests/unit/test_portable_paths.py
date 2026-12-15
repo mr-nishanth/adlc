@@ -127,8 +127,8 @@ def test_home_relative_values_follow_the_current_users_home(
     home = tmp_path / "Users" / user
     home.mkdir(parents=True)
     monkeypatch.setenv("HOME", str(home))
-    s = settings(workspace_root="~/acca/workspaces", llm_pricing_file="~/prices.json")
-    assert s.workspace_root == str(home / "acca" / "workspaces")
+    s = settings(workspace_root="~/adlc/workspaces", llm_pricing_file="~/prices.json")
+    assert s.workspace_root == str(home / "adlc" / "workspaces")
     assert s.llm_pricing_file == home / "prices.json"
 
 

@@ -8,11 +8,11 @@ The script builds the ZIP with scripts/build_lambda_package.py (for the host's a
 runs functions on the Docker host's architecture) and creates, or updates in place when they
 exist:
 
-* the IAM role `acca-local-webhook-lambda` with the policy of
+* the IAM role `adlc-local-webhook-lambda` with the policy of
   infra/terraform/webhook-ingress/policy.json.tftpl (stored only: Floci does not enforce IAM);
-* the function `acca-local-jira-webhook` (python3.12, 256 MB, 10 s), which reaches DynamoDB at
-  http://acca-floci:4566 from its container on the acca-floci network;
-* the HTTP API `acca-local-webhook`: `POST /webhooks/jira` -> AWS_PROXY payload 2.0, an
+* the function `adlc-local-jira-webhook` (python3.12, 256 MB, 10 s), which reaches DynamoDB at
+  http://adlc-floci:4566 from its container on the adlc-floci network;
+* the HTTP API `adlc-local-webhook`: `POST /webhooks/jira` -> AWS_PROXY payload 2.0, an
   auto-deploy `$default` stage and the function's invoke permission.
 
 The function's settings come from the developer's Settings (.env, read in-process). The webhook
@@ -45,7 +45,7 @@ if str(PROJECT_ROOT) not in sys.path:  # run as a file: make the scripts package
 from scripts.build_lambda_package import PackageError, build_package  # noqa: E402
 
 FLOCI_ENDPOINT = "http://127.0.0.1:4566"
-LAMBDA_AWS_ENDPOINT = "http://acca-floci:4566"  # Floci as seen from the function's container
+LAMBDA_AWS_ENDPOINT = "http://adlc-floci:4566"  # Floci as seen from the function's container
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 REGION = "us-east-1"
 ACCOUNT_ID = "000000000000"  # Floci's account
@@ -77,9 +77,9 @@ class DeployError(Exception):
 
 @dataclass(frozen=True)
 class Names:
-    function: str = "acca-local-jira-webhook"
-    role: str = "acca-local-webhook-lambda"
-    api: str = "acca-local-webhook"
+    function: str = "adlc-local-jira-webhook"
+    role: str = "adlc-local-webhook-lambda"
+    api: str = "adlc-local-webhook"
 
 
 @dataclass(frozen=True)

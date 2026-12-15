@@ -8,27 +8,27 @@ added to `infra/docker-compose.yml`.
 
 | Compose project | File | Containers | Network |
 |---|---|---|---|
-| `acca-floci` | `infra/docker-compose.yml` | `acca-floci` (DynamoDB, SQS, S3, Bedrock Runtime on `127.0.0.1:4566`) | `acca-floci` |
-| none (started by Floci) | - | the web console sidecar (`127.0.0.1:4500`), the webhook Lambda deployed by `scripts/deploy_webhook_lambda_floci.py` (`floci-aws-<function>-<id>`, created on the first invocation, removed after 300 s idle); all labelled `floci=true` | `acca-floci` |
+| `adlc-floci` | `infra/docker-compose.yml` | `adlc-floci` (DynamoDB, SQS, S3, Bedrock Runtime on `127.0.0.1:4566`) | `adlc-floci` |
+| none (started by Floci) | - | the web console sidecar (`127.0.0.1:4500`), the webhook Lambda deployed by `scripts/deploy_webhook_lambda_floci.py` (`floci-aws-<function>-<id>`, created on the first invocation, removed after 300 s idle); all labelled `floci=true` | `adlc-floci` |
 | none (started by the worker) | - | sandboxes `aica-sbx-*`, validation and command containers `aica-<attempt>-*`, dependency `aica-resolver-*` / `aica-installer-*`, the allow-list proxy `aica-egress-*`; all labelled `aica.managed=true` | `none`, or the `--internal` `aica-dep-resolver` network |
 | none (started by the worker, only for issues that name a website) | - | the browser `aica-browser-*`, its proxy and a short-lived network helper; labelled `aica.managed=true` | a per-session `--internal` `aica-browser-net-*` network (the proxy also joins `bridge`) |
 
-The worker itself is a host process (`uv run ai-code-change worker`; `make worker-start` runs it in the background and `make logs` follows `var/log/worker.log`), not a container. There is no application Compose project any more: the FastAPI API container (`acca-api`, `compose.yaml`) was removed in favour of the webhook Lambda (ADR-016).
+The worker itself is a host process (`uv run ai-code-change worker`; `make worker-start` runs it in the background and `make logs` follows `var/log/worker.log`), not a container. There is no application Compose project any more: the FastAPI API container (`adlc-api`, `compose.yaml`) was removed in favour of the webhook Lambda (ADR-016).
 
 ## Compose: status and logs
 
 `make local-status` gives a one-screen summary (Floci resources, webhook Lambda and API, queue depth, worker; `make tunnel-status` for the optional ngrok URL). For detail:
 
 ```bash
-docker compose -f infra/docker-compose.yml ps              # project acca-floci
+docker compose -f infra/docker-compose.yml ps              # project adlc-floci
 docker compose -f infra/docker-compose.yml logs -f --tail 200 floci
-docker inspect --format '{{json .State.Health}}' acca-floci
+docker inspect --format '{{json .State.Health}}' adlc-floci
 docker ps --filter label=io.floci.service=lambda           # the webhook Lambda's runtime container, when warm
 docker logs <floci-aws-...>                                 # its stdout (structured JSON logs of the handler)
 ```
 
 Never pass `--remove-orphans` (or run `down`) on project `ai-code-change-agent` while containers that an
-older checkout (for example its `acca-api`) left in this project must keep running: Compose counts them as orphans of this project.
+older checkout (for example its `adlc-api`) left in this project must keep running: Compose counts them as orphans of this project.
 `make floci-down` (`docker compose -f infra/docker-compose.yml stop`) stops Floci and keeps its data; `make floci-up` starts it again.
 `docker compose -f infra/docker-compose.yml down -v` deletes all local DynamoDB, SQS and S3 data.
 
@@ -158,10 +158,10 @@ loopback only (`FLOCI_SERVICES_UI_BIND_ADDRESS=127.0.0.1`). Floci 2.5.0 `docs/ui
 
 ```bash
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1   # dummy, this shell only
-aws --endpoint-url http://127.0.0.1:4566 dynamodb describe-table --table-name acca-local-app
+aws --endpoint-url http://127.0.0.1:4566 dynamodb describe-table --table-name adlc-local-app
 aws --endpoint-url http://127.0.0.1:4566 sqs get-queue-attributes --attribute-names All \
-  --queue-url "$(aws --endpoint-url http://127.0.0.1:4566 sqs get-queue-url --queue-name acca-local-jobs-dlq --query QueueUrl --output text)"
-aws --endpoint-url http://127.0.0.1:4566 s3 ls s3://acca-local-artifacts/artifacts/ --recursive | head
+  --queue-url "$(aws --endpoint-url http://127.0.0.1:4566 sqs get-queue-url --queue-name adlc-local-jobs-dlq --query QueueUrl --output text)"
+aws --endpoint-url http://127.0.0.1:4566 s3 ls s3://adlc-local-artifacts/artifacts/ --recursive | head
 ```
 
 Always pass `--endpoint-url`; never export `AWS_ENDPOINT_URL` or real credentials in a shell that also runs

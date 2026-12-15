@@ -23,7 +23,7 @@ Each keyword names a repository in the mapping table. The description never sele
 
 ### Mappings
 
-One item per keyword in DynamoDB (`DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME`, default `acca-local-repository-mappings`; locally `sh infra/floci/init/bootstrap.sh` creates it):
+One item per keyword in DynamoDB (`DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME`, default `adlc-local-repository-mappings`; locally `sh infra/floci/init/bootstrap.sh` creates it):
 
 | Attribute | Meaning |
 |---|---|
@@ -224,7 +224,7 @@ Naming `acme/orders-client` in the description (free text or a `Repository:` blo
 
 ## How repositories and parts are chosen
 
-**Which repository does ACCA change?** Only the keywords in the Summary choose it. Each keyword is looked up in the mapping table (one `BatchGetItem`), and every resulting `owner/name` is then checked live against GitHub with the token. Resolution is all or nothing and is stored once on the request as `repository_resolution`, so retries do not re-read a Summary or mapping that changed meanwhile ([Resolution and the snapshot](#resolution-and-the-snapshot)). There is no AI router and no default repository.
+**Which repository does ADLC change?** Only the keywords in the Summary choose it. Each keyword is looked up in the mapping table (one `BatchGetItem`), and every resulting `owner/name` is then checked live against GitHub with the token. Resolution is all or nothing and is stored once on the request as `repository_resolution`, so retries do not re-read a Summary or mapping that changed meanwhile ([Resolution and the snapshot](#resolution-and-the-snapshot)). There is no AI router and no default repository.
 
 **What should change in which repository?** Nothing decides that automatically, which is why the issue should say it. The agent of each child gets:
 
@@ -259,7 +259,7 @@ The block is used in the planning and implementation prompts. Context only: it n
 
 ## Rerunning an issue
 
-An issue that was already accepted is not run twice: `make run-issue` refuses it, and a resent webhook for it answers `duplicate` and is recorded as `DUPLICATE_ISSUE` ([LOCAL-POC.md](LOCAL-POC.md#duplicates), [SETUP-JIRA-WEBHOOK.md](SETUP-JIRA-WEBHOOK.md)). Fix the cause and file a new issue; for one failed repository of a multi-repository issue use `make change-retry ID=<child-id>` ([Failures, retries and idempotency](#failures-retries-and-idempotency)). If the pull request branch name is taken (`GIT_BRANCH_FORMAT` without `{id}` reuses the same name for the same issue), the attempt fails with `branch_conflict`, or with `pull_request_conflict` when an earlier pull request already holds the name. ACCA never overwrites a branch or reopens a pull request. Rename or delete the branch, or close or merge the old pull request, as described under [Branch names](CONFIGURATION.md#branch-names).
+An issue that was already accepted is not run twice: `make run-issue` refuses it, and a resent webhook for it answers `duplicate` and is recorded as `DUPLICATE_ISSUE` ([LOCAL-POC.md](LOCAL-POC.md#duplicates), [SETUP-JIRA-WEBHOOK.md](SETUP-JIRA-WEBHOOK.md)). Fix the cause and file a new issue; for one failed repository of a multi-repository issue use `make change-retry ID=<child-id>` ([Failures, retries and idempotency](#failures-retries-and-idempotency)). If the pull request branch name is taken (`GIT_BRANCH_FORMAT` without `{id}` reuses the same name for the same issue), the attempt fails with `branch_conflict`, or with `pull_request_conflict` when an earlier pull request already holds the name. ADLC never overwrites a branch or reopens a pull request. Rename or delete the branch, or close or merge the old pull request, as described under [Branch names](CONFIGURATION.md#branch-names).
 
 ## Lifecycle
 

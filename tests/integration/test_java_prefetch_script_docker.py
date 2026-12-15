@@ -58,7 +58,7 @@ def run_script(
         "--env", "PATH=/fakebin:/opt/java/openjdk/bin:/usr/bin:/bin",
         "--env", "MAVEN_OPTS=-Xmx512m", "--env", "MAVEN_BASEDIR=/hostile",
         *(f"--env={item}" for item in env),
-        JAVA_IMAGE, SCRIPT, "/project", "/repo", "/project/.acca-settings.xml",
+        JAVA_IMAGE, SCRIPT, "/project", "/repo", "/project/.adlc-settings.xml",
     ]  # fmt: skip
     return subprocess.run(argv, capture_output=True, text=True, check=False, timeout=120)  # noqa: S603
 
@@ -82,7 +82,7 @@ def test_two_direct_goal_invocations_and_a_probe_class_in_every_module(tmp_path:
     assert run.returncode == 0, run.stdout + run.stderr
     args = [line for line in calls(tmp_path) if line.startswith("ARGS")]
     common = (
-        "-B -ntp -C -s /project/.acca-settings.xml -Dmaven.repo.local=/repo -f /project/pom.xml"
+        "-B -ntp -C -s /project/.adlc-settings.xml -Dmaven.repo.local=/repo -f /project/pom.xml"
     )
     assert args == [
         f"ARGS {common} dependency:go-offline",
@@ -118,7 +118,7 @@ def test_a_corporate_ca_is_added_to_a_copy_of_the_jdk_trust_store(tmp_path: Path
     ca.mkdir()
     made = subprocess.run(  # noqa: S603
         ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-         "-subj", "/CN=acca-test-ca", "-keyout", str(ca / "k.pem"), "-out", str(ca / "bundle.pem")],
+         "-subj", "/CN=adlc-test-ca", "-keyout", str(ca / "k.pem"), "-out", str(ca / "bundle.pem")],
         capture_output=True, check=False,
     )  # fmt: skip
     if made.returncode != 0:
@@ -126,8 +126,8 @@ def test_a_corporate_ca_is_added_to_a_copy_of_the_jdk_trust_store(tmp_path: Path
     (ca / "bundle.pem").chmod(0o644)
     run = run_script(
         tmp_path,
-        env=("ACCA_CA_FILE=/acca-ca/bundle.pem",),
-        extra_mount=("--mount", f"type=bind,src={ca},dst=/acca-ca,readonly"),
+        env=("ACCA_CA_FILE=/adlc-ca/bundle.pem",),
+        extra_mount=("--mount", f"type=bind,src={ca},dst=/adlc-ca,readonly"),
     )
     assert run.returncode == 0, run.stdout + run.stderr
     opts = [line for line in calls(tmp_path) if line.startswith("OPTS")]

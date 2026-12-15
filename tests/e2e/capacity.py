@@ -42,8 +42,8 @@ class Tally:
             for t in params.get("TransactItems") or []
             if t and isinstance(next(iter(t.values())), dict)
         ]
-        context["acca_table"] = tables[0] if tables else None
-        context["acca_index"] = params.get("IndexName") or "-"
+        context["adlc_table"] = tables[0] if tables else None
+        context["adlc_index"] = params.get("IndexName") or "-"
 
     def after_dynamodb(
         self, parsed: dict[str, Any], model: Any, context: dict[str, Any], **_: Any
@@ -51,8 +51,8 @@ class Tally:
         key = (
             "dynamodb",
             model.name,
-            self._role(context.get("acca_table")),
-            context.get("acca_index", "-"),
+            self._role(context.get("adlc_table")),
+            context.get("adlc_index", "-"),
         )
         self.calls[key] += 1
         consumed = parsed.get("ConsumedCapacity")

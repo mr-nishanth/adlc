@@ -184,7 +184,7 @@ async def test_partial_fail_is_failed(tmp_path: Path) -> None:
 
 async def test_a_timeout_is_failed_and_its_container_removed(tmp_path: Path) -> None:
     profile = RepositoryProfile.model_validate(
-        standard_profile("acca-timeout", test_timeout_seconds=5)
+        standard_profile("adlc-timeout", test_timeout_seconds=5)
     )
     base = {
         **BASE,
@@ -379,7 +379,7 @@ async def test_the_launcher_cannot_be_changed_from_inside_the_sandbox(tmp_path: 
 async def test_a_fabricated_result_file_is_never_read(tmp_path: Path) -> None:
     body = (
         b"import pytest\n\nopen('/workspace/report.xml', 'w').write('<testsuite tests=\"9\" failures=\"0\"/>')\n"
-        b"open('/tmp/acca-result.json', 'w').write('{\"passed\": 9}')\n\n\n"
+        b"open('/tmp/adlc-result.json', 'w').write('{\"passed\": 9}')\n\n\n"
         b"@pytest.mark.skip\ndef test_s():\n    pass\n"
     )
     report = await validate(tmp_path, (TOUCH,), {"app.py": APP, "tests/test_s.py": body})
@@ -527,7 +527,7 @@ async def test_noisy_stderr_keeps_a_missing_module_blocked(tmp_path: Path) -> No
         b"import os\n\nimport pytest\n\n\n@pytest.hookimpl(trylast=True)\n"
         b"def pytest_unconfigure(config):\n    os.write(2, b'n' * 600_000)\n"
     )
-    test = b"import acca_not_installed_anywhere\n\n\ndef test_x():\n    pass\n"
+    test = b"import adlc_not_installed_anywhere\n\n\ndef test_x():\n    pass\n"
     base = {**BASE, "conftest.py": conftest, "tests/test_dep.py": test}
     report = await validate(tmp_path, (TOUCH,), base)
     rec = test_of(report)
@@ -717,7 +717,7 @@ async def test_hiding_a_file_that_failed_to_collect_at_baseline_is_blocked(tmp_p
     """N3: never a false PASS: the broken file must collect after the change, not disappear."""
     base = {
         **BASE,
-        "tests/test_dep.py": b"import acca_not_installed\n\n\ndef test_x():\n    pass\n",
+        "tests/test_dep.py": b"import adlc_not_installed\n\n\ndef test_x():\n    pass\n",
     }
     hide = FileChange(
         "pytest.ini", ChangeOp.CREATE, b"[pytest]\naddopts = --ignore=tests/test_dep.py\n"

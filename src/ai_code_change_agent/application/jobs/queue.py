@@ -38,7 +38,7 @@ class JobClaim:
     owner: str
 
 
-_CLAIM: ContextVar[JobClaim | None] = ContextVar("acca_job_claim", default=None)
+_CLAIM: ContextVar[JobClaim | None] = ContextVar("adlc_job_claim", default=None)
 
 
 def current_claim() -> JobClaim | None:

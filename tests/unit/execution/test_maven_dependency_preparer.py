@@ -93,7 +93,7 @@ def preparer(tmp_path: Path, docker: FakeDocker, **kw: object) -> MavenDependenc
 async def test_only_the_poms_and_a_settings_file_reach_the_container(tmp_path: Path) -> None:
     docker = FakeDocker()
     await preparer(tmp_path, docker).prepare((project_request(FILES),))
-    assert sorted(docker.seen_project) == [".acca-settings.xml", "module-a/pom.xml", "pom.xml"]
+    assert sorted(docker.seen_project) == [".adlc-settings.xml", "module-a/pom.xml", "pom.xml"]
     assert docker.seen_project["pom.xml"] == POM
     assert docker.seen_project["module-a/pom.xml"] == POM + b"<!-- a -->"
 
@@ -107,7 +107,7 @@ async def test_the_container_runs_one_fixed_argv_and_env_hardened_on_the_resolve
     (argv,) = docker.calls
     image_at = argv.index(IMAGE) if IMAGE in argv else argv.index("sha256:" + "2" * 64)
     assert argv[image_at + 1 :] == [
-        "/opt/acca/acca-maven-prefetch", "/project", "/repo", "/project/.acca-settings.xml",
+        "/opt/acca/acca-maven-prefetch", "/project", "/repo", "/project/.adlc-settings.xml",
     ]  # fmt: skip
     assert argv[argv.index("--network") + 1] == TEST_NETWORK
     for flag in ("--rm", "--read-only", "--cap-drop", "ALL", "no-new-privileges"):
@@ -157,7 +157,7 @@ def test_the_settings_have_the_proxy_and_the_central_mirror_and_nothing_else() -
     assert [child.tag for child in root] == ["proxies", "mirrors"]
     (proxy,) = root.findall("proxies/proxy")
     assert {c.tag: c.text for c in proxy} == {
-        "id": "acca-resolver", "active": "true", "protocol": "https",
+        "id": "adlc-resolver", "active": "true", "protocol": "https",
         "host": "aica-egress-1", "port": "3128",
     }  # fmt: skip
     (mirror,) = root.findall("mirrors/mirror")
@@ -176,7 +176,7 @@ async def test_the_staged_settings_name_the_resolver_proxy_and_the_approved_repo
 ) -> None:
     docker = FakeDocker()
     await preparer(tmp_path, docker).prepare((project_request(FILES),))
-    settings = docker.seen_project[".acca-settings.xml"].decode()
+    settings = docker.seen_project[".adlc-settings.xml"].decode()
     host, _, port = TEST_PROXY.removeprefix("http://").partition(":")
     assert f"<host>{host}</host>" in settings and f"<port>{port}</port>" in settings
     assert f"<url>{REPOSITORY}</url>" in settings and "<id>central</id>" in settings
@@ -257,8 +257,8 @@ async def test_a_corporate_ca_is_mounted_read_only_and_named_by_env(tmp_path: Pa
     docker = FakeDocker()
     await preparer(tmp_path, docker, corporate_ca_file=pem).prepare((project_request(FILES),))
     (argv,) = docker.calls
-    assert mounts(argv)["/acca-ca"].endswith(",readonly")
-    assert "ACCA_CA_FILE=/acca-ca/bundle.pem" in argv
+    assert mounts(argv)["/adlc-ca"].endswith(",readonly")
+    assert "ACCA_CA_FILE=/adlc-ca/bundle.pem" in argv
 
 
 @pytest.mark.parametrize(

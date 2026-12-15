@@ -532,7 +532,7 @@ _CODE_ADVICE.update(
     }
 )
 # Git host refusals after the Story's repository was authorised (terminal; retrying cannot help).
-_PAT = "ACCA's GitHub token (APP_GITHUB_TOKEN)"
+_PAT = "ADLC's GitHub token (APP_GITHUB_TOKEN)"
 _CODE_ADVICE.update(
     {
         REQUIRED_PERMISSION_MISSING: (
@@ -556,7 +556,7 @@ _CODE_ADVICE.update(
             "operator must issue a new token. " + _NEW_STORY
         ),
         "github_not_configured": (
-            "no, fix the cause first: ACCA has no GitHub token; an operator must set "
+            "no, fix the cause first: ADLC has no GitHub token; an operator must set "
             "APP_GITHUB_TOKEN. " + _NEW_STORY
         ),
         "github_push_permission_missing": (
@@ -566,7 +566,7 @@ _CODE_ADVICE.update(
         ),
         "repository_identity_changed": (
             "no, fix the cause first: the repository was renamed, transferred or replaced after "
-            "it was authorised; ACCA never follows it to another name. " + _NEW_STORY
+            "it was authorised; ADLC never follows it to another name. " + _NEW_STORY
         ),
         "repository_archived": (
             "no, fix the cause first: the repository was archived after it was authorised; "
@@ -602,7 +602,7 @@ _CODE_ADVICE.update(
         ),
         "provider_response_unexpected": (
             "no, an operator must check the network path to api.github.com: GitHub (or a proxy) "
-            "answered with a response ACCA cannot use (an unexpected status, an HTML page or a "
+            "answered with a response ADLC cannot use (an unexpected status, an HTML page or a "
             "truncated or changed body). " + _NEW_STORY
         ),
         **{
@@ -2553,7 +2553,7 @@ def _revision_failure_text(a: CodeChangeAttempt, issue_key: str, text: str) -> s
     if a.failure_code == PR_HEAD_CHANGED:
         status = (
             "The pull request's branch changed while the revision ran (or no longer matches the "
-            "recorded head): ACCA overwrote nothing and stopped. If this revision's delivery had "
+            "recorded head): ADLC overwrote nothing and stopped. If this revision's delivery had "
             "been retried after an interrupted push, its commit may already be on the branch "
             "below the new commits: check the pull request. A person must review the new "
             "commits; post a new '/revise <feedback>' comment afterwards if needed."

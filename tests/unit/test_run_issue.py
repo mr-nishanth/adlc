@@ -39,7 +39,7 @@ def _settings(**overrides: object) -> Settings:
         "_env_file": None,
         "app_env": "test",
         "APP_AWS_ENDPOINT_URL": "http://127.0.0.1:4566",
-        "DYNAMODB_TABLE_NAME": "acca-local-app",
+        "DYNAMODB_TABLE_NAME": "adlc-local-app",
         "jira_webhook_secret": jira.SECRET,
         "jira_project_keys": "KAN",
         "jira_base_url": "https://example.atlassian.net",
@@ -179,7 +179,7 @@ def test_environment_reports_missing_env_docker_and_busy_queue(
 @pytest.mark.usefixtures("healthy")
 @pytest.mark.parametrize(
     "identity",
-    [{}, {"git_commit_identity_name": "ACCA"}, {"git_commit_identity_email": "acca@example.com"}],
+    [{}, {"git_commit_identity_name": "ADLC"}, {"git_commit_identity_email": "adlc@example.com"}],
 )
 def test_environment_needs_a_commit_identity_to_open_pull_requests(
     identity: dict[str, str],
@@ -213,8 +213,8 @@ def test_environment_needs_the_approval_signing_key_with_github_configured(key: 
     """The worker would refuse to start, after the Story's one delivery was accepted."""
     settings = _settings(
         app_github_token="ghp_" + "x" * 36,
-        git_commit_identity_name="ACCA",
-        git_commit_identity_email="acca@example.com",
+        git_commit_identity_name="ADLC",
+        git_commit_identity_email="adlc@example.com",
         approval_signing_key=key,
     )
     failed = _failed(run_issue.check_environment(settings, _healthy_client()))
@@ -543,7 +543,7 @@ def _plan(*repos: str) -> run_issue.Plan:
 
 
 def _no_gh(url: str) -> str:
-    return "GitHub: draft=True, head acca/kan-65, state OPEN"
+    return "GitHub: draft=True, head adlc/kan-65, state OPEN"
 
 
 def test_final_lines_print_the_given_pr_lines_of_every_repository(
@@ -573,7 +573,7 @@ def test_a_recorded_pr_states_created_or_reused_and_adds_the_gh_cross_check() ->
     )
     assert lines == [
         f"Draft PR:     {url} (created by this run); "
-        "GitHub: draft=True, head acca/kan-65, state OPEN"
+        "GitHub: draft=True, head adlc/kan-65, state OPEN"
     ]
     reused = run_issue.draft_pr_lines(plan, [run_issue.RecordedPr("o/r", url, False)], _no_gh)
     assert "(already existed)" in reused[0]

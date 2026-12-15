@@ -1,4 +1,4 @@
-# The whole ACCA deployment in one stack: docs/aws/DEPLOY.md.
+# The whole ADLC deployment in one stack: docs/aws/DEPLOY.md.
 # `make aws-local-test` applies this same stack to the local Floci emulator.
 terraform {
   required_version = ">= 1.6"

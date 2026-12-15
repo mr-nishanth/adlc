@@ -114,7 +114,7 @@ _CERT_BLOCK = re.compile(
     rb"-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+?-----END CERTIFICATE-----"
 )
 _CA_MAX_BYTES = 1024 * 1024
-_CA_MOUNT = "/acca-ca"
+_CA_MOUNT = "/adlc-ca"
 _CA_BUNDLE = f"{_CA_MOUNT}/bundle.pem"
 # Prints the default trust store of the execution image (what pip trusts without a CA): the
 # OpenSSL default file, else pip's vendored certifi. Runs with --network none.

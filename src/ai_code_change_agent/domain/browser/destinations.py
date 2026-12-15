@@ -1,7 +1,7 @@
 """Infrastructure hard-deny policy for browser destinations.
 
 There is no list of permitted websites: a Story may point the browser at any public or internal
-site, including private IPv4/IPv6 addresses and plain http. What is refused is the ACCA
+site, including private IPv4/IPv6 addresses and plain http. What is refused is the ADLC
 infrastructure itself and the places where a browser must never go:
 
 - cloud instance metadata (169.254.0.0/16, fd00:ec2::/32, Azure and Alibaba metadata addresses and
@@ -305,7 +305,7 @@ def valid_host_name(name: str) -> bool:
 
 
 def endpoint_denials(urls: Iterable[str]) -> tuple[frozenset[str], frozenset[int], frozenset[str]]:
-    """(host names, ports, IP literals) of ACCA's own configured endpoints (the Floci endpoint,
+    """(host names, ports, IP literals) of ADLC's own configured endpoints (the Floci endpoint,
     the Bedrock emulator...), so a custom port or name is protected as well as the defaults."""
     hosts: set[str] = set()
     ports: set[int] = set()

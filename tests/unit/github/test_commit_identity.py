@@ -1,4 +1,4 @@
-"""The configured commit identity: author and committer of every commit ACCA creates, required
+"""The configured commit identity: author and committer of every commit ADLC creates, required
 for pull request creation, with no default."""
 
 import json

@@ -2,7 +2,7 @@
 
 The token is used for REST calls to the fixed host api.github.com only, as
 `Authorization: Bearer <token>` with the GitHub JSON media type and a pinned API version. Access is
-bounded by what the token was granted on github.com; ACCA re-reads the repository live, by its
+bounded by what the token was granted on github.com; ADLC re-reads the repository live, by its
 immutable id, at the start of every operation.
 
 A fine-grained token (`github_pat_`, recommended) reaches the repositories selected for one

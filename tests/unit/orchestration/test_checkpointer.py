@@ -104,7 +104,7 @@ def test_the_runner_builds_short_thread_ids() -> None:
     assert _config(attempt) == {"configurable": {"thread_id": f"attempt:{attempt}"}}
 
 
-def test_the_checkpoint_ttl_follows_acca_checkpoint_ttl_days(
+def test_the_checkpoint_ttl_follows_adlc_checkpoint_ttl_days(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings = Settings(

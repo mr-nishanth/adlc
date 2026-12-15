@@ -191,10 +191,10 @@ def test_aws_defaults_name_the_local_resources() -> None:
         d.s3_bucket_name,
     ) == (
         "us-east-1",
-        "acca-local-app",
-        "acca-local-checkpoints",
-        "acca-local-jobs",
-        "acca-local-artifacts",
+        "adlc-local-app",
+        "adlc-local-checkpoints",
+        "adlc-local-jobs",
+        "adlc-local-artifacts",
     )
 
 
@@ -203,7 +203,7 @@ def test_a_shells_aws_variables_never_configure_the_application(
 ) -> None:
     for name, value in {
         "APP_AWS_REGION": "eu-west-1",
-        "APP_AWS_ENDPOINT_URL": "http://acca-floci:4566/",
+        "APP_AWS_ENDPOINT_URL": "http://adlc-floci:4566/",
         "DYNAMODB_TABLE_NAME": "s2116-app",
         "DYNAMODB_CHECKPOINT_TABLE_NAME": "s2116-checkpoints",
         "SQS_JOB_QUEUE_NAME": "s2116-jobs",
@@ -217,7 +217,7 @@ def test_a_shells_aws_variables_never_configure_the_application(
     }.items():
         monkeypatch.setenv(name, value)
     d = s()
-    assert (d.aws_region, d.aws_endpoint_url) == ("eu-west-1", "http://acca-floci:4566")
+    assert (d.aws_region, d.aws_endpoint_url) == ("eu-west-1", "http://adlc-floci:4566")
     assert (d.dynamodb_table_name, d.dynamodb_checkpoint_table_name) == (
         "s2116-app",
         "s2116-checkpoints",
@@ -239,7 +239,7 @@ def test_local_environments_require_an_aws_endpoint(
 
 
 @pytest.mark.parametrize("env", ["staging", "production"])
-@pytest.mark.parametrize("url", ["http://127.0.0.1:4566", "http://acca-floci:4566"])
+@pytest.mark.parametrize("url", ["http://127.0.0.1:4566", "http://adlc-floci:4566"])
 def test_deployed_environments_refuse_an_aws_endpoint(
     env: str, url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -258,7 +258,7 @@ def test_deployed_environments_use_real_aws(env: str, monkeypatch: pytest.Monkey
 @pytest.mark.parametrize(
     "url",
     [
-        "http://acca-floci:4566",
+        "http://adlc-floci:4566",
         "http://127.0.0.1:4566",
         "http://localhost:4566",
         "http://[::1]:4566",
@@ -286,7 +286,7 @@ def test_local_endpoints_are_accepted(env: str, url: str, monkeypatch: pytest.Mo
         "http://127.0.0.1:4566?x=1",
         "http://127.0.0.1:notaport",
         "ftp://127.0.0.1:4566",
-        "acca-floci:4566",
+        "adlc-floci:4566",
         "http://Floci_Host:4566",
     ],
 )

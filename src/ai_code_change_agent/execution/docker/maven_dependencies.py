@@ -73,7 +73,7 @@ from ai_code_change_agent.execution.docker.resolver_network import (
 _MAX_STAGED = 16
 _PROJECT = "/project"
 _REPO = "/repo"
-_SETTINGS_NAME = ".acca-settings.xml"
+_SETTINGS_NAME = ".adlc-settings.xml"
 _PREFETCH = "/opt/acca/acca-maven-prefetch"
 _MAVEN_OPTS = "-Xmx512m"
 _MIRROR_ID = "central"  # the local repository records it per artifact: prep and test runs agree
@@ -127,7 +127,7 @@ def maven_settings_xml(*, proxy_host: str, proxy_port: int, repository_url: str)
         "<settings>\n"
         "  <proxies>\n"
         "    <proxy>\n"
-        "      <id>acca-resolver</id>\n"
+        "      <id>adlc-resolver</id>\n"
         "      <active>true</active>\n"
         "      <protocol>https</protocol>\n"
         f"      <host>{escape(proxy_host)}</host>\n"

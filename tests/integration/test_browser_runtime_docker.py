@@ -69,7 +69,7 @@ async def test_the_browser_works_a_private_application_through_the_proxy_and_cle
     ):
         base = f"http://{app_ip}:8080"
         opened = await s.request("open", url=f"{base}/")
-        assert opened["title"] == "ACCA test app" and opened["status"] == 200
+        assert opened["title"] == "ADLC test app" and opened["status"] == 200
         assert (await s.request("info"))["url"] == f"{base}/"
         snap = (await s.request("snapshot"))["text"]
         assert 'heading "Dashboard"' in snap and 'button "Open menu"' in snap
@@ -122,7 +122,7 @@ async def test_navigation_timeout_and_a_redirect_to_metadata_fail_cleanly() -> N
         assert redirect.value.code == "destination_denied"
         assert "metadata_address" in redirect.value.message
         assert "deny metadata_address 169.254.169.254:80" in proxy_log(s)
-        assert (await s.request("open", url=f"{base}/"))["title"] == "ACCA test app"
+        assert (await s.request("open", url=f"{base}/"))["title"] == "ADLC test app"
 
 
 async def test_javascript_cannot_reach_infrastructure_or_loopback_around_the_proxy() -> None:
@@ -194,7 +194,7 @@ async def test_popups_and_downloads_are_blocked_and_the_session_keeps_working() 
             exec_in(s, "sh", "-c", "ls /tmp /home/pwuser | grep -c 'x.txt' || true").stdout.strip()
             == "0"
         )
-        assert (await s.request("open", url=f"{base}/"))["title"] == "ACCA test app"
+        assert (await s.request("open", url=f"{base}/"))["title"] == "ADLC test app"
 
 
 async def test_the_proxy_refuses_both_gateways_floci_and_docker_ports() -> None:

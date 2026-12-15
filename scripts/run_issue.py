@@ -1,4 +1,4 @@
-"""Run one real Jira issue through the local ACCA stack with one command (no ngrok).
+"""Run one real Jira issue through the local ADLC stack with one command (no ngrok).
 
     uv run python scripts/run_issue.py --issue KAN-123 [--dry-run] [--timeout-minutes 90]
     uv run python scripts/run_issue.py --issue KAN-123 --status      # one-shot status, no writes
@@ -805,7 +805,7 @@ def run(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run one real Jira issue through local ACCA.")
+    parser = argparse.ArgumentParser(description="Run one real Jira issue through local ADLC.")
     parser.add_argument("--issue", required=True, help="existing Jira issue key, e.g. KAN-123")
     parser.add_argument("--dry-run", action="store_true", help="checks and preflight only")
     parser.add_argument("--status", action="store_true", help="one-shot request/attempt status")

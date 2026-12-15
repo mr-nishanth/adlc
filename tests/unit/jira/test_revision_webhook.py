@@ -1,6 +1,6 @@
 """ADR-022 webhook side: `comment_created` with a `/revise` command (rulings R4, R6, R13).
 
-A valid command on an issue ACCA already has a request for becomes a revise job, whoever wrote it:
+A valid command on an issue ADLC already has a request for becomes a revise job, whoever wrote it:
 the Lambda does not authorise (the worker allows only the issue's reporter or assignee and replies
 to anyone else). Ordinary comments, invalid commands, the bot's reports, edits and deletions are
 recorded and never executed. Every Jira issue type is accepted."""
@@ -80,7 +80,7 @@ async def test_every_issue_type_accepts_intake_and_a_revise_command(issue_type: 
 
 @pytest.mark.parametrize(
     "text",
-    ["Looks good to me!", "please /revise this", "  ", "acca revise x", "/accarevise x"],
+    ["Looks good to me!", "please /revise this", "  ", "adlc revise x", "/accarevise x"],
 )
 async def test_an_ordinary_comment_is_recorded_and_never_executed(text: str) -> None:
     svc, repo = await story_known()
@@ -226,7 +226,7 @@ def test_adf_text_and_the_content_hash() -> None:
         ("/revised x", CommandError.NOT_A_COMMAND),
         ("/merge", CommandError.NOT_A_COMMAND),
         ("hello /revise x", CommandError.NOT_A_COMMAND),
-        ("/acca revise x", CommandError.NOT_A_COMMAND),
+        ("/adlc revise x", CommandError.NOT_A_COMMAND),
         ("/revise " + "x" * 101, CommandError.FEEDBACK_TOO_LONG),
         ("/revise a\u202eb\x00c", ReviseCommand("abc")),
     ],

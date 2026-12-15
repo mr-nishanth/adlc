@@ -43,8 +43,8 @@ def test_sts_identity_and_iam_role_with_inline_policy(floci: str) -> None:
     assert floci_client("sts").get_caller_identity()["Account"] == "000000000000"
 
     iam = floci_client("iam")
-    role = unique_name("acca-role")
-    policy = "acca-inline"
+    role = unique_name("adlc-role")
+    policy = "adlc-inline"
     iam.create_role(RoleName=role, AssumeRolePolicyDocument=json.dumps(ASSUME_ROLE_POLICY))
     try:
         iam.put_role_policy(
@@ -66,7 +66,7 @@ def test_sts_identity_and_iam_role_with_inline_policy(floci: str) -> None:
 
 def test_s3_object_lifecycle_and_presigned_get(floci: str) -> None:
     s3 = floci_client("s3")
-    bucket = unique_name("acca-s3")
+    bucket = unique_name("adlc-s3")
     key = "reports/result.json"
     body = json.dumps({"run": uuid.uuid4().hex}).encode()
     s3.create_bucket(Bucket=bucket)
@@ -94,7 +94,7 @@ def test_s3_object_lifecycle_and_presigned_get(floci: str) -> None:
 
 def test_sqs_dead_letter_redrive_and_move_back(floci: str) -> None:
     sqs = floci_client("sqs")
-    dlq_url = sqs.create_queue(QueueName=unique_name("acca-dlq"))["QueueUrl"]
+    dlq_url = sqs.create_queue(QueueName=unique_name("adlc-dlq"))["QueueUrl"]
     main_url: str | None = None
     try:
         dlq_arn = sqs.get_queue_attributes(QueueUrl=dlq_url, AttributeNames=["QueueArn"])[
@@ -102,7 +102,7 @@ def test_sqs_dead_letter_redrive_and_move_back(floci: str) -> None:
         ]["QueueArn"]
         redrive = json.dumps({"deadLetterTargetArn": dlq_arn, "maxReceiveCount": "2"})
         main_url = sqs.create_queue(
-            QueueName=unique_name("acca-main"),
+            QueueName=unique_name("adlc-main"),
             Attributes={"VisibilityTimeout": "1", "RedrivePolicy": redrive},
         )["QueueUrl"]
         main_arn = sqs.get_queue_attributes(QueueUrl=main_url, AttributeNames=["QueueArn"])[

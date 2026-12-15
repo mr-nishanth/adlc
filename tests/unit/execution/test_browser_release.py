@@ -35,7 +35,7 @@ GOOD: dict[str, Any] = {
     "platform": "linux/amd64",
     "image_id": IMAGE_ID,
     "source_commit": "0123456789abcdef0123456789abcdef01234567",
-    "build_run": "https://github.com/example-org/acca/actions/runs/1",
+    "build_run": "https://github.com/example-org/adlc/actions/runs/1",
     "playwright_version": protocol.PLAYWRIGHT_VERSION,
     "browser_version": "Google Chrome for Testing 156.0.8078.4",
 }

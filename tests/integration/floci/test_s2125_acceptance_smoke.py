@@ -27,10 +27,10 @@ from tests.support.floci import FLOCI_ENDPOINT, floci_reachable
 
 LOCAL_ACCOUNT = "000000000000"
 LOCAL_ARN = "arn:aws:iam::000000000000:root"
-APP_TABLE = "acca-local-app"
-CHECKPOINT_TABLE = "acca-local-checkpoints"
-JOB_QUEUE = "acca-local-jobs"
-ARTIFACT_BUCKET = "acca-local-artifacts"
+APP_TABLE = "adlc-local-app"
+CHECKPOINT_TABLE = "adlc-local-checkpoints"
+JOB_QUEUE = "adlc-local-jobs"
+ARTIFACT_BUCKET = "adlc-local-artifacts"
 
 
 def _require_floci() -> str:

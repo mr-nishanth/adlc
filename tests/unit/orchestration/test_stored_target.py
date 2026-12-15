@@ -310,7 +310,7 @@ async def test_a_branch_pushed_by_an_earlier_delivery_run_is_still_named(tmp_pat
 
     rig = await make_rig(tmp_path, approval_mode="automatic")
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    earlier = DeliveryResultDoc(outcome="GITHUB_BRANCH_PUBLISHED", branch="acca/earlier-run")
+    earlier = DeliveryResultDoc(outcome="GITHUB_BRANCH_PUBLISHED", branch="adlc/earlier-run")
     await rig.artifacts.put(
         ArtifactScope(att.request_id, att.id), ArtifactKind.DELIVERY_RESULT, canonical_json(earlier)
     )
@@ -319,7 +319,7 @@ async def test_a_branch_pushed_by_an_earlier_delivery_run_is_still_named(tmp_pat
     )
     assert await run(rig) is S.FAILED
     ((_, text),) = rig.reporter.reports
-    assert "branch acca/earlier-run was pushed and may remain" in text
+    assert "branch adlc/earlier-run was pushed and may remain" in text
     assert "No pull request was created by this attempt." not in text
 
 

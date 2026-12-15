@@ -76,7 +76,7 @@ async def test_capture_changes_nothing_in_the_sandbox_hardening(tmp_path: Path) 
     assert plain_flags == captured_flags  # same mounts, limits, user, env, network, seccomp
     assert _pairs(captured)["--network"] == "none" and "--read-only" in captured
     assert "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1" in captured
-    assert not any("acca" in a for a in captured[:image_at] if a.startswith("type=bind"))
+    assert not any("adlc" in a for a in captured[:image_at] if a.startswith("type=bind"))
 
 
 @pytest.mark.parametrize(

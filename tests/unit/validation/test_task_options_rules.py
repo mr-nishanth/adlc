@@ -53,9 +53,9 @@ def test_without_add_tests_any_test_file_change_is_a_violation(op: ChangeOp) -> 
 @pytest.mark.parametrize(
     "path",
     [
-        "src/test/java/acca/CalculatorTest.java",
-        "mod/src/test/java/acca/CalculatorTests.java",
-        "src/test/java/acca/Helper.java",  # by place, not by name
+        "src/test/java/adlc/CalculatorTest.java",
+        "mod/src/test/java/adlc/CalculatorTests.java",
+        "src/test/java/adlc/Helper.java",  # by place, not by name
         "mod/src/test/resources/data.json",
     ],
 )
@@ -66,18 +66,18 @@ def test_java_test_paths(path: str) -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        "src/main/java/acca/Audit.java",  # ends in "it", not "IT"
-        "src/main/java/acca/Contest.java",
-        "src/main/java/acca/Calculator.java",
-        "src/main/java/acca/Latest.java",
-        "src/main/java/acca/Test.txt",
-        "src/main/java/acca/MyTestable.java",
+        "src/main/java/adlc/Audit.java",  # ends in "it", not "IT"
+        "src/main/java/adlc/Contest.java",
+        "src/main/java/adlc/Calculator.java",
+        "src/main/java/adlc/Latest.java",
+        "src/main/java/adlc/Test.txt",
+        "src/main/java/adlc/MyTestable.java",
         # a test name outside a src/test root is production (M2)
-        "src/main/java/acca/Testimonial.java",
-        "src/main/java/acca/SpeedTest.java",
-        "src/main/java/acca/ABTest.java",
-        "src/main/java/acca/CalculatorIT.java",
-        "src/main/java/acca/test/Helper.java",
+        "src/main/java/adlc/Testimonial.java",
+        "src/main/java/adlc/SpeedTest.java",
+        "src/main/java/adlc/ABTest.java",
+        "src/main/java/adlc/CalculatorIT.java",
+        "src/main/java/adlc/test/Helper.java",
         "a/TestCalculator.java",
     ],
 )

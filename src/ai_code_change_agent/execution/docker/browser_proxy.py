@@ -4,7 +4,7 @@ Design: docs/S2138-DYNAMIC-BROWSER-ARCHITECTURE.md.
 
 Sibling of egress_proxy.py (the pip resolver's proxy, ADR-010), which is left untouched: that
 proxy permits a fixed list of public hosts on port 443; this one permits ANY destination except
-ACCA infrastructure and any private address the issue does not name (destinations.py). Same
+ADLC infrastructure and any private address the issue does not name (destinations.py). Same
 deployment pattern: a short-lived container with the standard library only, attached to the
 browser's `--internal` network and to the default bridge.
 The browser container is attached ONLY to the internal network, so this proxy is its single path

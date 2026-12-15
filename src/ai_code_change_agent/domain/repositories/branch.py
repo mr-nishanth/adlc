@@ -1,4 +1,4 @@
-"""Delivery branch names: ACCA's default, or the team's GIT_BRANCH_FORMAT, exactly as written.
+"""Delivery branch names: ADLC's default, or the team's GIT_BRANCH_FORMAT, exactly as written.
 
 Only verified identifiers go into a name: the Jira issue key (matched against its strict pattern),
 the attempt number and a short hex id. Every name holds the issue key, so the publisher can refuse

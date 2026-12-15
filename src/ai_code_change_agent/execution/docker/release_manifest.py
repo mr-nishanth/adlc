@@ -1,4 +1,4 @@
-"""Release manifest of the Python execution image: the one reviewed identity ACCA may run in
+"""Release manifest of the Python execution image: the one reviewed identity ADLC may run in
 staging and production, and its verification against the local Docker image.
 
 Three different identifiers are kept apart and never compared with one another:

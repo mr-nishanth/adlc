@@ -48,13 +48,13 @@ from tests.support.dependency_fakes import PublishedVerifier
 pytestmark = pytest.mark.docker
 IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
 RESOLVER_NETWORK = "aica-test-dep-resolver"
-INDEX_HOST = "index.acca-tls.test"
+INDEX_HOST = "index.adlc-tls.test"
 INDEX_URL = f"https://{INDEX_HOST}/simple"
 # Not a private/reserved range (ipaddress.is_global is True), so the proxy's public-address check
 # passes without any change; the network is --internal, so nothing on it routes anywhere.
 SUBNET = "11.254.77.0/24"
 SERVER_IP = "11.254.77.10"
-WHEEL = "acca_tls_probe-0.1.0-py3-none-any.whl"
+WHEEL = "adlc_tls_probe-0.1.0-py3-none-any.whl"
 
 SERVER = textwrap.dedent(
     """
@@ -100,7 +100,7 @@ def _throwaway_pki() -> Pki:
 
     now = datetime.datetime.now(datetime.UTC)
     ca_key = ec.generate_private_key(ec.SECP256R1())
-    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "acca throwaway test root")])
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "adlc throwaway test root")])
     ca = (
         x509.CertificateBuilder()
         .subject_name(ca_name)
@@ -162,11 +162,11 @@ def _throwaway_pki() -> Pki:
 
 def _wheel() -> bytes:
     files = {
-        "acca_tls_probe/__init__.py": b"VALUE = 'installed-offline'\n",
-        "acca_tls_probe-0.1.0.dist-info/METADATA": (
-            b"Metadata-Version: 2.1\nName: acca-tls-probe\nVersion: 0.1.0\n"
+        "adlc_tls_probe/__init__.py": b"VALUE = 'installed-offline'\n",
+        "adlc_tls_probe-0.1.0.dist-info/METADATA": (
+            b"Metadata-Version: 2.1\nName: adlc-tls-probe\nVersion: 0.1.0\n"
         ),
-        "acca_tls_probe-0.1.0.dist-info/WHEEL": (
+        "adlc_tls_probe-0.1.0.dist-info/WHEEL": (
             b"Wheel-Version: 1.0\nGenerator: test\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
         ),
     }
@@ -174,14 +174,14 @@ def _wheel() -> bytes:
         f"{name},sha256={hashlib.sha256(data).hexdigest()},{len(data)}\n"
         for name, data in files.items()
     )
-    record += "acca_tls_probe-0.1.0.dist-info/RECORD,,\n"
+    record += "adlc_tls_probe-0.1.0.dist-info/RECORD,,\n"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, data in files.items():
             zf.writestr(zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0)), data)
         zf.writestr(
             zipfile.ZipInfo(
-                "acca_tls_probe-0.1.0.dist-info/RECORD", date_time=(2020, 1, 1, 0, 0, 0)
+                "adlc_tls_probe-0.1.0.dist-info/RECORD", date_time=(2020, 1, 1, 0, 0, 0)
             ),
             record,
         )
@@ -201,13 +201,13 @@ def tls_index(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Index]:
     pki = _throwaway_pki()
     base = tmp_path_factory.mktemp("tls-index")
     www, tls = base / "www", base / "tls"
-    (www / "simple" / "acca-tls-probe").mkdir(parents=True)
+    (www / "simple" / "adlc-tls-probe").mkdir(parents=True)
     (www / "files").mkdir()
     tls.mkdir()
     wheel = _wheel()
     sha = hashlib.sha256(wheel).hexdigest()
     (www / "files" / WHEEL).write_bytes(wheel)
-    (www / "simple" / "acca-tls-probe" / "index.html").write_text(
+    (www / "simple" / "adlc-tls-probe" / "index.html").write_text(
         f'<!DOCTYPE html><html><body><a href="/files/{WHEEL}#sha256={sha}">{WHEEL}</a>'
         "</body></html>\n"
     )
@@ -317,7 +317,7 @@ def _preparer(
 
 
 def _request(index: Index) -> tuple[DependencyRequest, ...]:
-    return (DependencyRequest(name="acca-tls-probe", hashes=(index.wheel_sha256,)),)
+    return (DependencyRequest(name="adlc-tls-probe", hashes=(index.wheel_sha256,)),)
 
 
 async def test_without_the_corporate_ca_the_failure_is_a_tls_error(
@@ -347,7 +347,7 @@ async def test_with_the_corporate_ca_the_wheel_is_resolved_hash_locked_and_insta
     final = Path(bundle.site_dir).parent
     lock = (final / "wheels" / "requirements.lock").read_text()
     assert f"--hash=sha256:{tls_index.wheel_sha256}" in lock
-    assert (Path(bundle.site_dir) / "acca_tls_probe" / "__init__.py").is_file()
+    assert (Path(bundle.site_dir) / "adlc_tls_probe" / "__init__.py").is_file()
     # the temporary CA bundle never outlives the resolver run and is never published
     assert not (final / "ca").exists()
     assert not list(root.rglob("bundle.pem"))

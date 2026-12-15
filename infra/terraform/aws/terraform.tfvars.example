@@ -11,7 +11,7 @@ subnet_id = "subnet-0123456789abcdef0"
 jira_project_keys         = ["SHOP"]
 jira_base_url             = "https://your-site.atlassian.net"
 jira_email                = "bot@example.com"
-git_commit_identity_name  = "ACCA Bot"
+git_commit_identity_name  = "ADLC Bot"
 git_commit_identity_email = "bot@example.com"
 # worker_environment = { GIT_BRANCH_FORMAT = "feature/{key}" } # your branch names
 

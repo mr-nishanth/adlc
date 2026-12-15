@@ -181,7 +181,7 @@ def _created_number(response: httpx.Response) -> int:
 
 
 class CommitIdentity(NamedTuple):
-    """The author and committer of every commit ACCA creates (GIT_COMMIT_IDENTITY_*)."""
+    """The author and committer of every commit ADLC creates (GIT_COMMIT_IDENTITY_*)."""
 
     name: str
     email: str

@@ -1,4 +1,4 @@
-"""Browser policy proxy over real local sockets: any destination except ACCA infrastructure."""
+"""Browser policy proxy over real local sockets: any destination except ADLC infrastructure."""
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -285,7 +285,7 @@ async def test_the_connection_goes_to_the_checked_private_address(
         ("CONNECT localhost:8080", "denied_host_name"),
         ("CONNECT host.docker.internal:8080", "denied_host_name"),
         ("CONNECT 10.0.0.5:4566", "denied_port"),
-        ("CONNECT acca-floci:4566", "denied_port"),
+        ("CONNECT adlc-floci:4566", "denied_port"),
         ("CONNECT app.corp:7003", "denied_port"),
         ("CONNECT app.corp:2375", "denied_port"),
         ("CONNECT app.corp:2376", "denied_port"),
@@ -326,14 +326,14 @@ async def test_malformed_and_unsupported_requests_are_refused(
     assert status == 403 and headers["x-acca-deny"] == code
 
 
-async def test_acca_configured_endpoints_are_protected_on_custom_ports_and_names(
+async def test_adlc_configured_endpoints_are_protected_on_custom_ports_and_names(
     make_proxy: MakeProxy,
 ) -> None:
-    hosts, ports, ips = endpoint_denials(["http://acca-floci:4570", "http://10.9.8.7:9000"])
+    hosts, ports, ips = endpoint_denials(["http://adlc-floci:4570", "http://10.9.8.7:9000"])
     policy = DestinationPolicy().with_additions(hosts=hosts, ports=ports, ips=ips)
-    _, proxy_port = await make_proxy({"acca-floci": ["10.9.8.7"], "app.corp": ["10.0.0.5"]}, policy)
+    _, proxy_port = await make_proxy({"adlc-floci": ["10.9.8.7"], "app.corp": ["10.0.0.5"]}, policy)
     for target, code in (
-        ("acca-floci:8080", "denied_host"),
+        ("adlc-floci:8080", "denied_host"),
         ("10.9.8.7:8080", "denied_host_gateway"),
         ("app.corp:4570", "denied_port"),
     ):

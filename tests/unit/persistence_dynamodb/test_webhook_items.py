@@ -23,7 +23,7 @@ from ai_code_change_agent.persistence.dynamodb.job_items import new_job
 from ai_code_change_agent.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
 
 NOW = datetime(2026, 11, 27, 9, 29, 17, 162000, tzinfo=UTC)
-SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/acca token=abc"
+SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/adlc token=abc"
 
 
 class FixedClock:
@@ -98,7 +98,7 @@ def stubbed() -> Iterator[tuple[DynamoWebhookRepository, Stubber]]:
     aws = AwsClients(Settings(_env_file=None, app_env="test"))
     policy = RetryPolicy(attempts=2, sleep=_no_sleep, random=lambda: 0.0)
     with Stubber(aws.dynamodb) as stub:
-        table = Table(aws.dynamodb, "acca-test", retry=policy)
+        table = Table(aws.dynamodb, "adlc-test", retry=policy)
         yield DynamoWebhookRepository(table, clock=FixedClock()), stub
         stub.assert_no_pending_responses()
 
@@ -147,7 +147,7 @@ async def test_duplicate_issue_without_an_old_image_reads_the_guard(
                 "request_id": {"S": "r-1"},
             }
         },
-        {"TableName": "acca-test", "Key": ANY, "ConsistentRead": True},
+        {"TableName": "adlc-test", "Key": ANY, "ConsistentRead": True},
     )
     sent: list[dict[str, Any]] = []
     repo._table._client.meta.events.register(

@@ -250,7 +250,7 @@ async def test_the_platform_account_id_is_read_once() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append(request.url.path)
-        return json_response({"accountId": "557058:bot-1", "displayName": "ACCA"})
+        return json_response({"accountId": "557058:bot-1", "displayName": "ADLC"})
 
     reader = _reader(handler)
     assert await reader.get_current_account_id() == "557058:bot-1"

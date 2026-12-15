@@ -1,6 +1,6 @@
 """The DynamoDB LangGraph checkpointer (`dynamodb_checkpointer`, DM 9.4) on the local Floci emulator.
 
-Every test gets its own checkpoint table (schema `acca-checkpoints`) and bucket, both under unique
+Every test gets its own checkpoint table (schema `adlc-checkpoints`) and bucket, both under unique
 `s2116-<uuid>` names and deleted afterwards. Clients come from `AwsClients` with test Settings
 (explicit loopback endpoint, static `test`/`test` credentials); `AWS_PROFILE` and `AWS_ENDPOINT_URL`
 are set to unusable values to prove they are ignored."""
@@ -77,7 +77,7 @@ def env(floci: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Env]:
     monkeypatch.setenv("AWS_PROFILE", "does-not-exist")
     monkeypatch.setenv("AWS_ENDPOINT_URL", "http://203.0.113.1:1")
     bootstrap = AwsClients(Settings(_env_file=None, app_env="test", APP_AWS_ENDPOINT_URL=floci))
-    table = create_table(bootstrap.dynamodb, "acca-checkpoints")
+    table = create_table(bootstrap.dynamodb, "adlc-checkpoints")
     bucket = unique_name("s2116")
     bootstrap.s3.create_bucket(Bucket=bucket)
     settings = Settings(

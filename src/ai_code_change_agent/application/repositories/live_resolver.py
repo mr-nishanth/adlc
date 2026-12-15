@@ -64,7 +64,7 @@ _FORM = "'[keyword] Task title' or '[keyword-a, keyword-b] Task title'"
 _FIX_SUMMARY = f"Start the issue's Summary with the repository keywords: {_FORM}."
 _FIX_MAPPING = "An operator can check it with 'ai-code-change mappings list'."
 SELECTION_ADVICE = {
-    DECLARATION_MISSING: _FIX_SUMMARY + " ACCA has no default repository and never reads one "
+    DECLARATION_MISSING: _FIX_SUMMARY + " ADLC has no default repository and never reads one "
     "from the description.",
     DECLARATION_MALFORMED: _FIX_SUMMARY + " Close the bracket and do not nest brackets.",
     DECLARATION_AMBIGUOUS: _FIX_SUMMARY + " Use one bracket group.",
@@ -184,7 +184,7 @@ class LiveRepositoryResolver:
                 ResolutionOutcome.ACCESS_REFUSED,
                 GITHUB_PUSH_PERMISSION_MISSING,
                 "The Git host reports no write (push) permission on this repository for the "
-                "token's user, so ACCA could not publish a branch. Give the token access to this "
+                "token's user, so ADLC could not publish a branch. Give the token access to this "
                 "repository with Contents and Pull requests write, then file the issue again.",
                 detail=f"{full_name}: no push permission",
                 verification=record(GITHUB_PUSH_PERMISSION_MISSING, **seen),
@@ -207,7 +207,7 @@ class LiveRepositoryResolver:
             return _failed(
                 ResolutionOutcome.PROFILE_UNSUPPORTED,
                 REPOSITORY_PROFILE_UNSUPPORTED,
-                f"ACCA works on {self._language_text} repositories only: support for this "
+                f"ADLC works on {self._language_text} repositories only: support for this "
                 "repository's primary language is not built yet.",
                 detail=f"{full_name}: primary language not {self._language_text}",
                 verification=record(REPOSITORY_PROFILE_UNSUPPORTED, **seen),
@@ -221,7 +221,7 @@ class LiveRepositoryResolver:
                 default_branch=state.default_branch,
                 resolved_at=self._clock(),
             )
-        except ValueError:  # the provider answered with an identity ACCA cannot use safely
+        except ValueError:  # the provider answered with an identity ADLC cannot use safely
             return _failed(
                 ResolutionOutcome.ACCESS_REFUSED,
                 REPOSITORY_REFERENCE_INVALID,

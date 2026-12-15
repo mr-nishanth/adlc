@@ -5,18 +5,18 @@
 # Clients use http://127.0.0.1:4566 with dummy credentials (test/test, us-east-1) only.
 # Floci is the only container in this repository with the Docker socket (see ADR-014); it needs it
 # to run the webhook Lambda (and the web console) as sibling containers.
-name: acca-floci
+name: adlc-floci
 
 services:
   floci:
     image: floci/floci:2.5.0@sha256:a0fbf944d7f338cc0856f1ef83831ea749ff2be71956eb7a7fce08fc21458e19
-    container_name: acca-floci
+    container_name: adlc-floci
     restart: unless-stopped
     ports:
       - "127.0.0.1:4566:4566" # AWS APIs
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - acca_floci_data:/app/data
+      - adlc_floci_data:/app/data
     environment:
       FLOCI_DEFAULT_REGION: us-east-1
       FLOCI_STORAGE_MODE: persistent
@@ -28,7 +28,7 @@ services:
       # Web console sidecar (opened on demand at /_floci/ui): loopback only, pinned image (docs/ui/index.md).
       FLOCI_SERVICES_UI_BIND_ADDRESS: "127.0.0.1"
       FLOCI_SERVICES_UI_IMAGE: floci/floci-ui:0.7.0@sha256:90dcaa588f9b3cd3cb5ccc98559286574391001e46735b7be4373364d51f7dfe
-      FLOCI_SERVICES_DOCKER_NETWORK: acca-floci
+      FLOCI_SERVICES_DOCKER_NETWORK: adlc-floci
       # Bedrock Runtime proxy (opt-in, local only; Floci 2.5.0 docs/services/bedrock-runtime.md:34-41).
       # The default backend is `stub` (fixed reply, no model). With `proxy`, Converse and
       # ConverseStream from ChatBedrockConverse (LLM_PROVIDER=bedrock, BEDROCK_ENDPOINT_URL)
@@ -46,11 +46,11 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
-    networks: [acca-floci]
+    networks: [adlc-floci]
 
 networks:
-  acca-floci:
-    name: acca-floci
+  adlc-floci:
+    name: adlc-floci
 
 volumes:
-  acca_floci_data:
+  adlc_floci_data:

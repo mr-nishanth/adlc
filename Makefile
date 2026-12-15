@@ -1,4 +1,4 @@
-# ACCA local stack: one command per service; everything runs on this machine, no real AWS.
+# ADLC local stack: one command per service; everything runs on this machine, no real AWS.
 #
 #   make help                       list every target
 #   make local-prepare              Floci + bootstrap + webhook Lambda (no worker, no model, no ngrok)
@@ -27,7 +27,7 @@ SHELL := /bin/bash
 UV          ?= uv
 FLOCI_URL   := http://127.0.0.1:4566
 COMPOSE     := docker compose -f infra/docker-compose.yml
-API_NAME    := acca-local-webhook
+API_NAME    := adlc-local-webhook
 ISSUE       ?=
 ISSUE_KEY   ?=
 DRY_RUN     ?=
@@ -127,7 +127,7 @@ infra-down: ## stop Floci (data stays in its volume)
 infra-logs: ## follow the Floci container log (Ctrl-C stops following)
 	$(COMPOSE) logs -f --tail=200 floci
 infra-status: ## Floci container + DynamoDB tables, SQS queues, S3 buckets (read-only)
-	@docker ps --format '  {{.Names}}\t{{.Status}}' | grep -E 'acca-floci|floci-aws' || echo "  Floci is not running"
+	@docker ps --format '  {{.Names}}\t{{.Status}}' | grep -E 'adlc-floci|floci-aws' || echo "  Floci is not running"
 	@$(UV) run python scripts/local_status.py infra
 floci-up: infra-up
 floci-bootstrap: infra-bootstrap
@@ -142,7 +142,7 @@ lambda-deploy-local: ## build and deploy (or update) the webhook Lambda + HTTP A
 	$(UV) run python scripts/deploy_webhook_lambda_floci.py
 lambda-deploy: lambda-deploy-local
 aws-local-test: ## apply the AWS stack to Floci (EC2 worker included), test it, destroy it; restarts Floci (docs/aws/DEPLOY.md)
-	docker build -t acca-floci-ec2:ubuntu24.04 infra/floci/ec2
+	docker build -t adlc-floci-ec2:ubuntu24.04 infra/floci/ec2
 	$(COMPOSE) -f infra/floci/ec2/compose.yaml up -d --wait
 	$(UV) run python scripts/aws_local_test.py
 lambda-delete: ## remove the webhook Lambda, HTTP API and role from Floci
@@ -252,7 +252,7 @@ export ARG_REASON   = $(value REASON)
 export ARG_APPROVAL = $(value APPROVAL)
 export ARG_STATE    = $(value STATE)
 export ARG_APPLY    = $(value APPLY)
-ACCA = $(UV) run ai-code-change
+ADLC = $(UV) run ai-code-change
 
 .PHONY: env-sync approval-key costs reports report-show report-requeue jobs-dlq
 .PHONY: change-show change-retry change-approve change-reject change-revoke sandbox-check
@@ -263,36 +263,36 @@ approval-key: ## print a new random value for APPROVAL_SIGNING_KEY (writes nothi
 	@openssl rand -hex 32
 costs: ## model cost of one Jira issue (any type): ISSUE=KAN-123 (read-only)
 	@if [ -z "$$ARG_ISSUE" ]; then echo "usage: make costs ISSUE=KAN-123"; exit 2; fi
-	@$(ACCA) costs --issue="$$ARG_ISSUE"
+	@$(ADLC) costs --issue="$$ARG_ISSUE"
 reports: ## newest Jira reports and their delivery state; STATE=PENDING|FAILED_PERMANENT|.. filters (read-only)
-	@$(ACCA) reports list $${ARG_STATE:+"--state=$$ARG_STATE"}
+	@$(ADLC) reports list $${ARG_STATE:+"--state=$$ARG_STATE"}
 report-show: ## one Jira report, never its text: ID=<report id> (read-only)
 	@if [ -z "$$ARG_ID" ]; then echo "usage: make report-show ID=<report id>"; exit 2; fi
-	@$(ACCA) reports show -- "$$ARG_ID"
+	@$(ADLC) reports show -- "$$ARG_ID"
 report-requeue: ## WRITES: post a permanently failed report again [JIRA via worker]: ID=<report id>
 	@if [ -z "$$ARG_ID" ]; then echo "usage: make report-requeue ID=<report id>"; exit 2; fi
-	@$(ACCA) reports requeue -- "$$ARG_ID"
+	@$(ADLC) reports requeue -- "$$ARG_ID"
 jobs-dlq: ## peek at dead-lettered jobs (WRITES only: each peek adds one to a message's receive count)
-	@$(ACCA) jobs dlq
+	@$(ADLC) jobs dlq
 change-show: ## one attempt, its artifact hashes and approvals: ID=<attempt id> (read-only)
 	@if [ -z "$$ARG_ID" ]; then echo "usage: make change-show ID=<attempt id>"; exit 2; fi
-	@$(ACCA) changes show -- "$$ARG_ID"
+	@$(ADLC) changes show -- "$$ARG_ID"
 change-retry: ## WRITES: re-run one failed repository of a multi-repository issue [LLM/GITHUB/JIRA]: ID=<child id>
 	@if [ -z "$$ARG_ID" ]; then echo "usage: make change-retry ID=<child id>"; exit 2; fi
-	@$(ACCA) changes retry-child -- "$$ARG_ID"
+	@$(ADLC) changes retry-child -- "$$ARG_ID"
 change-approve: ## WRITES an approval, the run continues [LLM/GITHUB/JIRA]: ID= GATE=PLAN|FINAL SHA256=
 	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_GATE" ] || [ -z "$$ARG_SHA256" ]; then \
 		echo "usage: make change-approve ID=<attempt id> GATE=PLAN|FINAL SHA256=<hash from change-show>"; exit 2; fi
-	@$(ACCA) changes approve --gate="$$ARG_GATE" --sha256="$$ARG_SHA256" -- "$$ARG_ID"
+	@$(ADLC) changes approve --gate="$$ARG_GATE" --sha256="$$ARG_SHA256" -- "$$ARG_ID"
 change-reject: ## WRITES a rejection, the attempt ends [JIRA]: ID= GATE=PLAN|FINAL SHA256= [REASON="why"]
 	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_GATE" ] || [ -z "$$ARG_SHA256" ]; then \
 		echo 'usage: make change-reject ID=<attempt id> GATE=PLAN|FINAL SHA256=<hash from change-show> [REASON="why"]'; exit 2; fi
-	@$(ACCA) changes reject --gate="$$ARG_GATE" --sha256="$$ARG_SHA256" \
+	@$(ADLC) changes reject --gate="$$ARG_GATE" --sha256="$$ARG_SHA256" \
 		$${ARG_REASON:+"--reason=$$ARG_REASON"} -- "$$ARG_ID"
 change-revoke: ## WRITES: revoke one approval so delivery cannot use it: ID=<attempt id> APPROVAL=<approval id>
 	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_APPROVAL" ]; then \
 		echo "usage: make change-revoke ID=<attempt id> APPROVAL=<approval id>"; exit 2; fi
-	@$(ACCA) changes revoke -- "$$ARG_ID" "$$ARG_APPROVAL"
+	@$(ADLC) changes revoke -- "$$ARG_ID" "$$ARG_APPROVAL"
 sandbox-check: ## sandbox acceptance on a real Linux Docker host (EC2); runs containers, WRITES var/linux-sandbox-evidence.json
 	$(UV) run python scripts/linux_sandbox_acceptance.py --require-linux
 
@@ -343,5 +343,5 @@ clean: ## remove build output and tool caches only (never .env, .work/, var/, Do
 	rm -rf dist build .pytest_cache .mypy_cache .ruff_cache htmlcov .coverage coverage.xml
 	find src tests scripts -type d -name __pycache__ -prune -exec rm -rf {} +
 clean-floci-data: ## DESTRUCTIVE: delete Floci and its data volume (all local jobs, tables, artifacts); asks first
-	@read -r -p "Delete the Floci container AND volume acca_floci_data (all local POC state)? type 'delete': " answer; \
+	@read -r -p "Delete the Floci container AND volume adlc_floci_data (all local POC state)? type 'delete': " answer; \
 	if [ "$$answer" = "delete" ]; then $(COMPOSE) down -v; else echo "aborted"; exit 1; fi

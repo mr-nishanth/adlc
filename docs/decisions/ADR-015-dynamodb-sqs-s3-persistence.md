@@ -1,6 +1,6 @@
 # ADR-015: DynamoDB, SQS and S3 as the application's persistence
 
-> 2026-12-10: the `ACCA_` prefix was dropped from every environment variable; the AWS region and endpoint are `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL`.
+> 2026-12-10: the `ADLC_` prefix was dropped from every environment variable; the AWS region and endpoint are `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL`.
 
 Status: accepted (2026-11-27, owner-approved). Defines decisions C1 and C8 of
 [ARCHITECTURE-DECISIONS.md](../ARCHITECTURE-DECISIONS.md). **Extends**
@@ -51,10 +51,10 @@ owner chose AWS-native persistence for the AWS deployment, built and tested loca
   (`WORKSPACE_ROOT`) and dependency bundles (`ARTIFACT_ROOT/dependency-bundles`) stay on local disk because
   they are bind-mounted into sandboxes.
 - **One AWS client factory.** `integrations/aws/clients.py` (`AwsClients`) builds every DynamoDB, SQS and
-  S3 client from `ACCA_*` settings. The standard `AWS_*` variables never configure the application.
+  S3 client from `ADLC_*` settings. The standard `AWS_*` variables never configure the application.
 - **Local endpoint guard.** An endpoint override (`ACCA_AWS_ENDPOINT_URL`, `ACCA_BEDROCK_ENDPOINT_URL`)
   is accepted only when `APP_ENV` is development or test, the scheme is `http`, and the host is loopback
-  or a single-label Docker host name (`acca-floci`); any dotted name (so any `amazonaws.com`,
+  or a single-label Docker host name (`adlc-floci`); any dotted name (so any `amazonaws.com`,
   `amazonaws.com.cn` or `api.aws` host) is refused with `ConfigurationError`. Development and test
   **require** the services endpoint, so they never fall through to real AWS. With an override the clients
   use the static credentials `test`/`test` and `ignore_configured_endpoint_urls=True`; they never read
@@ -64,8 +64,8 @@ owner chose AWS-native persistence for the AWS deployment, built and tested loca
   Runtime `proxy` backend to Anthropic's OpenAI-compatible endpoint (`ACCA_BEDROCK_ENDPOINT_URL`, local
   only; ledger provider `bedrock-floci`) | real Bedrock (`LLM_PROVIDER=bedrock` without override; the only
   provider in staging and production). No LiteLLM.
-- **Networking.** Host processes use `http://127.0.0.1:4566`; containers join the external `acca-floci`
-  network and use `http://acca-floci:4566`, never `localhost`.
+- **Networking.** Host processes use `http://127.0.0.1:4566`; containers join the external `adlc-floci`
+  network and use `http://adlc-floci:4566`, never `localhost`.
 
 ## Consequences
 

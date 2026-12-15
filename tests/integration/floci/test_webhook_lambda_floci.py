@@ -3,7 +3,7 @@
 Builds the real ZIP, deploys it under unique names (function, role, HTTP API) pointing at a
 per-test application table, sends signed Jira deliveries through Floci's HTTP API (both local
 invoke URL forms) and deletes everything it created. The Lambda runs as a sibling container on the
-acca-floci network and reaches DynamoDB at http://acca-floci:4566."""
+adlc-floci network and reaches DynamoDB at http://adlc-floci:4566."""
 
 import json
 import subprocess
@@ -71,9 +71,9 @@ def test_signed_delivery_through_the_floci_http_api(
 ) -> None:
     package = build_package(tmp_path / "webhook-lambda.zip", host_architecture())
     names = Names(
-        function=unique_name("acca-test-webhook"),
-        role=unique_name("acca-test-webhook-role"),
-        api=unique_name("acca-test-webhook-api"),
+        function=unique_name("adlc-test-webhook"),
+        role=unique_name("adlc-test-webhook-role"),
+        api=unique_name("adlc-test-webhook-api"),
     )
     settings = Settings(
         _env_file=None,

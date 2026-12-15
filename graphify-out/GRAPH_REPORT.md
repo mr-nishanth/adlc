@@ -322,7 +322,7 @@
 - test_cli.py
 - FakeDependencies
 - _snap
-- Deploy ACCA
+- Deploy ADLC
 - LLM API usage and cost tracking
 - How the project works (end to end)
 - .from_file
@@ -367,7 +367,7 @@
 - ADR-020: Repository registry removed
 - provider_override.tf
 - aws/.terraform.lock.hcl
-- acca-prepare.sh
+- adlc-prepare.sh
 - webhook-ingress/.terraform.lock.hcl
 - _strip_partial_header
 - Calculator
@@ -375,19 +375,19 @@
 - AccaProbeTest.java
 - local/.terraform.lock.hcl
 - load-secret.sh
-- acca.fixture:module-a
+- adlc.fixture:module-a
 - install-uv-macos.sh
 - seccomp_profile.NOTICE.md
 - sample_service/README.md
 - test_registering_a_marker_under_strict_markers_passes
 - _two_commands
-- acca.fixture:bound-plugin
-- acca.fixture:compile-error
-- acca.fixture:failing
-- acca.fixture:junit4
-- acca.fixture:junit5
-- acca.fixture:no-tests
-- acca.fixture:parent
+- adlc.fixture:bound-plugin
+- adlc.fixture:compile-error
+- adlc.fixture:failing
+- adlc.fixture:junit4
+- adlc.fixture:junit5
+- adlc.fixture:no-tests
+- adlc.fixture:parent
 - ai-code-change-agent
 
 ## God Nodes (most connected - your core abstractions)
@@ -1631,9 +1631,9 @@ Nodes (4): _report(), test_a_blocked_report_exits_1(), test_acceptance_without_a
 Cohesion: 0.28
 Nodes (7): _snap(), test_monitor_prints_changes_and_stops_at_a_terminal_state(), no_sleep(), test_monitor_stops_at_the_timeout_and_on_a_refused_intake(), blocked(), planning(), failed()
 
-### Community 312 - "Deploy ACCA"
+### Community 312 - "Deploy ADLC"
 Cohesion: 0.25
-Nodes (8): 1. Test the whole stack locally on Floci, 2. What you need for AWS, 3. Apply, 4. Set the secrets, 5. Check, 6. Update and destroy, A real run on the local instance (optional; calls Jira, GitHub and a paid model), Deploy ACCA
+Nodes (8): 1. Test the whole stack locally on Floci, 2. What you need for AWS, 3. Apply, 4. Set the secrets, 5. Check, 6. Update and destroy, A real run on the local instance (optional; calls Jira, GitHub and a paid model), Deploy ADLC
 
 ### Community 313 - "LLM API usage and cost tracking"
 Cohesion: 0.25

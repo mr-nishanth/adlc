@@ -9,15 +9,15 @@ data "aws_partition" "current" {}
 locals {
   dynamodb_tables = {
     app = {
-      schema        = jsondecode(file("${path.module}/../../floci/schema/acca-app.json"))
+      schema        = jsondecode(file("${path.module}/../../floci/schema/adlc-app.json"))
       ttl_attribute = "expires_at"
     }
     checkpoints = {
-      schema        = jsondecode(file("${path.module}/../../floci/schema/acca-checkpoints.json"))
+      schema        = jsondecode(file("${path.module}/../../floci/schema/adlc-checkpoints.json"))
       ttl_attribute = "ttl"
     }
     repository-mappings = {
-      schema        = jsondecode(file("${path.module}/../../floci/schema/acca-repository-mappings.json"))
+      schema        = jsondecode(file("${path.module}/../../floci/schema/adlc-repository-mappings.json"))
       ttl_attribute = null # mappings never expire
     }
   }

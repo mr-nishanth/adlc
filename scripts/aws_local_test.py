@@ -6,7 +6,7 @@
 The stack is copied to dist/aws-local/ with infra/terraform/aws/floci/provider_override.tf (every
 endpoint on 127.0.0.1:4566, credentials test/test, its own state file). Terraform runs with an
 environment built from scratch: no AWS profile, config file or TF_VAR_* of the shell reaches it.
-Real AWS is never contacted, every secret value is a dummy and resources are named acca-tftest*.
+Real AWS is never contacted, every secret value is a dummy and resources are named adlc-tftest*.
 
 The worker runs on a Floci EC2 instance: a privileged container with systemd and its own Docker
 daemon, installed by the same user data as on AWS. The code under test is the committed HEAD.
@@ -148,9 +148,9 @@ class Instance:
 
     def diagnostics(self) -> str:
         script = (
-            "tail -n 30 /var/log/acca-bootstrap.log; echo ---- worker; "
-            "tail -n 30 /var/log/acca/worker.log; echo ---- journal; "
-            "journalctl -u acca-worker -n 20 --no-pager; systemctl --failed --no-pager"
+            "tail -n 30 /var/log/adlc-bootstrap.log; echo ---- worker; "
+            "tail -n 30 /var/log/adlc/worker.log; echo ---- journal; "
+            "journalctl -u adlc-worker -n 20 --no-pager; systemctl --failed --no-pager"
         )
         command = ["docker", "exec", self.name, "bash", "-c", script]
         done = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
@@ -199,9 +199,9 @@ def check_instance(instance: Instance) -> None:
     check(not any("docker.sock" in s for s in sources), "no host Docker socket in the instance")
 
     def bootstrapped() -> bool:
-        if instance.ok("grep -q 'acca-bootstrap: failed' /var/log/acca-bootstrap.log"):
+        if instance.ok("grep -q 'adlc-bootstrap: failed' /var/log/adlc-bootstrap.log"):
             raise SystemExit("FAIL user data failed")
-        return instance.ok("grep -q 'acca-bootstrap: done' /var/log/acca-bootstrap.log")
+        return instance.ok("grep -q 'adlc-bootstrap: done' /var/log/adlc-bootstrap.log")
 
     wait_for(bootstrapped, "instance booted and user data succeeded", BOOTSTRAP_TIMEOUT_SECONDS, 10)
     info = instance.sh("docker info --format '{{.ServerVersion}}, {{.Driver}}'").strip()
@@ -212,17 +212,17 @@ def check_instance(instance: Instance) -> None:
 
 
 def check_worker(instance: Instance) -> None:
-    instance.sh("systemctl restart acca-worker")
+    instance.sh("systemctl restart adlc-worker")
 
     def stable() -> bool:
-        if not instance.ok("systemctl is-active --quiet acca-worker"):
+        if not instance.ok("systemctl is-active --quiet adlc-worker"):
             return False
-        before = instance.sh("systemctl show -p MainPID --value acca-worker")
+        before = instance.sh("systemctl show -p MainPID --value adlc-worker")
         time.sleep(20)
-        return before == instance.sh("systemctl show -p MainPID --value acca-worker")
+        return before == instance.sh("systemctl show -p MainPID --value adlc-worker")
 
     wait_for(stable, "worker service active on the instance", 300)
-    mode = instance.sh("stat -c '%U %a' /run/acca/secrets.env").strip()
+    mode = instance.sh("stat -c '%U %a' /run/adlc/secrets.env").strip()
     check(mode == "root 600", f"secret env file is {mode}")
 
 
@@ -284,15 +284,15 @@ def check_webhook_to_worker(
 def check_sandbox(instance: Instance) -> None:
     """The repository's sandbox acceptance, run on the instance as the worker's user."""
     instance.sh(
-        "cd /opt/acca/app && UV_PROJECT_ENVIRONMENT=/var/lib/acca/check-venv "
+        "cd /opt/acca/app && UV_PROJECT_ENVIRONMENT=/var/lib/adlc/check-venv "
         "/opt/acca/uv/bin/uv sync -q --frozen --no-python-downloads --python /usr/bin/python3.12",
         timeout=900,
     )
     image_id = instance.sh(f"docker image inspect --format '{{{{.Id}}}}' {SANDBOX_IMAGE}").strip()
     output = instance.sh(
-        "cd /opt/acca/app && runuser -u acca -- "
-        f"env HOME=/var/lib/acca WORKSPACE_IMAGE={SANDBOX_IMAGE} WORKSPACE_IMAGE_ID={image_id} "
-        "/var/lib/acca/check-venv/bin/python scripts/linux_sandbox_acceptance.py "
+        "cd /opt/acca/app && runuser -u adlc -- "
+        f"env HOME=/var/lib/adlc WORKSPACE_IMAGE={SANDBOX_IMAGE} WORKSPACE_IMAGE_ID={image_id} "
+        "/var/lib/adlc/check-venv/bin/python scripts/linux_sandbox_acceptance.py "
         "--require-linux --evidence /tmp/sandbox-evidence.json 2>&1",
         timeout=1200,
     )
@@ -386,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
     stack = prepare_workdir()
     architecture = host_architecture()  # Floci runs functions on the Docker host's architecture
     package = build_package(WORK / "webhook-lambda.zip", architecture)
-    source = WORK / "acca-source.tar.gz"
+    source = WORK / "adlc-source.tar.gz"
     run(["git", "-C", str(PROJECT_ROOT), "archive", "--format=tar.gz", "-o", str(source), "HEAD"])
     variables = [
         "-var-file=floci.tfvars",

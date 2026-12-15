@@ -1,6 +1,6 @@
 # Operations runbook: local commands and troubleshooting
 
-Commands for running ACCA locally (Floci + Docker, no ngrok) and the reasons behind the failures seen so far. Anything marked **writes** makes real external changes when the configuration enables them (draft PR, Jira comment) and paid model calls.
+Commands for running ADLC locally (Floci + Docker, no ngrok) and the reasons behind the failures seen so far. Anything marked **writes** makes real external changes when the configuration enables them (draft PR, Jira comment) and paid model calls.
 
 ## 1. Daily commands
 
@@ -29,11 +29,11 @@ Commands for running ACCA locally (Floci + Docker, no ngrok) and the reasons beh
 
 ### Picking the repository
 
-An issue selects its repositories ONLY with the keywords at the start of its Jira Summary (`[billing] Title`; ADR-023). A description line (`Repository:`, `Target Repository:`) never selects one. Each keyword is looked up in the mapping table, and ACCA verifies each repository live with the GitHub token (`APP_GITHUB_TOKEN`, `GET /repos/{owner}/{name}`), all or nothing; there is no default. Format and failure codes: [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#choosing-repositories-summary-keywords).
+An issue selects its repositories ONLY with the keywords at the start of its Jira Summary (`[billing] Title`; ADR-023). A description line (`Repository:`, `Target Repository:`) never selects one. Each keyword is looked up in the mapping table, and ADLC verifies each repository live with the GitHub token (`APP_GITHUB_TOKEN`, `GET /repos/{owner}/{name}`), all or nothing; there is no default. Format and failure codes: [MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#choosing-repositories-summary-keywords).
 
 ### Repository mappings
 
-Local setup: `make infra-bootstrap` (or `sh infra/floci/init/bootstrap.sh`) creates the table `acca-local-repository-mappings`. The worker does not start without it.
+Local setup: `make infra-bootstrap` (or `sh infra/floci/init/bootstrap.sh`) creates the table `adlc-local-repository-mappings`. The worker does not start without it.
 
 ```bash
 make repo-list                       # keyword, repository, enabled, role, description
@@ -118,7 +118,7 @@ A stored attachment that is missing or altered in S3 is fetched again automatica
 
 ## 5. Why the draft PR line can be empty in `run-issue`
 
-`run-issue` looks the PR up with the `gh` CLI. If `gh` is missing or not logged in, or GitHub search has not indexed the PR yet, the line prints empty or "none found" even when the PR exists. Check the repository's pull request list. (ACCA's own record of the PR URL is the reliable source; making `run-issue` read it is a pending improvement.)
+`run-issue` looks the PR up with the `gh` CLI. If `gh` is missing or not logged in, or GitHub search has not indexed the PR yet, the line prints empty or "none found" even when the PR exists. Check the repository's pull request list. (ADLC's own record of the PR URL is the reliable source; making `run-issue` read it is a pending improvement.)
 
 ## 6. Workspace limits and the workspace reaper
 
@@ -156,7 +156,7 @@ Reaper decisions (start-up and every `JOB_SWEEP_SECONDS` maintenance round; neve
 
 ### Optional production hardening (NOT implemented, LIVE_ENVIRONMENT_UNVERIFIED): xfs project quota on Linux/EC2
 
-The monitor cannot bound a writer between two measurements. A hard per-workspace byte and inode bound on Linux needs a filesystem quota on the host directory; nothing in ACCA sets one up. Prerequisites, from xfs(5) https://man7.org/linux/man-pages/man5/xfs.5.html and xfs_quota(8) https://man7.org/linux/man-pages/man8/xfs_quota.8.html:
+The monitor cannot bound a writer between two measurements. A hard per-workspace byte and inode bound on Linux needs a filesystem quota on the host directory; nothing in ADLC sets one up. Prerequisites, from xfs(5) https://man7.org/linux/man-pages/man5/xfs.5.html and xfs_quota(8) https://man7.org/linux/man-pages/man8/xfs_quota.8.html:
 
 1. `WORKSPACE_ROOT` on its own filesystem, e.g. a dedicated EBS volume formatted xfs (https://docs.aws.amazon.com/ebs/latest/userguide/ebs-using-volumes.html), mounted with `prjquota` (`pquota`) in /etc/fstab (accounting must be enabled at mount time). Keep the Docker data-root (`/var/lib/docker`) on another volume. A separate volume alone already keeps a full workspace disk away from the OS and Docker.
 2. Per workspace: a project id (never 0) assigned to the `ws_<id>` directory (`xfs_quota -x -c 'project -s -p <dir> <id>'`) and limits (`limit -p bhard=<bytes> ihard=<inodes> <id>`), done as root (a small privileged helper via sudoers; the worker stays non-root), removed after destroy.
@@ -227,11 +227,11 @@ A revision is a new attempt on the same issue (`make issue-status` shows attempt
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| comment ignored, no reply | ordinary comment, `/revise` without feedback or with too much (`comment_command_invalid`), ACCA's own comment, an edit/deletion, an issue ACCA has no request for, or **Comment: created** not ticked on the Jira webhook | check the delivery item's `ignore_reason`; tick the event |
+| comment ignored, no reply | ordinary comment, `/revise` without feedback or with too much (`comment_command_invalid`), ADLC's own comment, an edit/deletion, an issue ADLC has no request for, or **Comment: created** not ticked on the Jira webhook | check the delivery item's `ignore_reason`; tick the event |
 | reply `revision_not_authorized` | the author is neither the issue's reporter nor its assignee (read from Jira at revision time; no list) | ask the reporter or assignee to comment, or reassign the issue |
 | reply `revision_command_invalid` | not `/revise <feedback>`, empty or too long feedback | post a corrected comment |
 | reply `revision_pr_closed` / `revision_pr_missing` | the PR is closed or merged, or the issue has no recorded PR (delivered before ADR-022, or never delivered) | file a new issue |
-| `AWAITING_HUMAN_INTERVENTION`, `pr_head_changed` | someone pushed to the PR branch (before or during the revision); nothing was written | review the branch; continue by hand or file a new issue; ACCA never overwrites it |
+| `AWAITING_HUMAN_INTERVENTION`, `pr_head_changed` | someone pushed to the PR branch (before or during the revision); nothing was written | review the branch; continue by hand or file a new issue; ADLC never overwrites it |
 | reply `revision_already_running` | an attempt or another revision of the issue is still running (or paused at a gate) | wait for it (or approve/reject it), then comment again |
 | `REVISION_LIMIT_REACHED` (reason `revision_limit_reached`) | `AGENT_MAX_REVIEW_REVISIONS` slots consumed (revisions whose agent started, plus slots claimed before the slot lifecycle) | a person takes over; raising the limit only for new revisions |
 | reply `revision_comment_edited` | the comment was edited after it was posted (before the claim, an agent run or the push) | post a new `/revise` comment; never edit one |

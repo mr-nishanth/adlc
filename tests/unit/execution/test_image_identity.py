@@ -54,18 +54,18 @@ def test_a_different_image_id_is_a_mismatch() -> None:
 
 
 def test_a_digest_reference_must_be_among_the_local_image_repo_digests() -> None:
-    ref = f"registry.example/acca/exec@{DIGEST}"
+    ref = f"registry.example/adlc/exec@{DIGEST}"
     good = Docker(digests=[ref])
     assert image_identity_state(ref, None, run=good) == "verified"
     assert image_identity_state(ref, None, run=Docker(digests=[])) == "mismatch"
     assert (
-        image_identity_state(ref, None, run=Docker(digests=[f"registry.example/acca/exec@{OTHER}"]))
+        image_identity_state(ref, None, run=Docker(digests=[f"registry.example/adlc/exec@{OTHER}"]))
         == "mismatch"
     )
 
 
 def test_id_and_digest_must_both_hold_when_both_are_configured() -> None:
-    ref = f"registry.example/acca/exec@{DIGEST}"
+    ref = f"registry.example/adlc/exec@{DIGEST}"
     assert image_identity_state(ref, ID, run=Docker(digests=[ref])) == "verified"
     assert image_identity_state(ref, ID, run=Docker(image_id=OTHER, digests=[ref])) == "mismatch"
     assert image_identity_state(ref, ID, run=Docker(digests=[])) == "mismatch"
@@ -89,7 +89,7 @@ def test_a_null_repo_digest_list_is_an_empty_list_not_a_mismatch_for_an_id_pin()
             return subprocess.CompletedProcess(cmd, 0, f"{ID} null".encode(), b"")
 
     assert image_identity_state(TAG, ID, run=Null()) == "verified"  # a locally built image
-    ref = f"registry.example/acca/exec@{DIGEST}"
+    ref = f"registry.example/adlc/exec@{DIGEST}"
     assert image_identity_state(ref, None, run=Null()) == "mismatch"  # a digest needs a repo digest
 
 
@@ -117,7 +117,7 @@ def test_garbled_inspect_output_is_never_verified() -> None:
 
 
 def _settings(**kw: Any) -> Settings:
-    return Settings(_env_file=None, workspace_root="/var/acca-test", workspace_image=TAG, **kw)
+    return Settings(_env_file=None, workspace_root="/var/adlc-test", workspace_image=TAG, **kw)
 
 
 def test_the_pinned_id_is_what_every_container_runs() -> None:

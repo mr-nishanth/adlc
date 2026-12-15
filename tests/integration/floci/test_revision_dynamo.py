@@ -1,7 +1,7 @@
 """ADR-022 persistence against Floci: the webhook's revision transaction, the revision record's
 conditional status writes and slots, and the attempt's revision link and pull request pointer.
 
-Each test runs on its own table (schema `acca-app`); counts come from a consistent scan."""
+Each test runs on its own table (schema `adlc-app`); counts come from a consistent scan."""
 
 import asyncio
 import json
