@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
+from ai_code_change_agent.application.delivery.naming import NOT_SPECIFIC, is_specific
 from ai_code_change_agent.application.workspaces.errors import UnsafePathError
 from ai_code_change_agent.application.workspaces.paths import validate_relative_path
 
@@ -105,10 +106,10 @@ class ImplementationReport(BaseModel):
 
     outcome: Literal["implemented", "partially_implemented", "blocked"]
     summary: str = _Text
-    # One imperative line saying what really changed; becomes the commit subject and pull request
-    # title after structural sanitising (naming.commit_subject); an empty or unusable one falls
-    # back to a description built from the changed files.
-    commit_subject: str = Field(max_length=300)
+    # One line saying what really changed; becomes the commit subject and pull request title
+    # after structural sanitising (naming.commit_subject), cut at 72 characters there. Generic
+    # text is rejected here, so the SDK feeds the message back and the agent retries.
+    commit_subject: str = Field(max_length=1000)
     changed_files: StrList = Field(default_factory=list, max_length=200)
     tests_added_or_updated: StrList = Field(default_factory=list, max_length=100)
     commands_run: StrList = Field(default_factory=list, max_length=100)
@@ -118,3 +119,10 @@ class ImplementationReport(BaseModel):
     published_contract: str | None = Field(default=None, max_length=20_000)
     # Documentation consulted (URLs with retrieval dates), when research tools were used.
     references: StrList = Field(default_factory=list, max_length=30)
+
+    @field_validator("commit_subject")
+    @classmethod
+    def _specific_subject(cls, value: str) -> str:
+        if not is_specific(value):
+            raise ValueError(NOT_SPECIFIC)
+        return value

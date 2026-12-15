@@ -43,6 +43,10 @@ _INFRA_HINT = (
 # One short fixed hint per blocking code (validation/classification.py ReasonCode, the
 # workflow's own codes, workspace limits). Never derived from command output.
 BLOCKED_HINTS: dict[str, str] = {
+    "commit_subject_unavailable": (
+        "the agent's report did not say what changed, so no commit text was made up; file the "
+        "issue again"
+    ),
     TASK_OPTION_UNRECOGNISED: (
         "the issue's task-options field holds a value that is not one of the known options "
         "(Add tests); fix the field and file a new issue"

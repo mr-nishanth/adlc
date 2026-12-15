@@ -1,4 +1,5 @@
-"""The commit subject says what changed: "<KEY> : <what>", built here, one safe line."""
+"""The commit subject says what changed: "<KEY> : <what>", the agent's own validated text, one
+safe line. Nothing is ever made up here."""
 
 from typing import Any
 
@@ -11,29 +12,45 @@ from ai_code_change_agent.application.delivery.naming import commit_message, com
 from ai_code_change_agent.application.delivery.pull_request import pull_request_title
 
 KEY = "ADLC-22"
-ONE = [("app/greeting.py", "modify")]
+GENERIC = ["update code", "implement Jira issue", "update", "changes", "-", "x", "fix issue", ""]
+SPECIFIC = [
+    "changed auth",
+    "changed method name from load_ro to load_arc_ro",
+    "rename load_ro to load_arc_ro",
+    "add retry to publisher",
+]
 
 
-def test_the_reports_subject_is_used() -> None:
-    text = "changed method name from load_ro to load_arc_ro"
-    assert commit_subject(KEY, text, ONE) == f"{KEY} : {text}"
+@pytest.mark.parametrize("text", SPECIFIC)
+def test_the_reports_subject_is_used_verbatim(text: str) -> None:
+    assert commit_subject(KEY, text) == f"{KEY} : {text}"
 
 
-def test_a_missing_subject_falls_back_to_the_changed_file() -> None:
-    assert commit_subject(KEY, None, ONE) == "ADLC-22 : update app/greeting.py"
-    assert commit_subject(KEY, "", [("a.py", "create")]) == "ADLC-22 : add a.py"
-    assert commit_subject(KEY, "  ", [("a.py", "delete")]) == "ADLC-22 : remove a.py"
+@pytest.mark.parametrize("text", GENERIC)
+def test_generic_text_is_never_a_subject(text: str) -> None:
+    with pytest.raises(DeliveryError, match="commit_subject_unavailable"):
+        commit_subject(KEY, text)
 
 
-def test_several_files_fall_back_to_the_first_and_a_count() -> None:
-    changes = [("b.py", "modify"), ("a.py", "modify"), ("c.py", "create")]
-    assert commit_subject(KEY, None, changes) == "ADLC-22 : update a.py and 2 other files"
-    assert commit_subject(KEY, None, changes[:2]) == "ADLC-22 : update a.py and 1 other file"
+@pytest.mark.parametrize("text", GENERIC)
+def test_the_schema_rejects_generic_text_with_a_message_that_says_what_to_do(text: str) -> None:
+    with pytest.raises(ValidationError, match=r"must name what changed.*load_arc_ro"):
+        ImplementationReport.model_validate(
+            {"outcome": "implemented", "summary": "done", "commit_subject": text}
+        )
 
 
-def test_a_long_path_falls_back_to_the_file_name() -> None:
-    subject = commit_subject(KEY, None, [("src/" + "d/" * 30 + "greeting.py", "modify")])
-    assert subject == "ADLC-22 : update greeting.py" and len(subject) <= 72
+@pytest.mark.parametrize("text", SPECIFIC)
+def test_the_schema_accepts_specific_text(text: str) -> None:
+    report = ImplementationReport.model_validate(
+        {"outcome": "implemented", "summary": "done", "commit_subject": text}
+    )
+    assert report.commit_subject == text
+
+
+def test_the_report_requires_a_commit_subject() -> None:
+    with pytest.raises(ValidationError):
+        ImplementationReport.model_validate({"outcome": "implemented", "summary": "done"})
 
 
 @pytest.mark.parametrize(
@@ -45,86 +62,82 @@ def test_a_long_path_falls_back_to_the_file_name() -> None:
     ],
 )
 def test_newlines_and_control_characters_never_reach_the_subject(hostile: str) -> None:
-    subject = commit_subject(KEY, hostile, ONE)
+    subject = commit_subject(KEY, hostile)
     assert "\n" not in subject and "\r" not in subject and "\x00" not in subject
     assert "\x1b" not in subject and subject.startswith("ADLC-22 : ")
 
 
-def test_a_trailer_lookalike_is_refused_for_the_fallback() -> None:
-    assert commit_subject(KEY, "Signed-off-by: Eve", ONE) == "ADLC-22 : update app/greeting.py"
+def test_a_trailer_lookalike_stays_inside_the_one_line_subject() -> None:
     message = commit_message(
         issue_key=KEY, attempt_number=1, base_commit_sha="c" * 40, plan_sha256="a" * 64,
         changeset_sha256="b" * 64, validation_report_sha256="d" * 64,
-        suggested_subject="x\n\nSigned-off-by: Eve", changes=ONE,
+        suggested_subject="changed x\n\nSigned-off-by: Eve",
     )  # fmt: skip
     lines = message.split("\n")
-    assert lines[0].startswith("ADLC-22 : x Signed-off-by") and lines[1] == ""
+    assert lines[0].startswith("ADLC-22 : changed x Signed-off-by") and lines[1] == ""
     assert not any(line.startswith("Signed-off-by") for line in lines)  # never a trailer line
-    assert message.split("\n")[1] == ""  # the subject is one line
 
 
 def test_the_subject_is_at_most_72_characters_cut_at_a_word() -> None:
-    subject = commit_subject(KEY, "rename " + "alpha " * 30, ONE)
+    subject = commit_subject(KEY, "rename " + "alpha " * 30)
     assert len(subject) <= 72 and subject.startswith("ADLC-22 : rename alpha")
     assert not subject.endswith(" ") and not subject.endswith("alph")
-    assert len(commit_subject(KEY, "x" * 200, ONE)) == 72  # no space: a hard cut
+    assert len(commit_subject(KEY, "x" * 200)) == 72  # no space: a hard cut
 
 
 @pytest.mark.parametrize(
     "echoed", ["ADLC-22 : renamed x", "[ADLC-22] renamed x", "adlc-22: renamed x"]
 )
 def test_a_key_prefix_repeated_by_the_model_is_stripped(echoed: str) -> None:
-    assert commit_subject(KEY, echoed, ONE) == "ADLC-22 : renamed x"
+    assert commit_subject(KEY, echoed) == "ADLC-22 : renamed x"
+
+
+def test_a_key_prefix_is_stripped_only_at_the_end_of_the_key() -> None:
+    assert commit_subject(KEY, "ADLC-221 fix overflow") == "ADLC-22 : ADLC-221 fix overflow"
+    assert commit_subject("KAN-1", "KAN-12 handled in loader") == "KAN-1 : KAN-12 handled in loader"
+
+
+def test_a_key_echo_hiding_generic_text_is_an_error() -> None:
+    with pytest.raises(DeliveryError, match="commit_subject_unavailable"):
+        commit_subject(KEY, "ADLC-22 : update code")
 
 
 def test_a_trailing_period_is_dropped() -> None:
-    assert commit_subject(KEY, "renamed x.", ONE) == "ADLC-22 : renamed x"
+    assert commit_subject(KEY, "renamed x.") == "ADLC-22 : renamed x"
 
 
 _GENERIC = ("implement Jira issue", "ADLC change", "(attempt", "review revision")
 
 
 @pytest.mark.parametrize(
-    ("key", "attempt", "revision", "suggested", "changes", "expected"),
+    ("key", "attempt", "revision", "suggested", "expected"),
     [
-        ("SHOP-1", 1, None, "renamed x", [("a.py", "modify")], "renamed x"),  # first attempt
-        ("SHOP-1", 2, None, None, [("a.py", "modify")], "a.py"),  # retry, fallback
-        ("SHOP-1", 3, 1, "fixed y per review", [("a.py", "modify")], "fixed y"),  # revision
-        ("SHOP-1", 3, 1, "", [("a.py", "create"), ("b.py", "delete")], "a.py"),  # revision
-        ("API-7", 1, None, None, [("svc/api.py", "create")], "svc/api.py"),  # multi-repo: own key
-        ("SDK-9", 1, None, "added client call", [("sdk/c.py", "modify")], "added client"),
+        ("SHOP-1", 1, None, "renamed x", "renamed x"),  # first attempt
+        ("SHOP-1", 2, None, "changed auth", "changed auth"),  # retry
+        ("SHOP-1", 3, 1, "fixed y per review", "fixed y per review"),  # revision
+        ("API-7", 1, None, "add svc/api.py", "add svc/api.py"),  # multi-repo: own key
+        ("SDK-9", 1, None, "added client call", "added client call"),
     ],
 )
-def test_no_delivery_path_yields_generic_text(
-    key: str,
-    attempt: int,
-    revision: int | None,
-    suggested: str | None,
-    changes: list[tuple[str, str]],
-    expected: str,
+def test_every_delivery_path_uses_the_agents_text(
+    key: str, attempt: int, revision: int | None, suggested: str, expected: str
 ) -> None:
     message = commit_message(
         issue_key=key, attempt_number=attempt, base_commit_sha="c" * 40, plan_sha256="a" * 64,
         changeset_sha256="b" * 64, validation_report_sha256="d" * 64,
-        revision_number=revision, suggested_subject=suggested, changes=changes,
+        revision_number=revision, suggested_subject=suggested,
     )  # fmt: skip
     subject = message.split("\n")[0]
     title = pull_request_title(key, message)
-    assert title == subject and subject.startswith(f"{key} : ")
-    for text in (subject, title):
-        assert expected in text and not any(g in text for g in _GENERIC)
-
-
-def test_no_description_and_no_changes_is_an_error_not_generic_text() -> None:
-    with pytest.raises(DeliveryError):
-        commit_subject(KEY, None, [])
+    assert title == subject == f"{key} : {expected}"
+    assert not any(g in subject for g in _GENERIC)
 
 
 def _message(**more: Any) -> str:
     return commit_message(
         issue_key=KEY, attempt_number=2, base_commit_sha="c" * 40, plan_sha256="a" * 64,
         changeset_sha256="b" * 64, validation_report_sha256="d" * 64,
-        suggested_subject="renamed x", changes=ONE, **more,
+        suggested_subject="renamed x", **more,
     )  # fmt: skip
 
 
@@ -144,12 +157,3 @@ def test_the_pull_request_title_is_the_commit_subject() -> None:
         pull_request_title(KEY, "OTHER-1 : x\n")
     with pytest.raises(DeliveryError):
         pull_request_title("bad key", "bad key : x\n")
-
-
-def test_the_report_requires_a_commit_subject() -> None:
-    with pytest.raises(ValidationError):
-        ImplementationReport.model_validate({"outcome": "implemented", "summary": "done"})
-    ok = ImplementationReport.model_validate(
-        {"outcome": "implemented", "summary": "done", "commit_subject": "renamed x"}
-    )
-    assert ok.commit_subject == "renamed x"

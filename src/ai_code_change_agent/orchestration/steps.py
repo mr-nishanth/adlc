@@ -41,9 +41,11 @@ from ai_code_change_agent.application.attachments.report import attachment_repor
 from ai_code_change_agent.application.browser.evidence import BrowserEvidenceContext
 from ai_code_change_agent.application.changes.service import CodeChangeService
 from ai_code_change_agent.application.delivery.errors import (
+    COMMIT_SUBJECT_UNAVAILABLE,
     OPERATION_NOT_AUTHORIZED,
     PERMISSION_OPERATIONS,
     REQUIRED_PERMISSION_MISSING,
+    DeliveryError,
 )
 from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
 from ai_code_change_agent.application.delivery.naming import commit_message
@@ -1947,7 +1949,6 @@ class CodeChangeSteps:
                 revision_number=a.revision_number,
                 tests_run=tests_run,
                 suggested_subject=await self._commit_subject(a),
-                changes=[(c.path, c.op.value) for c in changes],
             ),
             commit_time=datetime.now(UTC).replace(microsecond=0),
         )
@@ -2417,20 +2418,16 @@ class CodeChangeSteps:
         )
         return clarification_detail(plan)
 
-    async def _commit_subject(self, a: CodeChangeAttempt) -> str | None:
-        """The agent's one-line description of what it changed (best effort: the delivery text
-        falls back to the changed files without it). A revision has its own report."""
-        try:
-            latest = await self._latest_optional(a, ArtifactKind.IMPLEMENTATION_REPORT)
-            if latest is None:
-                return None
-            report = await load_verified(
-                self._d.artifacts, self._scope(a), latest[0], latest[1], ImplementationReport
-            )
-        except Exception as exc:
-            _log.warning("commit_subject_unavailable", attempt_id=str(a.id), code=_code(exc))
-            return None
-        return report.commit_subject or None
+    async def _commit_subject(self, a: CodeChangeAttempt) -> str:
+        """The agent's own one-line description of what it changed (a revision has its own
+        report). Never replaced by made-up text: without it the attempt fails."""
+        latest = await self._latest_optional(a, ArtifactKind.IMPLEMENTATION_REPORT)
+        if latest is None:
+            raise DeliveryError(COMMIT_SUBJECT_UNAVAILABLE)
+        report = await load_verified(
+            self._d.artifacts, self._scope(a), latest[0], latest[1], ImplementationReport
+        )
+        return report.commit_subject
 
     async def _blocked_detail(self, a: CodeChangeAttempt) -> str:
         """The agent's own (bounded, secret-checked) summary of why it could not proceed."""
@@ -2597,7 +2594,9 @@ def _refusal_lines(a: CodeChangeAttempt) -> str:
     """The hint of a delivery refusal that ended a DELIVERING attempt FAILED (DELIVERING cannot
     end BLOCKED, so _blocked_lines does not apply)."""
     code = a.failure_code
-    if a.status is not S.FAILED or code not in REFUSAL_CODES or code not in BLOCKED_HINTS:
+    if a.status is not S.FAILED or code not in BLOCKED_HINTS:
+        return ""
+    if code not in REFUSAL_CODES | {COMMIT_SUBJECT_UNAVAILABLE}:
         return ""
     return f"Hint ({code}): {BLOCKED_HINTS[code]}.\n"
 

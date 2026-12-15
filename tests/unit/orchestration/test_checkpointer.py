@@ -175,7 +175,9 @@ def test_a_checkpoint_with_an_implementation_plan_round_trips_without_a_warning(
         table_name="unit-no-table", session=session, endpoint_url="http://127.0.0.1:9"
     )
     checkpointer.use_checkpoint_serde(saver)
-    report = ImplementationReport(outcome="implemented", summary="done", commit_subject="x")
+    report = ImplementationReport(
+        outcome="implemented", summary="done", commit_subject="changed greeting"
+    )
     value = {"channel_values": {"structured_response": _plan(), "report": report}}
     with caplog.at_level(logging.WARNING):
         type_, data, compression = saver.serializer.serialize(value)

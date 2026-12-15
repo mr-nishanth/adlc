@@ -2,9 +2,10 @@
 and Pulls REST APIs, behind the existing DeliveryPublisher port.
 
 Only verified inputs arrive here (the stored target identity, approved base commit, the patch's file
-changes, the pinned snapshot, the deterministic branch and commit message, platform-generated PR
-text). Every object GitHub creates is compared with a locally computed expectation. The only write
-calls are POST to git/blobs, git/trees, git/commits, git/refs (create only) and pulls, plus ONE
+changes, the pinned snapshot, the deterministic branch name, the commit message (its subject is
+the agent's validated description), platform-generated PR text). Every object GitHub creates is
+compared with a locally computed expectation. The only write calls are POST to git/blobs,
+git/trees, git/commits, git/refs (create only) and pulls, plus ONE
 exception for a same-PR review revision (ADR-022, `update_existing_branch`): PATCH of the recorded
 pull request's own branch ref with `force: false`, to a commit whose parent is the
 branch's current head (a fast-forward; GitHub refuses anything else). There is no force, no

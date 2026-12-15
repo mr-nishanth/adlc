@@ -328,7 +328,7 @@ def test_the_commit_of_an_untested_change_says_so() -> None:
         "plan_sha256": "a" * 64,
         "changeset_sha256": "b" * 64,
         "validation_report_sha256": "d" * 64,
-        "changes": [("app/greeting.py", "modify")],
+        "suggested_subject": "changed greeting",
     }
     assert commit_message(**args, tests_run=False).endswith("Tests: not run\n")
     assert "Tests:" not in commit_message(**args)

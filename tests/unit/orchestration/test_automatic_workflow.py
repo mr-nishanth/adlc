@@ -211,6 +211,17 @@ async def test_failed_validation_never_publishes_and_is_reported_once(tmp_path: 
     assert len(rig.reporter.reports) == 1
 
 
+async def test_a_subject_that_is_only_the_key_and_generic_text_fails_without_a_commit(
+    tmp_path: Path,
+) -> None:
+    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig.agent.commit_subject = "SHOP-1 : update code"  # passes the schema (the key is a word)
+    assert await run(rig) is S.FAILED
+    assert rig.publisher.requests == []  # nothing made up, nothing pushed
+    ((_, text),) = rig.reporter.reports
+    assert "commit_subject_unavailable" in text and "no commit text was made up" in text
+
+
 @pytest.mark.parametrize("code", [400, 401, 403])
 @pytest.mark.parametrize("validation_passes", [True, False], ids=["completed", "failed"])
 async def test_a_permanent_jira_comment_failure_is_recorded_once_and_never_reposted(

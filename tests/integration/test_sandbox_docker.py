@@ -167,7 +167,7 @@ async def test_the_deep_agent_plans_and_implements_inside_the_real_sandbox(
     report = {
         "outcome": "implemented",
         "summary": "done",
-        "commit_subject": "x",
+        "commit_subject": "changed greeting",
         "changed_files": ["app/greeting.py"],
     }
     coder = ScriptedChatModel(

@@ -1,5 +1,6 @@
-"""Draft pull request text, generated from verified records only (no model prose, no Story text
-beyond the validated issue key)."""
+"""Draft pull request text, generated from verified records only. The title is the commit
+subject: the agent's validated, sanitised one-line description of the change. The body has no
+other model prose and no Story text beyond the validated issue key."""
 
 import re
 
