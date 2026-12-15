@@ -70,6 +70,7 @@ def test_a_pom_xml_line_is_scanned_too() -> None:
         "assumeTrue(isLinux());",
         'System.out.println("exit");',
         "@Test void adds() {}",
+        "@IgnoreProperties(ignoreUnknown = true)",
         "List<String> exits = new ArrayList<>();",
     ],
 )

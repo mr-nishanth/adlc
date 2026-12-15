@@ -68,7 +68,8 @@ PYTHON_TAMPER_REGEXES = (re.compile(r"""setattr\(\s*[^,]+,\s*['"]runtest['"]""")
 # listener, a RunListener, the surefire or JUnit platform launcher internals), switch tests off
 # or make them vacuous, spawn processes, rewrite or read the platform's evidence (the report
 # directory, the platform's own marker), or change JUnit's configuration file. An annotation
-# prefix such as `@Disabled` also matches `@DisabledOnOs`: a false positive the operator reviews.
+# prefix such as `@Disabled` also matches `@DisabledOnOs` (which does switch a test off);
+# `@Ignore` is matched as a whole word so that Jackson's `@IgnoreProperties` is not flagged.
 JAVA_TAMPER_PATTERNS = (
     "System.exit(",
     "Runtime.getRuntime().halt(",
@@ -79,7 +80,6 @@ JAVA_TAMPER_PATTERNS = (
     "org.junit.platform.launcher",
     "RunListener",
     "@Disabled",
-    "@Ignore",
     "Assumptions.abort",
     "assumeTrue(false)",
     "assumeFalse(true)",
@@ -89,6 +89,7 @@ JAVA_TAMPER_PATTERNS = (
     "Thread.currentThread().stop",
     "junit-platform.properties",
 )
+JAVA_TAMPER_REGEXES = (re.compile(r"@Ignore\b"),)
 JAVA_TAMPER_SUFFIXES = (".java", "pom.xml")
 
 
@@ -103,7 +104,7 @@ class _TamperRules:
 
 
 _PYTHON_RULES = _TamperRules((".py",), PYTHON_TAMPER_PATTERNS, PYTHON_TAMPER_REGEXES)
-_JAVA_RULES = _TamperRules(JAVA_TAMPER_SUFFIXES, JAVA_TAMPER_PATTERNS)
+_JAVA_RULES = _TamperRules(JAVA_TAMPER_SUFFIXES, JAVA_TAMPER_PATTERNS, JAVA_TAMPER_REGEXES)
 # toolchain family -> its rules; every other family keeps the Python rules it always had
 _TAMPER_RULES = {"java": _JAVA_RULES}
 
