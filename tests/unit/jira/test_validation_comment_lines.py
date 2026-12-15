@@ -188,3 +188,19 @@ def test_the_platform_wording_is_not_python_only() -> None:
     assert "Python-only" not in technology and "pom.xml" in technology
     assert "only Python" not in BLOCKED_HINTS["unsupported_toolchain"]
     assert "Java" in BLOCKED_HINTS["unsupported_toolchain"]
+
+
+@pytest.mark.parametrize(
+    ("code", "stage"),
+    [
+        ("dependency_unavailable_offline", "validation"),
+        ("dependency_conflict", "dependency preparation"),
+        ("no_tests_found", "validation"),
+    ],
+)
+def test_a_validation_block_with_the_dependency_prefix_is_not_a_preparation_failure(
+    code: str, stage: str
+) -> None:
+    from ai_code_change_agent.orchestration.steps import _blocked_stage
+
+    assert _blocked_stage(code) == stage

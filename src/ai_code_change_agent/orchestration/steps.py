@@ -77,6 +77,7 @@ from ai_code_change_agent.application.jira.comment_lines import (
     BLOCKED_HINTS,
     NO_EXECUTION_IMAGE,
     PLANNING_BLOCKS,
+    VALIDATION_DEPENDENCY_CODES,
     blocked_by_validation,
     blocked_notice,
     clarification_detail,
@@ -2557,7 +2558,7 @@ def _blocked_stage(code: str | None, *, planned: bool = True) -> str:
     """Where a BLOCKED attempt stopped: dependency preparation (any phase), planning (the Story's
     task options, before any plan), preparation (no execution image for the toolchain) or
     validation (everything else)."""
-    if (code or "").startswith(DEPENDENCY_PREFIX):
+    if (code or "").startswith(DEPENDENCY_PREFIX) and code not in VALIDATION_DEPENDENCY_CODES:
         return "dependency preparation"
     if code in PLANNING_BLOCKS and not planned:
         return "planning"

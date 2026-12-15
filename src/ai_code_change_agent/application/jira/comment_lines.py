@@ -29,7 +29,7 @@ NO_EXECUTION_IMAGE = "no_execution_image_for_toolchain"
 PLANNING_BLOCKS = frozenset({TASK_OPTION_UNRECOGNISED})
 _DEPENDENCY = "dependency_"
 # validation's own reason codes that carry the prefix: BLOCKED by validation, not by preparation
-_VALIDATION_DEPENDENCY_CODES = frozenset(
+VALIDATION_DEPENDENCY_CODES = frozenset(
     {
         ReasonCode.DEPENDENCY_UNAVAILABLE_OFFLINE.value,
         ReasonCode.DEPENDENCY_INSTALL_SCRIPTS_UNSUPPORTED.value,
@@ -335,7 +335,7 @@ def blocked_by_validation(status: str, failure_code: str | None) -> bool:
     code = failure_code or ""
     return (
         status == "BLOCKED"
-        and (not code.startswith(_DEPENDENCY) or code in _VALIDATION_DEPENDENCY_CODES)
+        and (not code.startswith(_DEPENDENCY) or code in VALIDATION_DEPENDENCY_CODES)
         and code != NO_EXECUTION_IMAGE
         and code not in PLANNING_BLOCKS
     )
