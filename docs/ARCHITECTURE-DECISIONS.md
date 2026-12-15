@@ -132,3 +132,9 @@ These are OS-level guarantees and stronger than tool-level rules. Real-Docker te
 | Decision | As implemented |
 |---|---|
 | [ADR-015](decisions/ADR-015-dynamodb-sqs-s3-persistence.md): **DynamoDB is the only application database** (application table + checkpoint table), **jobs** are DynamoDB state plus SQS delivery with a DLQ and a transactional outbox relayed by the worker, **checkpoints** use `DynamoDBSaver` (`langgraph-checkpoint-aws==1.3.0`) with mandatory S3 offload, **artifacts** are write-once S3 objects. DynamoDB started empty. Defines C1 and C8; extends ADR-014 (Floci is the local AWS endpoint, behind a loopback-only endpoint guard with dummy credentials). | `integrations/aws/clients.py`, `persistence/dynamodb/`, `orchestration/langgraph/checkpointer.py`, `execution/s3_artifacts.py`, `infra/floci/`, `core/config.py` |
+
+## Commit subject says what changed (2026-12-15)
+
+| Decision | As implemented |
+|---|---|
+| **The commit subject and pull request title are `<KEY> : <what changed>`** (owner decision, 2026-12-15; the branch name stays the Jira key) | The agent's `ImplementationReport` has a required one-line `commit_subject` (no new role, model call or setting). `application/delivery/naming.py` sanitises it structurally (one line, no control characters, repeated key prefix and trailing period removed, trailer look-alikes refused, at most 72 characters) and builds the key prefix itself; an empty or unusable value falls back to a description built from the changed files. Attempt and revision numbers moved to the commit body. The text is not secret-scanned (owner decision, 2026-12-14). |
