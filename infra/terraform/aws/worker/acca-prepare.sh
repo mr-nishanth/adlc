@@ -2,7 +2,8 @@
 # Runs as root before every start of acca-worker.service: writes the worker secret to a root-only
 # env file and loads the approved images. Secret values are never printed.
 # Environment (from /etc/acca/worker.env): WORKER_SECRET_ID, WORKER_SECRET_REGION,
-# WORKSPACE_IMAGE, BROWSER_ENABLED, BROWSER_IMAGE and, only with node_enabled, WORKSPACE_NODE_IMAGE.
+# WORKSPACE_IMAGE, BROWSER_ENABLED, BROWSER_IMAGE and, only with node_enabled or java_enabled,
+# WORKSPACE_NODE_IMAGE or WORKSPACE_JAVA_IMAGE.
 set -eu
 umask 077
 run_dir=${ACCA_RUN_DIR:-/run/acca}
@@ -43,4 +44,8 @@ fi
 # WORKSPACE_NODE_IMAGE_ID before it takes a job.
 if [ -n "${WORKSPACE_NODE_IMAGE:-}" ]; then
   load_image "$WORKSPACE_NODE_IMAGE"
+fi
+# The same for the Java image (WORKSPACE_JAVA_IMAGE_ID is checked by the worker at start).
+if [ -n "${WORKSPACE_JAVA_IMAGE:-}" ]; then
+  load_image "$WORKSPACE_JAVA_IMAGE"
 fi

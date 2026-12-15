@@ -4,6 +4,8 @@ multi-repository children."""
 
 from dataclasses import replace
 
+import pytest
+
 from ai_code_change_agent.agents.coding.configuration import MultiRepoBrief
 from ai_code_change_agent.agents.coding.prompts import (
     IMPLEMENTATION_SYSTEM,
@@ -130,3 +132,87 @@ def test_the_node_implementation_prompt_does_not_point_at_python_package_dirs() 
         system = implementation_system(options, "node")
         assert "/opt/deps" not in system and "importable" not in system
         assert "/workspace/node_modules" in system and "never run npm install" in system
+
+
+# ----- the Java toolchain ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("options", [(), (TaskOption.ADD_TESTS,)])
+def test_the_java_implementation_prompt_names_maven_not_python(
+    options: tuple[TaskOption, ...],
+) -> None:
+    system = implementation_system(options, "java")
+    for word in ("py_compile", "pip install", "/opt/deps", "importable", "Python file"):
+        assert word not in system
+    assert "mvn test-compile" in system and "never pass -o, -s or -U" in system
+    for goal in ("install", "deploy", "verify", "package", "exec", "dependency"):
+        assert goal in system.split("never run another goal")[1].split("never edit")[0]
+    assert "pom.xml, .mvn/ or mvnw" in system and "never add a dependency" in system
+    assert "Quote every path" in system and "'src/main/java/acme/App.java'" in system
+
+
+def test_the_java_prompt_with_tests_asks_for_junit_tests_under_src_test_java() -> None:
+    system = implementation_system((TaskOption.ADD_TESTS,), "java")
+    assert "new behaviour has tests" in system and "mvn test" in system
+    assert "src/test/java" in system and "JUnit" in system
+    assert "Test*, *Test," in system and "*TestCase" in system
+    assert "Thread.sleep" in system and "network" in system
+    assert "named by a test that passes" in system
+
+
+def test_the_java_prompt_without_tests_never_asks_for_them() -> None:
+    system = implementation_system((), "java")
+    assert "new behaviour has tests" not in system and "build, test and diagnose" not in system
+    assert "never create, modify or delete a test file" in system
+    assert "under a src/test directory" in system and "a test/ directory" not in system
+    assert "test_*.py" not in system and "conftest" not in system
+    assert (
+        "do not run the test suite" in system
+        and "compiles (check with `mvn test-compile`)" in system
+    )
+
+
+@pytest.mark.parametrize("options", [(), (TaskOption.ADD_TESTS,)])
+def test_the_java_planning_prompt_names_the_pom_not_python_packages(
+    options: tuple[TaskOption, ...],
+) -> None:
+    system = planning_system(options, "java")
+    for word in ("importable", "import fastapi", "Python", "pip install", "/opt/deps", "uv.lock"):
+        assert word not in system
+    assert "pom.xml" in system and "`dependencies` EMPTY" in system
+    assert "adding a dependency is not" in system and "junit-platform.properties" in system
+    assert "src/main/java/acme/App.java" in system and "app/main.py" not in system
+    assert ("TESTS:" in system) is (TaskOption.ADD_TESTS in options)
+    assert ("the tests you will add or update" in system) is (TaskOption.ADD_TESTS in options)
+
+
+def test_unknown_toolchains_raise_and_are_never_the_python_prompt() -> None:
+    for unknown in ("go", "", "Java", "maven"):
+        with pytest.raises(ValueError, match="no prompts for toolchain"):
+            planning_system((), unknown)
+        with pytest.raises(ValueError, match="no prompts for toolchain"):
+            implementation_system((TaskOption.ADD_TESTS,), unknown)
+
+
+def test_python_and_node_prompts_are_unchanged_by_java() -> None:
+    assert planning_system((), "python") == PLANNING_SYSTEM
+    assert implementation_system((), "python") == IMPLEMENTATION_SYSTEM
+    assert "Check which Python packages are importable" in planning_system((TaskOption.ADD_TESTS,))
+    assert "node --check" in implementation_system((), "node")
+    assert "mvn" not in planning_system((), "node") + implementation_system((), "node")
+
+
+def test_the_untested_summary_names_the_java_checks_not_python() -> None:
+    java = replace(STORY, toolchain="java")
+    for task in (planning_task(java), implementation_task(java, PLAN, feedback="syntax: x")):
+        text = outside(task)
+        assert "Python" not in text and "mvn test-compile" in text
+    unavailable = replace(java, packages_unavailable="no pom")
+    text = outside(planning_task(unavailable))
+    assert "no pom" in text and "Python" not in text and "mvn test-compile" in text
+
+
+def test_every_known_toolchain_has_a_checks_summary() -> None:
+    from ai_code_change_agent.agents.coding import prompts
+
+    assert set(prompts.KNOWN_TOOLCHAINS) == set(prompts._NO_TEST_CHECKS)

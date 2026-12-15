@@ -194,3 +194,27 @@ def test_a_node_candidate_the_node_manifest_would_refuse_is_not_written() -> Non
     for bad in (docker(platform="windows/amd64", digests=[NODE_REF]), docker(digests=[])):
         with pytest.raises(cand.CandidateError):
             cand.build_candidate(NODE_REF, ENV, run=bad, profile="node")
+
+
+# ---- the java profile ---------------------------------------------------------------------------
+
+JAVA_REF = f"ghcr.io/example-org/acca-execution-java@{DIGEST}"
+
+
+def test_a_pulled_java_image_becomes_the_java_manifest(tmp_path: Path) -> None:
+    from ai_code_change_agent.execution.docker.release_manifest import JavaReleaseManifest
+
+    data = cand.build_candidate(JAVA_REF, ENV, run=docker(digests=[JAVA_REF]), profile="java")
+    manifest = JavaReleaseManifest.model_validate(data)
+    assert manifest.profile == "java" and manifest.reference == JAVA_REF
+    assert "playwright_version" not in data  # nothing browser-specific
+    out = tmp_path / "java-image.json"
+    args = ["--profile", "java", "--reference", JAVA_REF, "--output", str(out)]
+    assert cand.main(args, env=ENV, run=docker(digests=[JAVA_REF])) == 0
+    assert json.loads(out.read_text())["profile"] == "java"
+
+
+def test_a_java_candidate_the_java_manifest_would_refuse_is_not_written() -> None:
+    for bad in (docker(platform="windows/amd64", digests=[JAVA_REF]), docker(digests=[])):
+        with pytest.raises(cand.CandidateError):
+            cand.build_candidate(JAVA_REF, ENV, run=bad, profile="java")

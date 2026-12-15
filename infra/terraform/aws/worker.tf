@@ -7,6 +7,9 @@ locals {
   execution_image = jsondecode(file("${path.module}/../../../release/execution-image.json"))
   browser_image   = jsondecode(file("${path.module}/../../../release/browser-image.json"))
   node_image      = jsondecode(file("${path.module}/../../../release/node-image.json"))
+  # release/java-image.json is created by the reviewed commit that approves a published Java image.
+  # Until then it is absent, and that is fine while java_enabled is false: the plan stays valid.
+  java_image = try(jsondecode(file("${path.module}/../../../release/java-image.json")), null)
 
   source_archive = coalesce(var.source_archive_path, "${path.module}/../../../dist/acca-source.tar.gz")
 }
@@ -136,6 +139,11 @@ locals {
       WORKSPACE_NODE_IMAGE    = "${local.node_image.repository}@${local.node_image.digest}"
       WORKSPACE_NODE_IMAGE_ID = local.node_image.image_id
     } : key => value if var.node_enabled },
+    # Java execution (docs/JAVA-EXECUTION.md): only with java_enabled, the same way.
+    { for key, value in {
+      WORKSPACE_JAVA_IMAGE    = "${try(local.java_image.repository, "")}@${try(local.java_image.digest, "")}"
+      WORKSPACE_JAVA_IMAGE_ID = try(local.java_image.image_id, "")
+    } : key => value if var.java_enabled },
     var.worker_environment,
   )
 }
@@ -193,6 +201,15 @@ resource "aws_instance" "worker" {
         can(regex("^sha256:[0-9a-f]{64}$", local.node_image.image_id))
       )
       error_message = "release/node-image.json must name the Node image by digest and image id (sha256:<64 hex>)."
+    }
+
+    precondition {
+      condition = !var.java_enabled || (
+        local.java_image != null &&
+        can(regex("^sha256:[0-9a-f]{64}$", local.java_image.digest)) &&
+        can(regex("^sha256:[0-9a-f]{64}$", local.java_image.image_id))
+      )
+      error_message = "java_enabled needs release/java-image.json (created by the reviewed commit that approves a published Java image) naming the Java image by digest and image id (sha256:<64 hex>)."
     }
   }
 }

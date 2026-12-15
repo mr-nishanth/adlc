@@ -1,6 +1,6 @@
 # AI Code Change Agent
 
-Turns a Jira issue into a **draft pull request** on your Python repository (or, optionally, a JavaScript/TypeScript npm repository, see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
+Turns a Jira issue into a **draft pull request** on your Python repository (or, optionally, a JavaScript/TypeScript npm repository, see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md), or a Java Maven repository, see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md)). An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
 
 **Tests are opt-in.** By default ACCA does not write or run any test: it checks that the changed Python files compile, applies its safety checks and opens a draft pull request that says tests were not run. Tick **Add tests** on the Jira issue to have tests written and run ([how](#tests-are-opt-in)).
 
@@ -108,7 +108,7 @@ A ticked box means it was seen working.
 ### Not built yet
 
 - `/revise` on a closed PR (it is refused with `revision_pr_closed`)
-- Java repositories (planned, P2; not built), and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
+- Java beyond Maven on JDK 21 (Gradle, Kotlin, private repositories, other JDKs, integration tests: see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md); the Java image is not yet published and has had no Linux acceptance run), and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
 - A uv workspace whose root has an empty dependency list gets no member dependencies installed
 
 ## Quick start

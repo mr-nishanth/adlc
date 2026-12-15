@@ -7,6 +7,7 @@ import hashlib
 import json
 from collections.abc import Mapping, Sequence
 
+from ai_code_change_agent.application.workspaces.generated_output import output_prefixes
 from ai_code_change_agent.application.workspaces.models import (
     ChangeOp,
     FileChange,
@@ -28,6 +29,21 @@ def changed_paths(baseline: TreeManifest, work: TreeManifest) -> dict[str, Chang
         elif (old.sha256, old.executable) != (new.sha256, new.executable):
             ops[path] = ChangeOp.MODIFY
     return ops
+
+
+def without_generated_output(
+    ops: Mapping[str, ChangeOp], work: TreeManifest, toolchains: Sequence[str]
+) -> dict[str, ChangeOp]:
+    """`ops` without the files a toolchain's build created (CREATE only: a file the baseline
+    tracks is still a change) under its output directory beside a project file."""
+    # a deleted project file's output directory is still output (the manifest left it out too)
+    deleted = (p for p, op in ops.items() if op is ChangeOp.DELETE)
+    prefixes = output_prefixes(toolchains, [*(e.path for e in work.entries), *deleted])
+    return {
+        p: op
+        for p, op in ops.items()
+        if op is not ChangeOp.CREATE or not any(p.startswith(x) for x in prefixes)
+    }
 
 
 def changeset(ops: Mapping[str, ChangeOp], contents: Mapping[str, bytes]) -> tuple[FileChange, ...]:

@@ -6,6 +6,8 @@ import re
 from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.jira.task_options import TASK_OPTION_UNRECOGNISED
 from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
+from ai_code_change_agent.domain.dependencies.policy import DependencyFailureCode
+from ai_code_change_agent.validation.classification import ReasonCode
 from ai_code_change_agent.validation.schemas import (
     WEAKER_PROOF,
     CheckKind,
@@ -26,6 +28,14 @@ NO_EXECUTION_IMAGE = "no_execution_image_for_toolchain"
 # (orchestration.steps.CodeChangeSteps.plan): not validation's either.
 PLANNING_BLOCKS = frozenset({TASK_OPTION_UNRECOGNISED})
 _DEPENDENCY = "dependency_"
+# validation's own reason codes that carry the prefix: BLOCKED by validation, not by preparation
+VALIDATION_DEPENDENCY_CODES = frozenset(
+    {
+        ReasonCode.DEPENDENCY_UNAVAILABLE_OFFLINE.value,
+        ReasonCode.DEPENDENCY_INSTALL_SCRIPTS_UNSUPPORTED.value,
+    }
+)
+JAVA_UNSUPPORTED = DependencyFailureCode.JAVA_UNSUPPORTED.value  # a Maven-only platform
 _INFRA_HINT = (
     "Docker or the validation runtime was unavailable (daemon, container start, execution image "
     "or the repository read); an operator must check the worker host"
@@ -90,26 +100,40 @@ BLOCKED_HINTS: dict[str, str] = {
         "runs; this repository cannot be validated here"
     ),
     "toolchain_runs_no_tests": "the platform cannot run tests for this repository's toolchain yet",
+    JAVA_UNSUPPORTED: (
+        "this Java repository cannot be built here: only a Maven project with a root pom.xml "
+        "(JDK 21, no Gradle-only build, no new dependency in the plan) is supported"
+    ),
+    "dependency_unavailable_offline": (
+        "Maven needs a dependency or plugin that is not in the prepared offline repository "
+        "(builds run without network); the repository cannot be validated here until it is "
+        "prepared with it"
+    ),
+    "java_release_unsupported": (
+        "the build targets a Java release the platform's JDK does not support; this repository "
+        "cannot be validated here"
+    ),
     "validation_infrastructure_unavailable": _INFRA_HINT,
     "validation_command_not_found": (
         "a validation command is not installed in the execution image; an operator must fix "
         "the repository profile or the image"
     ),
     "no_tests_executed": (
-        "the test command ran but executed no test that passed (every test was skipped, "
-        "deselected, xfailed or only collected)"
+        "the test run executed no test that passed (every test was skipped, or only collected; "
+        "with pytest also deselected or xfailed)"
     ),
     "test_result_missing": (
-        "the test command exited 0 but the platform's pytest result record is missing (the "
-        "process ended before pytest finished, or the repository disabled the platform's "
-        "result plugin); a printed summary is never accepted as evidence"
+        "the test command exited 0 but the platform's record of the test run is missing (the "
+        "process ended before the run finished, the repository disabled the platform's pytest "
+        "result plugin, or Maven wrote no Surefire report); a printed summary is never accepted "
+        "as evidence"
     ),
     "test_result_invalid": (
-        "the platform's pytest result record was malformed, duplicated, oversized or not bound "
-        "to this run"
+        "the platform's record of the test run (the pytest result record or the Surefire "
+        "reports) was malformed, duplicated, oversized or not bound to this run"
     ),
     "test_result_inconsistent": (
-        "the platform's pytest result record contradicts the exit status (failures or errors "
+        "the platform's record of the test run contradicts the exit status (failures or errors "
         "with exit 0, or collected tests without a final outcome)"
     ),
     "tests_interrupted": (
@@ -147,9 +171,9 @@ BLOCKED_HINTS: dict[str, str] = {
         "modules), or a deleted module is still imported; a test that imports it must pass"
     ),
     "unsupported_source_technology": (
-        "the change touches a technology this Python-only platform cannot validate (JavaScript, "
-        "TypeScript, Java, a Node build manifest or another non-Python source); a person must "
-        "deliver it"
+        "the change touches a file this platform cannot link to a passing test (Python: "
+        "JavaScript, TypeScript, Java, a Node build manifest or another non-Python source; Java: "
+        "pom.xml, another build file or non-Java code); a person must deliver it"
     ),
     "execution_image_outdated": (
         "the execution image predates platform test result capture; an operator must rebuild "
@@ -198,18 +222,22 @@ BLOCKED_HINTS: dict[str, str] = {
     ),
     "invalid_test_path": "the test command names a test path that does not exist",
     "test_configuration_invalid": "the repository's pytest configuration is invalid",
-    "changeset_tests_not_collected": "pytest collected none of the tests the change touched",
+    "changeset_tests_not_collected": (
+        "the test run found none of the tests the change touched (pytest collected none; Maven "
+        "Surefire runs only src/test/java classes named **/Test*.java, **/*Test.java, "
+        "**/*Tests.java or **/*TestCase.java)"
+    ),
     "tests_present_not_collected": (
         "the repository has test files but pytest collected none (check testpaths and test "
         "file naming)"
     ),
-    "no_tests_found": "the repository has no tests pytest can collect",
+    "no_tests_found": "the repository has no tests the test run can collect (pytest) or execute",
     "profile_defines_no_test_command": "the repository profile defines no test command",
     "static_checks_failed": "the commands did not run because a static check failed",
     "rebuilt_tree_differs": "the rebuilt workspace does not match the validated change",
     "unsupported_toolchain": (
         "the repository profile does not name exactly one toolchain the platform can validate "
-        "(only Python); nothing was executed"
+        "(Python, JavaScript/TypeScript or Java, where enabled); nothing was executed"
     ),
     "coverage_record_invalid": (
         "the toolchain's validation returned an invalid source-coverage result; an operator "
@@ -307,7 +335,7 @@ def blocked_by_validation(status: str, failure_code: str | None) -> bool:
     code = failure_code or ""
     return (
         status == "BLOCKED"
-        and not code.startswith(_DEPENDENCY)
+        and (not code.startswith(_DEPENDENCY) or code in VALIDATION_DEPENDENCY_CODES)
         and code != NO_EXECUTION_IMAGE
         and code not in PLANNING_BLOCKS
     )

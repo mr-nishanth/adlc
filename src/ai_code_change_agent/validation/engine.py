@@ -291,7 +291,12 @@ class ValidationEngine:
             if run.test_files is not None:
                 checks.append(run.test_files)
             checks.append(
-                rules.test_evidence_tamper(changes, run.baseline_text, tests_run=add_tests)
+                rules.test_evidence_tamper(
+                    changes,
+                    run.baseline_text,
+                    tests_run=add_tests,
+                    toolchain=data.profile.toolchains[0],
+                )
             )
             if run.rebuild.status is not CheckStatus.PASSED:
                 if add_tests:
@@ -342,11 +347,13 @@ class ValidationEngine:
     async def _baseline_text(
         self, handle: WorkspaceHandle, data: ValidationInput
     ) -> dict[str, bytes]:
-        """Baseline content of the .py files the change modifies (for the tamper-risk check's
-        added lines); a file that cannot be read is left out (all its lines count as added)."""
+        """Baseline content of the files the change modifies that the tamper-risk check scans (the
+        toolchain's suffixes: .py, or .java and pom.xml), for its added lines; a file that cannot
+        be read is left out (all its lines count as added)."""
         texts: dict[str, bytes] = {}
+        suffixes = rules.tamper_suffixes(data.profile.toolchains)
         for c in data.changes:
-            if c.op is ChangeOp.MODIFY and c.path.endswith(".py"):
+            if c.op is ChangeOp.MODIFY and c.path.endswith(suffixes):
                 try:
                     texts[c.path] = await self._runtime.read_file(
                         handle,

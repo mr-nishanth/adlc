@@ -58,6 +58,7 @@ class DependencyFailureCode(StrEnum):
     METADATA_UNAVAILABLE = "dependency_metadata_unavailable"
     MANIFEST_CONFLICT = "dependency_manifest_conflict"  # competing lockfiles, no safe choice
     NODE_UNSUPPORTED = "dependency_node_unsupported"  # Node project this platform does not handle
+    JAVA_UNSUPPORTED = "dependency_java_unsupported"  # Java project this platform does not handle
 
 
 class DependencyPolicyError(Exception):

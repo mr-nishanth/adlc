@@ -16,11 +16,16 @@ from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
 DEFAULT_TEST_COMMANDS: dict[str, tuple[str, ...] | None] = {
     "python": ("python", "-m", "pytest", "-q"),
     "node": None,
+    "java": ("mvn", "test"),
 }
+# A toolchain's build command that runs before its test command (id "compile"); only Java has one,
+# so the Python and Node profile documents, and the ids derived from them, stay byte-identical.
+EXTRA_BUILD_COMMANDS: dict[str, tuple[str, ...]] = {"java": ("mvn", "test-compile")}
 # The repository languages (as the Git host names them) each toolchain family builds and validates.
 DEFAULT_LANGUAGES: dict[str, tuple[str, ...]] = {
     "python": ("Python",),
     "node": ("JavaScript", "TypeScript"),
+    "java": ("Java",),
 }
 
 
@@ -42,22 +47,23 @@ def standard_profile(
         msg = f"no standard profile for toolchain '{toolchain}'"
         raise ValueError(msg)
     test_command = test_argv or DEFAULT_TEST_COMMANDS[toolchain]
-    commands = (
-        []
-        if test_command is None
-        else [
-            {
-                "id": "test",
-                "kind": "test",
-                "toolchain": toolchain,
-                "argv": list(test_command),
-                "cwd": ".",
-                "env": {},
-                "network": "none",
-                "timeout_seconds": test_timeout_seconds,
-            }
-        ]
-    )
+
+    def command(command_id: str, kind: str, argv: tuple[str, ...]) -> dict[str, Any]:
+        return {
+            "id": command_id,
+            "kind": kind,
+            "toolchain": toolchain,
+            "argv": list(argv),
+            "cwd": ".",
+            "env": {},
+            "network": "none",
+            "timeout_seconds": test_timeout_seconds,
+        }
+
+    build_command = EXTRA_BUILD_COMMANDS.get(toolchain)
+    commands = [] if build_command is None else [command("compile", "build", build_command)]
+    if test_command is not None:
+        commands.append(command("test", "test", test_command))
     return {
         "schema_version": 1,
         "repository_key": repository_key,
@@ -112,6 +118,20 @@ NODE_PROFILE_SHA256 = hashlib.sha256(
 NODE_PROFILE_VERSION_ID = uuid.uuid5(_BUILTIN_NAMESPACE, f"profile:{NODE_PROFILE_SHA256}")
 
 
+JAVA_PROFILE_KEY = "default-java"
+JAVA_LANGUAGES = frozenset(language.lower() for language in DEFAULT_LANGUAGES["java"])
+
+
+def java_profile_document() -> dict[str, Any]:
+    return standard_profile(JAVA_PROFILE_KEY, "java")
+
+
+JAVA_PROFILE_SHA256 = hashlib.sha256(
+    json.dumps(java_profile_document(), sort_keys=True, separators=(",", ":")).encode()
+).hexdigest()
+JAVA_PROFILE_VERSION_ID = uuid.uuid5(_BUILTIN_NAMESPACE, f"profile:{JAVA_PROFILE_SHA256}")
+
+
 def builtin_profile() -> RepositoryProfile:
     return RepositoryProfile.model_validate(builtin_profile_document())
 
@@ -120,10 +140,16 @@ def node_profile() -> RepositoryProfile:
     return RepositoryProfile.model_validate(node_profile_document())
 
 
+def java_profile() -> RepositoryProfile:
+    return RepositoryProfile.model_validate(java_profile_document())
+
+
 def profile_version_id_for_language(language: str | None) -> uuid.UUID:
     """The built-in profile for a repository's primary language: Node for JavaScript and
-    TypeScript, the Python profile for everything else (a repository reporting no language
-    included)."""
+    TypeScript, Java for Java, the Python profile for everything else (a repository reporting no
+    language included)."""
+    if language is not None and language.strip().lower() in JAVA_LANGUAGES:
+        return JAVA_PROFILE_VERSION_ID
     if language is not None and language.strip().lower() in NODE_LANGUAGES:
         return NODE_PROFILE_VERSION_ID
     return BUILTIN_PROFILE_VERSION_ID

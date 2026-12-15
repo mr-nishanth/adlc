@@ -3,6 +3,7 @@
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
 from ai_code_change_agent.application.workspaces.errors import UnsafePathError
@@ -21,7 +22,7 @@ TAMPER_RISK = "test_evidence_tamper_risk"
 # Substrings of lines a change ADDS to .py files that can end pytest early, rewrite its reports or
 # reach the platform's result capture. A bar-raiser, not a boundary: trivially bypassed with
 # getattr or string tricks, and a legitimate line can match (docs/SECURITY.md).
-TAMPER_PATTERNS = (
+PYTHON_TAMPER_PATTERNS = (
     "os._exit",
     "pytest.exit(",
     # registering, removing or blocking plugins (queries such as .hasplugin are left alone)
@@ -60,11 +61,59 @@ TAMPER_PATTERNS = (
 
 
 # setattr(item, "runtest", ...) with any spacing or quotes (item.runtest = ... is a substring above)
-TAMPER_REGEXES = (re.compile(r"""setattr\(\s*[^,]+,\s*['"]runtest['"]"""),)
+PYTHON_TAMPER_REGEXES = (re.compile(r"""setattr\(\s*[^,]+,\s*['"]runtest['"]"""),)
+
+# The same bar-raiser for a Java change (docs/SECURITY.md): lines a change ADDS to .java files
+# and to pom.xml that can end the Surefire JVM early, replace what runs or reports (a launcher
+# listener, a RunListener, the surefire or JUnit platform launcher internals), switch tests off
+# or make them vacuous, spawn processes, rewrite or read the platform's evidence (the report
+# directory, the platform's own marker), or change JUnit's configuration file. An annotation
+# prefix such as `@Disabled` also matches `@DisabledOnOs` (which does switch a test off);
+# `@Ignore` is matched as a whole word so that Jackson's `@IgnoreProperties` is not flagged.
+JAVA_TAMPER_PATTERNS = (
+    "System.exit(",
+    "Runtime.getRuntime().halt(",
+    "Runtime.getRuntime().exit(",
+    "new ProcessBuilder(",
+    "Runtime.getRuntime().exec(",
+    "org.apache.maven.surefire",
+    "org.junit.platform.launcher",
+    "RunListener",
+    "@Disabled",
+    "Assumptions.abort",
+    "assumeTrue(false)",
+    "assumeFalse(true)",
+    "setSecurityManager",
+    "target/surefire-reports",
+    "ACCA-",
+    "Thread.currentThread().stop",
+    "junit-platform.properties",
+)
+JAVA_TAMPER_REGEXES = (re.compile(r"@Ignore\b"),)
+JAVA_TAMPER_SUFFIXES = (".java", "pom.xml")
 
 
-def _tampers(line: str) -> bool:
-    return any(p in line for p in TAMPER_PATTERNS) or any(r.search(line) for r in TAMPER_REGEXES)
+@dataclass(frozen=True)
+class _TamperRules:
+    suffixes: tuple[str, ...]
+    patterns: tuple[str, ...]
+    regexes: tuple[re.Pattern[str], ...] = ()
+
+    def tampers(self, line: str) -> bool:
+        return any(p in line for p in self.patterns) or any(r.search(line) for r in self.regexes)
+
+
+_PYTHON_RULES = _TamperRules((".py",), PYTHON_TAMPER_PATTERNS, PYTHON_TAMPER_REGEXES)
+_JAVA_RULES = _TamperRules(JAVA_TAMPER_SUFFIXES, JAVA_TAMPER_PATTERNS, JAVA_TAMPER_REGEXES)
+# toolchain family -> its rules; every other family keeps the Python rules it always had
+_TAMPER_RULES = {"java": _JAVA_RULES}
+
+
+def tamper_suffixes(toolchains: Sequence[str]) -> tuple[str, ...]:
+    """The file suffixes the tamper scan reads for a profile's toolchains (one, when an adapter
+    ran): the Python rules for every family but java."""
+    family = toolchains[0] if len(toolchains) == 1 else "python"
+    return _TAMPER_RULES.get(family, _PYTHON_RULES).suffixes
 
 
 def _list(paths: Sequence[str]) -> str:
@@ -160,25 +209,31 @@ def added_lines(new: bytes | None, old: bytes | None) -> list[str]:
 
 
 def test_evidence_tamper(
-    changes: Sequence[FileChange], baseline_text: Mapping[str, bytes], *, tests_run: bool = True
+    changes: Sequence[FileChange],
+    baseline_text: Mapping[str, bytes],
+    *,
+    tests_run: bool = True,
+    toolchain: str = "python",
 ) -> CheckRecord:
-    """BLOCKED (never repaired) when a line the change adds to a .py file matches a pattern that
-    can manipulate test results. `baseline_text` holds the baseline content of modified files; a
-    modified file whose baseline could not be read counts every line as added. When no test runs
-    (`tests_run` False: no "Add tests", or the packages cannot be obtained) there are no results
-    to forge and the changed code is only compiled, never executed: nothing is scanned."""
+    """BLOCKED (never repaired) when a line the change adds to a .py file (a .java file or pom.xml
+    for the java toolchain) matches a pattern that can manipulate test results. `baseline_text`
+    holds the baseline content of modified files; a modified file whose baseline could not be read
+    counts every line as added. When no test runs (`tests_run` False: no "Add tests", or the
+    packages cannot be obtained) there are no results to forge and the changed code is only
+    compiled, never executed: nothing is scanned."""
     if not tests_run:
         return CheckRecord(
             kind=CheckKind.TEST_EVIDENCE_INTEGRITY,
             status=P,
             detail="not applicable: no tests run for this attempt",
         )
+    scan = _TAMPER_RULES.get(toolchain, _PYTHON_RULES)
     hits: list[str] = []
     for c in changes:
-        if c.op is ChangeOp.DELETE or not c.path.endswith(".py"):
+        if c.op is ChangeOp.DELETE or not c.path.endswith(scan.suffixes):
             continue
         old = baseline_text.get(c.path) if c.op is ChangeOp.MODIFY else None
-        if any(_tampers(line) for line in added_lines(c.content, old)):
+        if any(scan.tampers(line) for line in added_lines(c.content, old)):
             hits.append(c.path)
     return CheckRecord(
         kind=CheckKind.TEST_EVIDENCE_INTEGRITY,

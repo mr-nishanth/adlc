@@ -76,16 +76,19 @@ from ai_code_change_agent.execution.browser.adapter import DockerBrowserProvider
 from ai_code_change_agent.execution.browser.session import BrowserLimits, reap_orphans
 from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
 from ai_code_change_agent.execution.docker.image_identity import image_identity_state
+from ai_code_change_agent.execution.docker.maven_dependencies import build_java_dependency_toolchain
 from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
 from ai_code_change_agent.execution.docker.node_dependencies import NodeDependencyPreparer
 from ai_code_change_agent.execution.docker.process import SubprocessRunner
 from ai_code_change_agent.execution.docker.release_manifest import (
     BrowserReleaseManifest,
+    JavaReleaseManifest,
     ManifestError,
     NodeReleaseManifest,
     ReleaseManifest,
     image_label,
     load_browser_release_manifest,
+    load_java_release_manifest,
     load_node_release_manifest,
     load_release_manifest,
     release_image_state,
@@ -103,6 +106,7 @@ from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
 from ai_code_change_agent.execution_adapters import (
     ExecutionAdapter,
     accepted_languages,
+    java_adapter,
     node_adapter,
     python_adapter,
 )
@@ -416,10 +420,15 @@ def build_github_policy(settings: Settings) -> GitHubRequestPolicy:
 
 
 def execution_families(settings: Settings) -> tuple[str, ...]:
-    """The toolchain families an adapter is registered for: Python always, Node only when its
-    execution image is configured (WORKSPACE_NODE_IMAGE). The one gate of the Node adapter and of
-    accepting JavaScript and TypeScript repositories."""
-    return ("python", "node") if settings.workspace_node_image is not None else ("python",)
+    """The toolchain families an adapter is registered for: Python always, Node and Java only when
+    their execution image is configured (WORKSPACE_NODE_IMAGE, WORKSPACE_JAVA_IMAGE). The one gate
+    of each adapter and of accepting its repositories' languages."""
+    families = ["python"]
+    if settings.workspace_node_image is not None:
+        families.append("node")
+    if settings.workspace_java_image is not None:
+        families.append("java")
+    return tuple(families)
 
 
 def build_live_repository_resolver(
@@ -501,6 +510,16 @@ def _image(settings: Settings, family: str = "python") -> str:
         if _release_enforced(settings):
             return _node_release_manifest().image_id
         return settings.workspace_node_image_id or settings.workspace_node_image
+    if family == "java":
+        if settings.workspace_root is None or settings.workspace_java_image is None:
+            msg = "WORKSPACE_ROOT and WORKSPACE_JAVA_IMAGE are required for Java execution"
+            raise ConfigurationError(msg)
+        if _release_enforced(settings):
+            return _java_release_manifest().image_id
+        return settings.workspace_java_image_id or settings.workspace_java_image
+    if family != "python":  # never a silent Python image for another family
+        msg = f"no execution image is defined for toolchain family {family!r}"
+        raise ConfigurationError(msg)
     if settings.workspace_root is None or settings.workspace_image is None:
         msg = "WORKSPACE_ROOT and WORKSPACE_IMAGE are required for execution"
         raise ConfigurationError(msg)
@@ -533,6 +552,15 @@ def _node_release_manifest() -> NodeReleaseManifest:
         raise ConfigurationError(f"execution_image_{exc.code}: {exc}") from None
 
 
+@lru_cache(maxsize=1)
+def _java_release_manifest() -> JavaReleaseManifest:
+    """Read once per process, like the others; no manifest means no approved Java image."""
+    try:
+        return load_java_release_manifest()
+    except ManifestError as exc:
+        raise ConfigurationError(f"execution_image_{exc.code}: {exc}") from None
+
+
 def _require_release_identity(
     settings: Settings,
     state_of: Callable[[Any], str],
@@ -541,15 +569,22 @@ def _require_release_identity(
     """Staging and production run only the image the reviewed release manifest names: that exact
     reference (an immutable digest, never a tag), that image id, that platform. Nothing is pulled
     and no other image is tried; containers then run by the manifest's image id."""
-    manifest: ReleaseManifest | NodeReleaseManifest
+    manifest: ReleaseManifest | NodeReleaseManifest | JavaReleaseManifest
     if family == "node":
         manifest = _node_release_manifest()
         setting, image = "WORKSPACE_NODE_IMAGE", settings.workspace_node_image
         pin = settings.workspace_node_image_id
-    else:
+    elif family == "java":
+        manifest = _java_release_manifest()
+        setting, image = "WORKSPACE_JAVA_IMAGE", settings.workspace_java_image
+        pin = settings.workspace_java_image_id
+    elif family == "python":
         manifest = _release_manifest()
         setting, image = "WORKSPACE_IMAGE", settings.workspace_image
         pin = settings.workspace_image_id
+    else:
+        msg = f"no release manifest is defined for toolchain family {family!r}"
+        raise ConfigurationError(msg)
     if image != manifest.reference or pin not in (None, manifest.image_id):
         msg = (
             f"execution_image_not_approved: {setting} must be exactly the reviewed release "
@@ -749,9 +784,10 @@ def execution_adapters(
     settings: Settings, preparer: DependencyPreparer | None = None
 ) -> dict[str, ExecutionAdapter]:
     """The one toolchain family -> execution adapter mapping every execution part is derived
-    from. Python uses WORKSPACE_IMAGE; Node is registered only when WORKSPACE_NODE_IMAGE is
-    configured (execution_families), with its own image and npm dependency path; a profile
-    declaring any other toolchain is BLOCKED before any work."""
+    from. Python uses WORKSPACE_IMAGE; Node and Java are registered only when WORKSPACE_NODE_IMAGE
+    or WORKSPACE_JAVA_IMAGE is configured (execution_families), each with its own image and
+    dependency path (npm; Maven on the repository host only, its egress proxy on the Python
+    image); a profile declaring any other toolchain is BLOCKED before any work."""
     adapters = {
         "python": python_adapter(
             image=_image(settings),
@@ -760,10 +796,28 @@ def execution_adapters(
             preparer=preparer,
         )
     }
-    if "node" in execution_families(settings):
-        adapters["node"] = node_adapter(
-            image=_image(settings, "node"), dependencies=build_node_dependency_toolchain(settings)
-        )
+    for family in execution_families(settings):
+        if family == "node":
+            adapters["node"] = node_adapter(
+                image=_image(settings, "node"),
+                dependencies=build_node_dependency_toolchain(settings),
+            )
+        elif family == "java":
+            adapters["java"] = java_adapter(
+                image=_image(settings, "java"),
+                dependencies=build_java_dependency_toolchain(
+                    settings,
+                    image=_image(settings, "java"),
+                    proxy_image=_image(settings),
+                    root=dependency_root(settings),
+                ),
+            )
+        elif family != "python":  # a configured family never silently runs as another one
+            msg = (
+                f"the {family} toolchain family is configured but no execution adapter is "
+                f"available for it: unset WORKSPACE_{family.upper()}_IMAGE"
+            )
+            raise ConfigurationError(msg)
     return adapters
 
 
@@ -896,6 +950,8 @@ def require_execution_image(
     _require_python_image_state(state, image)
     if settings.workspace_node_image is not None:  # the Node image gets the same, on its own
         _require_node_image(settings, check, identity, release)
+    if settings.workspace_java_image is not None:  # and so does the Java image
+        _require_java_image(settings, check, identity, release)
 
 
 def _require_node_image(
@@ -906,19 +962,42 @@ def _require_node_image(
 ) -> None:
     """The Node image: its own pin, its own release manifest (staging/production) and its own
     local check (it must declare the node toolchain). Nothing is pulled, no other image is used."""
-    _require_image_identity(settings, identity or image_identity_state, "node")
+    _require_family_image(settings, "node", check, identity, release)
+
+
+def _require_java_image(
+    settings: Settings,
+    check: Callable[[str], str] | None,
+    identity: Callable[[str, str | None], str] | None,
+    release: Callable[[Any], str] | None,
+) -> None:
+    """The Java image: the same checks as the Node image, with its own pin, manifest and label."""
+    _require_family_image(settings, "java", check, identity, release)
+
+
+def _require_family_image(
+    settings: Settings,
+    family: str,
+    check: Callable[[str], str] | None,
+    identity: Callable[[str, str | None], str] | None,
+    release: Callable[[Any], str] | None,
+) -> None:
+    _require_image_identity(settings, identity or image_identity_state, family)
     if _release_enforced(settings):
-        _require_release_identity(settings, release or release_image_state, "node")
-    image = _image(settings, "node")
-    state = (check or partial(check_image_present, toolchain="node"))(image)
-    hint = "Run: make image-build-node"
+        _require_release_identity(settings, release or release_image_state, family)
+    image = _image(settings, family)
+    state = (check or partial(check_image_present, toolchain=family))(image)
+    hint = f"Run: make image-build-{family}"
     if state == "missing":
-        msg = f"node execution image {image} is not built on this machine (never pulled). {hint}"
+        msg = (
+            f"{family} execution image {image} is not built on this machine (never pulled). {hint}"
+        )
         raise ConfigurationError(msg)
     if state == "wrong_toolchain":
         msg = (
-            f"image {image} is not a node execution image (it does not declare the node "
-            f"toolchain): WORKSPACE_NODE_IMAGE never falls back to another image. {hint}"
+            f"image {image} is not a {family} execution image (it does not declare the {family} "
+            f"toolchain): WORKSPACE_{family.upper()}_IMAGE never falls back to another image. "
+            f"{hint}"
         )
         raise ConfigurationError(msg)
     if state != "present":
@@ -954,9 +1033,15 @@ def _require_image_identity(
     if family == "node":
         name, image = "WORKSPACE_NODE_IMAGE", settings.workspace_node_image
         pin = settings.workspace_node_image_id
-    else:
+    elif family == "java":
+        name, image = "WORKSPACE_JAVA_IMAGE", settings.workspace_java_image
+        pin = settings.workspace_java_image_id
+    elif family == "python":
         name, image = "WORKSPACE_IMAGE", settings.workspace_image
         pin = settings.workspace_image_id
+    else:
+        msg = f"no image identity is defined for toolchain family {family!r}"
+        raise ConfigurationError(msg)
     assert image is not None  # noqa: S101
     state = verify(image, pin)
     if state == "verified":

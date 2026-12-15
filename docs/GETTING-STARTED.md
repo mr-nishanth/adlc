@@ -57,7 +57,7 @@ If intake cannot start, the Jira comment says `Reason: <code> (<detail>)`, `Fix:
 | `github_credential_invalid` | 401: expired, revoked or mistyped token | issue a new token, update `APP_GITHUB_TOKEN`, restart the worker |
 | `github_rate_limited` | 429, or 403 with a rate-limit signal | **retried automatically**; `Retry-After` / `x-ratelimit-reset` honoured (cap 900 s) |
 | `github_unavailable` | 5xx, timeout, transport error, unusable body | **retried automatically** |
-| `repository_profile_unsupported` | repository archived, or its primary language is not Python (or, with the Node image configured, JavaScript or TypeScript); other languages are not built yet | unarchive it or name a supported repository (a repository reporting no language is accepted) |
+| `repository_profile_unsupported` | repository archived, or its primary language is not Python (or, with the Node image configured, JavaScript or TypeScript; with the Java image configured, Java); other languages are not built yet | unarchive it or name a supported repository (a repository reporting no language is accepted) |
 | `repository_identity_changed` | a retry found the stored name now answering with another repository id | file a new issue |
 
 Retries (`JOB_MAX_ATTEMPTS`, default 3) re-check live but keep the stored identity (provider, owner/name, GitHub repository id, default branch). A Summary or mapping edited after intake does not change the target. The terminal codes `repository_operation_not_authorized`, `github_required_permission_missing`, `github_token_invalid`, `repository_identity_changed` and `repository_archived` can also appear later, from the baseline read or delivery; see [SETUP-GITHUB-PAT.md](SETUP-GITHUB-PAT.md#diagnosing-github-permission-errors).
@@ -122,7 +122,7 @@ DynamoDB starts empty; the bootstrap creates the tables from `infra/floci/schema
 
 There is no API container or HTTP server: webhook intake is a native Lambda behind an HTTP API ([ADR-016](decisions/ADR-016-native-lambda-webhook-ingress.md)). Section 10 explains what the deploy script creates, how to test it and how to tear it down.
 
-Python repositories are supported, and JavaScript/TypeScript (npm) ones when `WORKSPACE_NODE_IMAGE` is set ([NODE-EXECUTION.md](NODE-EXECUTION.md)); the Python image is needed in both cases.
+Python repositories are supported, JavaScript/TypeScript (npm) ones when `WORKSPACE_NODE_IMAGE` is set ([NODE-EXECUTION.md](NODE-EXECUTION.md)) and Java (Maven) ones when `WORKSPACE_JAVA_IMAGE` is set ([JAVA-EXECUTION.md](JAVA-EXECUTION.md)); the Python image is needed in every case.
 
 ## 4. Jira webhook
 

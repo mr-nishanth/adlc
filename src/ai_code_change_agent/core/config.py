@@ -89,6 +89,8 @@ _EMPTY_IS_UNSET = (
     "workspace_image_id",
     "workspace_node_image",
     "workspace_node_image_id",
+    "workspace_java_image",
+    "workspace_java_image_id",
     "aws_endpoint_url",
     "bedrock_endpoint_url",
     "approval_signing_key",
@@ -315,6 +317,9 @@ class Settings(BaseSettings):
     # (never a fallback to the Python image).
     workspace_node_image: str | None = None
     workspace_node_image_id: str | None = None
+    # The Java execution image and its pin, with the same rules; unset means no Java execution.
+    workspace_java_image: str | None = None
+    workspace_java_image_id: str | None = None
     # Refuse to start unless the execution image is pinned (an id or a digest reference).
     require_pinned_execution_image: bool = False
     workspace_cpu_limit: float = Field(default=1.0, gt=0, le=16)
@@ -341,6 +346,8 @@ class Settings(BaseSettings):
     dependency_index_url: str = "https://pypi.org/simple"  # the only index the resolver may use
     # the only npm registry the Node resolver may use (its host is the proxy allow-list)
     dependency_node_registry_url: str = "https://registry.npmjs.org"
+    # the only Maven repository the Java resolver may use (its host is the proxy allow-list)
+    dependency_maven_repository_url: str = "https://repo.maven.apache.org/maven2"
     dependency_max_packages: int = Field(default=60, ge=1, le=500)  # resolved wheels per bundle
     dependency_max_bytes: int = Field(default=300 * 1024 * 1024, ge=1024 * 1024, le=4 * 1024**3)
     dependency_timeout_seconds: float = Field(default=600.0, gt=0, le=3600)
@@ -692,12 +699,33 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return value
 
-    @field_validator("dependency_index_url", "dependency_node_registry_url")
+    @field_validator("workspace_java_image")
+    @classmethod
+    def _java_image(cls, value: str | None) -> str | None:
+        if value is not None and not _IMAGE.fullmatch(value):
+            msg = "WORKSPACE_JAVA_IMAGE must be a plain image reference"
+            raise ValueError(msg)
+        return value
+
+    @field_validator("workspace_java_image_id")
+    @classmethod
+    def _java_image_id(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(r"sha256:[0-9a-f]{64}", value):
+            msg = (
+                "WORKSPACE_JAVA_IMAGE_ID must be a full image id: sha256:<64 lowercase hex digits>"
+            )
+            raise ValueError(msg)
+        return value
+
+    @field_validator(
+        "dependency_index_url", "dependency_node_registry_url", "dependency_maven_repository_url"
+    )
     @classmethod
     def _index(cls, value: str) -> str:
         if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._~/-]*)?", value):
             msg = (
-                "DEPENDENCY_INDEX_URL / DEPENDENCY_NODE_REGISTRY_URL: https:// URL, no credentials"
+                "DEPENDENCY_INDEX_URL / DEPENDENCY_NODE_REGISTRY_URL / "
+                "DEPENDENCY_MAVEN_REPOSITORY_URL: https:// URL, no credentials"
             )
             raise ValueError(msg)
         return value.rstrip("/")

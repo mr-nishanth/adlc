@@ -89,6 +89,11 @@ class ReasonCode(StrEnum):
     DEPENDENCY_INSTALL_SCRIPTS_UNSUPPORTED = "dependency_install_scripts_unsupported"
     # the toolchain has no test runner (Node): "Add tests" is delivered with its tests NOT RUN
     TOOLCHAIN_RUNS_NO_TESTS = "toolchain_runs_no_tests"
+    # Java (validation/java_checks.py): Maven is offline, so a dependency or plugin that the
+    # prepared repository lacks, and a --release the JDK does not support, are the environment's
+    # (BLOCKED), never a defect the agent can repair
+    DEPENDENCY_UNAVAILABLE_OFFLINE = "dependency_unavailable_offline"
+    JAVA_RELEASE_UNSUPPORTED = "java_release_unsupported"
     REBUILT_TREE_DIFFERS = "rebuilt_tree_differs"
     # validation required, but the profile does not name exactly one toolchain with an adapter
     UNSUPPORTED_TOOLCHAIN = "unsupported_toolchain"

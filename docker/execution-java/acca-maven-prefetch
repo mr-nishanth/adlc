@@ -1,0 +1,40 @@
+#!/bin/sh
+# Trusted dependency preparation for the Java image: fills a Maven local repository from the poms
+# of one project (the worker stages only pom.xml files, never repository code).
+# usage: acca-maven-prefetch <project dir> <local repo dir> <settings.xml>
+# Two direct-goal invocations, never lifecycle phases: a plugin bound to a phase by the pom (exec,
+# antrun, ...) is not run. The exit code is the first failing mvn exit code.
+set -eu
+
+project=$1
+repo=$2
+settings=$3
+
+export MAVEN_BASEDIR=/opt/maven-basedir  # empty directory: the repository's .mvn is ignored
+export HOME=/tmp
+
+# an empty test class in every module, so surefire resolves its provider without any repo test code
+find "$project" -name pom.xml -type f -exec sh -c '
+    for pom; do
+        dir=$(dirname "$pom")/target/test-classes
+        mkdir -p "$dir"
+        cp /opt/acca/AccaProbeTest.class "$dir/"
+    done
+' sh {} +
+
+# a developer CA (optional): added to a copy of the JDK trust store, never replacing it
+if [ -n "${ACCA_CA_FILE:-}" ] && [ -r "$ACCA_CA_FILE" ]; then
+    cp "$JAVA_HOME/lib/security/cacerts" /tmp/acca-trust.jks
+    chmod u+w /tmp/acca-trust.jks
+    keytool -importcert -noprompt -alias acca-corporate -file "$ACCA_CA_FILE" \
+        -keystore /tmp/acca-trust.jks -storepass changeit
+    MAVEN_OPTS="${MAVEN_OPTS:-} -Djavax.net.ssl.trustStore=/tmp/acca-trust.jks -Djavax.net.ssl.trustStorePassword=changeit"
+    export MAVEN_OPTS
+fi
+
+mvn -B -ntp -C -s "$settings" -Dmaven.repo.local="$repo" -f "$project/pom.xml" dependency:go-offline
+
+mvn -B -ntp -C -s "$settings" -Dmaven.repo.local="$repo" -f "$project/pom.xml" \
+    -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false \
+    resources:resources compiler:compile resources:testResources compiler:testCompile \
+    jar:jar surefire:test

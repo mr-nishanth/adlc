@@ -1,7 +1,7 @@
-# Linux sandbox acceptance on a native GitHub-hosted Ubuntu runner: the Python, browser and Node
-# runtimes.
+# Linux sandbox acceptance on a native GitHub-hosted Ubuntu runner: the Python, browser, Node and
+# Java runtimes.
 #
-# Pulls the three APPROVED images by the immutable digest in release/*.json (nothing is built), then
+# Pulls the four APPROVED images by the immutable digest in release/*.json (nothing is built), then
 # runs the existing harness (scripts/linux_sandbox_acceptance.py --require-linux) once per runtime
 # and one test of the boundary between them, and keeps the evidence. The harness itself decides
 # whether the environment is a genuine Linux Docker Engine (this host is Linux, local unix socket,
@@ -74,12 +74,14 @@ jobs:
           pull release/execution-image.json WORKSPACE
           pull release/browser-image.json BROWSER
           pull release/node-image.json WORKSPACE_NODE
+          pull release/java-image.json WORKSPACE_JAVA
 
       - name: Existing image checks
         run: |
           python3 scripts/check_execution_image.py check
           python3 scripts/check_execution_image.py check --target browser
           python3 scripts/check_execution_image.py check --target node
+          python3 scripts/check_execution_image.py check --target java
 
       - name: Python runtime acceptance (the existing harness)
         env:
@@ -103,6 +105,14 @@ jobs:
         run: |
           uv run --frozen python scripts/linux_sandbox_acceptance.py --require-linux \
             --profile node --evidence var/linux-node-evidence.json 2>&1 | tee var/linux-node-output.log
+
+      - name: Java runtime acceptance (the existing harness; the Python image is pulled too, for
+          the resolver proxy of the dependency-bundle test, which needs Maven Central)
+        env:
+          IMAGE_PIN_SOURCE: pulled-by-digest
+        run: |
+          uv run --frozen python scripts/linux_sandbox_acceptance.py --require-linux \
+            --profile java --evidence var/linux-java-evidence.json 2>&1 | tee var/linux-java-output.log
 
       - name: Boundary between the runtimes (cannot skip)
         env:
@@ -148,6 +158,8 @@ jobs:
             var/linux-browser-output.log
             var/linux-node-evidence.json
             var/linux-node-output.log
+            var/linux-java-evidence.json
+            var/linux-java-output.log
             var/cross-runtime-output.log
             var/cross-runtime-junit.xml
           if-no-files-found: error

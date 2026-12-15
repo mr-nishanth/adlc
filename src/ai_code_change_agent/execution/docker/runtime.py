@@ -27,6 +27,7 @@ from typing import Any, cast
 from ai_code_change_agent.application.artifacts.errors import ArtifactStorageError
 from ai_code_change_agent.application.jobs.queue import current_claim
 from ai_code_change_agent.application.workspaces import errors as e
+from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
 from ai_code_change_agent.application.workspaces.models import (
     CAPTURE_TAIL_BYTES,
     LAUNCHER_PATH,
@@ -810,12 +811,19 @@ class DockerWorkspaceRuntime:
             yield monitor
 
     # ----- files ---------------------------------------------------------------------------
-    async def manifest(self, handle: WorkspaceHandle, tree: Tree = "work") -> TreeManifest:
+    async def manifest(
+        self,
+        handle: WorkspaceHandle,
+        tree: Tree = "work",
+        *,
+        generated: GeneratedOutput | None = None,
+    ) -> TreeManifest:
         return await asyncio.to_thread(
             fs.manifest,
             self._tree(handle, tree),
             max_entries=self._limits.max_files,
             max_bytes=self._limits.max_workspace_bytes,
+            generated=generated,
         )
 
     async def read_file(
@@ -1174,13 +1182,17 @@ def _image_missing(stderr: bytes | str) -> bool:
 
 
 NODE_TOOLCHAIN_LABEL = "ai-code-change-agent.toolchain"
+JAVA_TOOLCHAIN_LABEL = NODE_TOOLCHAIN_LABEL  # one label key; the value names the toolchain
 
 
 def check_image_present(image: str, docker: str = "docker", toolchain: str = "python") -> str:
     """'present', 'outdated' (python: built before the current test result protocol, its label is
-    not TEST_RESULT_PROTOCOL), 'wrong_toolchain' (node: the image does not declare the node
+    not TEST_RESULT_PROTOCOL), 'wrong_toolchain' (node, java: the image does not declare that
     toolchain, e.g. the Python image given as the node image), 'missing' or 'docker_unavailable'
     for one local image. Never pulls."""
+    if toolchain not in ("python", "node", "java"):  # never a silent python check
+        msg = f"unknown toolchain family {toolchain!r}"
+        raise ValueError(msg)
     try:
         done = subprocess.run(  # noqa: S603 - fixed argv; image validated by the caller
             [docker, "image", "inspect", "--format", "{{json .Config.Labels}}", image],
@@ -1199,6 +1211,8 @@ def check_image_present(image: str, docker: str = "docker", toolchain: str = "py
         labels = labels if isinstance(labels, dict) else {}
         if toolchain == "node":  # no result capture for node: its identity is its toolchain label
             return "present" if labels.get(NODE_TOOLCHAIN_LABEL) == "node" else "wrong_toolchain"
+        if toolchain == "java":  # likewise for java: Surefire XML, no launcher, no protocol label
+            return "present" if labels.get(JAVA_TOOLCHAIN_LABEL) == "java" else "wrong_toolchain"
         found = labels.get(TEST_RESULT_PROTOCOL_LABEL)
         return "present" if found == TEST_RESULT_PROTOCOL else "outdated"
     err = done.stderr.lower()

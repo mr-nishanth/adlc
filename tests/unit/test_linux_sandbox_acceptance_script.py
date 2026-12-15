@@ -466,7 +466,7 @@ def test_a_browser_run_exits_zero_and_names_its_profile_in_the_evidence(
 
 def test_an_unknown_profile_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
-        harness.main(["--profile", "java", "--evidence", str(tmp_path / "e.json")])
+        harness.main(["--profile", "ruby", "--evidence", str(tmp_path / "e.json")])
 
 
 def test_the_python_profile_selects_the_dependency_plugin_and_result_capture_docker_tests() -> None:
@@ -546,3 +546,72 @@ def test_a_node_run_exits_zero_and_names_its_profile_in_the_evidence(
     assert harness.main(["--require-linux", "--profile", "node", "--evidence", str(evidence)]) == 0
     written = json.loads(evidence.read_text())
     assert written["counts_as_linux_acceptance"] is True and written["profile"] == "node"
+
+
+# ---- the java profile: the same decision for the fourth image ------------------------------------
+
+JAVA = {"java": {"CapEff": "0000000000000000", "image_id": ID}}
+
+
+def test_the_java_profile_selects_its_own_tests_image_and_pin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    harness.use_profile("java")
+    assert harness.TESTS == (
+        "tests/integration/test_java_image_docker.py",
+        "tests/integration/test_java_dependency_bundle_docker.py",
+        "tests/integration/test_java_checks_docker.py",
+    )
+    assert harness.PROFILE.pin_env == "WORKSPACE_JAVA_IMAGE_ID"
+    seen: list[tuple[str, ...]] = []
+
+    def fake_docker(*args: str) -> str:
+        seen.append(args)
+        return ID
+
+    monkeypatch.setattr(harness, "_docker", fake_docker)
+    monkeypatch.setenv("WORKSPACE_JAVA_IMAGE", "ghcr.io/o/java@sha256:" + "a" * 64)
+    monkeypatch.setenv("WORKSPACE_IMAGE", "not-this-one")
+    assert harness.resolve_image_id() == ID
+    assert seen[0][-1] == "ghcr.io/o/java@sha256:" + "a" * 64
+
+
+def test_a_java_run_counts_only_with_the_java_record_naming_the_pinned_image() -> None:
+    harness.use_profile("java")
+    pinned = env_report(pinned_image_id=ID)
+    others: list[Mapping[str, object]] = [
+        SANDBOX, BROWSER, {"java": {}}, {"java": {"image_id": "sha256:" + "d" * 64}},
+    ]  # fmt: skip
+    for other in others:
+        v = harness.verdict(
+            pinned, PASS, other, 0, files_run=harness.TESTS, image_identity_after="verified"
+        )
+        assert v["counts_as_linux_acceptance"] is False
+    ok = harness.verdict(
+        pinned, PASS, JAVA, 0, files_run=harness.TESTS, image_identity_after="verified"
+    )
+    assert ok["counts_as_linux_acceptance"] is True and ok["profile"] == "java"
+
+
+def test_a_java_run_with_a_skipped_test_or_a_missing_file_does_not_count() -> None:
+    harness.use_profile("java")
+    skipped = harness.verdict(
+        env_report(), {**PASS, "skipped": 1}, JAVA, 0,
+        files_run=harness.TESTS, image_identity_after="verified",
+    )  # fmt: skip
+    partial = harness.verdict(
+        env_report(), PASS, JAVA, 0, files_run=harness.TESTS[:1], image_identity_after="verified"
+    )
+    assert skipped["counts_as_linux_acceptance"] is False
+    assert partial["counts_as_linux_acceptance"] is False
+    assert partial["selected_files_without_results"]
+
+
+def test_a_java_run_exits_zero_and_names_its_profile_in_the_evidence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _hooks(monkeypatch, env_report(), PASS, JAVA, files=harness.PROFILES["java"].tests)
+    evidence = tmp_path / "e.json"
+    assert harness.main(["--require-linux", "--profile", "java", "--evidence", str(evidence)]) == 0
+    written = json.loads(evidence.read_text())
+    assert written["counts_as_linux_acceptance"] is True and written["profile"] == "java"

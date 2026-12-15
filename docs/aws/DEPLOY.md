@@ -35,7 +35,7 @@ Know before you run it:
 
 Floci does **not** show: IAM enforcement, Bedrock, SSM Session Manager, security groups, the
 instance metadata hop limit, volume encryption, the alarm firing, or the approved linux/amd64 images
-(the browser and Node images are off there: `browser_enabled = false`, `node_enabled = false`).
+(the browser, Node and Java images are off there: `browser_enabled = false`, `node_enabled = false`, `java_enabled = false`).
 
 ### A real run on the local instance (optional; calls Jira, GitHub and a paid model)
 
@@ -89,6 +89,13 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
   `ARTIFACT_ROOT`, which the Node dependency bundle needs, is always set. Off (the default) sets
   nothing Node-specific and the worker stays Python-only: a JavaScript/TypeScript repository is
   refused with `repository_profile_unsupported` ([NODE-EXECUTION.md](../NODE-EXECUTION.md)).
+- Java (Maven) repositories (optional): set `java_enabled = true`, only after a reviewed commit has added
+  `release/java-image.json` for a published, accepted image (`acca-execution-java`; the file does not
+  exist yet). The worker then also loads that image by digest and gets `WORKSPACE_JAVA_IMAGE` and
+  `WORKSPACE_JAVA_IMAGE_ID`; `ARTIFACT_ROOT` is always set. Off (the default) sets nothing Java-specific,
+  and the plan is valid without the manifest; turned on without it, the plan fails with a precondition
+  message instead of starting a worker that cannot verify its image. The image is `linux/amd64`: keep it off
+  on an arm64 host ([JAVA-EXECUTION.md](../JAVA-EXECUTION.md)).
 
 ## 3. Apply
 

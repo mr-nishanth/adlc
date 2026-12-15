@@ -1,8 +1,9 @@
 """Platform-owned command policy. Profiles *request* argv commands; this module decides.
 
 Nothing here executes anything. Unknown toolchains, executables, flags or shapes fail closed.
-A toolchain family ("python", "node") is a reviewed platform setting, never repository data. The
-node family allows only a syntax check of one JavaScript file and three fixed npm scripts.
+A toolchain family ("python", "node", "java") is a reviewed platform setting, never repository
+data. The node family allows only a syntax check of one JavaScript file and three fixed npm
+scripts; the java family only `mvn test-compile` and `mvn test`, with no flag.
 """
 
 import re
@@ -135,6 +136,15 @@ DEFAULT_TOOLCHAINS: tuple[ToolchainPolicy, ...] = (
             _rule(K.LINT, "npm", "run", "typecheck"),
             _rule(K.LINT, "npm", "run", "lint"),
             _rule(K.BUILD, "npm", "run", "build"),
+        ),
+    ),
+    ToolchainPolicy(
+        "java",
+        (
+            # Exactly these two Maven invocations, no flag or goal: the container toolchain
+            # supplies MAVEN_ARGS and the environment, the repository cannot add any.
+            _rule(K.BUILD, "mvn", "test-compile"),
+            _rule(K.TEST, "mvn", "test"),
         ),
     ),
 )

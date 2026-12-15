@@ -17,6 +17,7 @@ import pytest
 
 from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
 from ai_code_change_agent.execution.browser.session import BrowserSession
+from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER
 from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
 from ai_code_change_agent.execution.docker.process import SubprocessRunner
 from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
@@ -28,6 +29,7 @@ from tests.support.browser_e2e import ok as docker_ok
 
 pytestmark = pytest.mark.docker
 NODE_IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "ai-code-change-agent/execution-node:0.1.0")
+JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -234,3 +236,63 @@ async def test_the_node_runtime_shares_nothing_with_the_python_and_browser_runti
         await finish(box, handle, sandbox)
     assert box.mine() == []
     assert _docker_run("ps", "-aq", "--filter", f"name={node_name}").stdout.split() == []
+
+
+def _java_sandbox(work: Path) -> str:
+    """A Java sandbox started with the real hardening argv (as the runtime builds it)."""
+    work.mkdir(parents=True)
+    work.chmod(0o777)
+    name = f"aica-sbx-{uuid.uuid4().hex[:8]}-{uuid.uuid4().hex[:12]}"
+    handle = WorkspaceHandle(
+        id="ws-cross-java", request_id=uuid.uuid4(), attempt_id=uuid.uuid4(),
+        repository_id=uuid.uuid4(), profile_version_id=uuid.uuid4(),
+        base_commit_sha="a" * 40, baseline_tree_hash="b" * 64, created_at=datetime.now(UTC),
+    )  # fmt: skip
+    argv = sandbox_run_argv(
+        docker="docker", name=name, image=JAVA_IMAGE, work=work, handle=handle, writable=True,
+        limits=SandboxLimits(memory_mb=512, pids=128, lifetime_seconds=120),
+        uid=4242, gid=4242, toolchain=JAVA_CONTAINER,
+    )  # fmt: skip
+    done = subprocess.run(argv, capture_output=True, text=True, timeout=60, check=False)  # noqa: S603
+    assert done.returncode == 0, done.stderr
+    return name
+
+
+async def test_the_java_runtime_shares_nothing_with_the_python_and_browser_runtimes(
+    tmp_path: Path,
+) -> None:
+    if not os.environ.get("REQUIRE_DOCKER") and not docker_ok("image", "inspect", JAVA_IMAGE):
+        pytest.skip(f"needs the java image {JAVA_IMAGE}")
+    box = Box(tmp_path / "workspaces")
+    handle, sandbox = await started(box)
+    java_name = _java_sandbox(tmp_path / "java-work")
+    try:
+        async with BrowserSession.open(image=BROWSER_IMAGE, runner=SubprocessRunner()) as session:
+            (python_name,) = box.mine()
+            python, java = inspect(python_name), inspect(java_name)
+            browser, proxy = inspect(session.container), inspect(session.proxy_container)
+            others = (python, browser, proxy)
+            for other in others:
+                assert not mounts(java) & mounts(other)
+                assert not networks(java) & networks(other) - {"none"}  # 'none' is no network
+            assert java["Config"]["Labels"]["aica.role"] == python["Config"]["Labels"]["aica.role"]
+            for container in (java, python, browser, proxy):
+                assert not any("docker.sock" in source for source in mounts(container))
+                host = container["HostConfig"]
+                assert not host["Privileged"] and host["NetworkMode"] != "host"
+                assert host["PidMode"] in ("", "private")
+                assert host["IpcMode"] != "host" and not host["IpcMode"].startswith("container:")
+            assert java["HostConfig"]["NetworkMode"] == "none"  # no network at all, like python
+            assert java["Config"]["Image"] == JAVA_IMAGE  # its own image, never another family's
+            # the repository code in the java sandbox cannot reach the browser's proxy
+            for network in proxy["NetworkSettings"]["Networks"].values():
+                reach = (
+                    "import socket,sys; s=socket.socket(); s.settimeout(3); "
+                    f"sys.exit(0 if s.connect_ex(('{network['IPAddress']}', 3128)) == 0 else 7)"
+                )
+                assert _docker_run("exec", java_name, "python3", "-c", reach).returncode == 7
+    finally:
+        _docker_run("rm", "-f", java_name)
+        await finish(box, handle, sandbox)
+    assert box.mine() == []
+    assert _docker_run("ps", "-aq", "--filter", f"name={java_name}").stdout.split() == []

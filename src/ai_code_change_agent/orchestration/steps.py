@@ -77,6 +77,7 @@ from ai_code_change_agent.application.jira.comment_lines import (
     BLOCKED_HINTS,
     NO_EXECUTION_IMAGE,
     PLANNING_BLOCKS,
+    VALIDATION_DEPENDENCY_CODES,
     blocked_by_validation,
     blocked_notice,
     clarification_detail,
@@ -107,6 +108,7 @@ from ai_code_change_agent.application.workspaces.errors import (
     WORKSPACE_LIMIT_HINTS,
     WorkspaceLimitError,
 )
+from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
 from ai_code_change_agent.application.workspaces.models import (
     TreeEntry,
     TreeManifest,
@@ -143,6 +145,7 @@ from ai_code_change_agent.domain.dependencies.manifests import (
     CategorizedDependencies,
     ManifestDiscoveryResult,
 )
+from ai_code_change_agent.domain.dependencies.maven_project import detect_maven_project
 from ai_code_change_agent.domain.dependencies.node_project import (
     detect_node_project,
     has_check_script,
@@ -193,6 +196,7 @@ from ai_code_change_agent.validation.git_inspector import (
     changed_paths,
     changeset,
     expected_manifest,
+    without_generated_output,
 )
 from ai_code_change_agent.validation.rules import TAMPER_RISK
 from ai_code_change_agent.validation.schemas import (
@@ -262,7 +266,13 @@ class SandboxStarter(Protocol):
 
 class Runtime(Protocol):  # the parts of DockerWorkspaceRuntime the steps use
     async def create(self, spec: WorkspaceSpec, baseline: Any) -> WorkspaceHandle: ...
-    async def manifest(self, handle: WorkspaceHandle, tree: Any = "work") -> TreeManifest: ...
+    async def manifest(
+        self,
+        handle: WorkspaceHandle,
+        tree: Any = "work",
+        *,
+        generated: GeneratedOutput | None = None,
+    ) -> TreeManifest: ...
     async def read_file(
         self, handle: WorkspaceHandle, path: str, *, tree: Any = "work", max_bytes: int = 262_144
     ) -> bytes: ...
@@ -337,7 +347,7 @@ MAX_STORED_INVENTORY_CHARS = 64_000
 
 class RepositoryDependenciesDoc(BaseModel):
     source_kind: Literal[
-        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "none"
+        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "pom.xml", "none"
     ] = "none"
     sources: list[str] = Field(default_factory=list)
     requires_python: str | None = None
@@ -349,6 +359,7 @@ class RepositoryDependenciesDoc(BaseModel):
     warnings: list[str] = Field(default_factory=list)  # fixed selection warning codes
     inventory: RepositoryInventory = Field(default_factory=RepositoryInventory)
     node_inputs: str = ""  # base64 so the artifact scanner never reads package names as secrets
+    maven_inputs: str = ""  # the reactor poms of a Maven project, the same way
 
     @classmethod
     def from_result(cls, res: ManifestDiscoveryResult) -> "RepositoryDependenciesDoc":
@@ -367,6 +378,7 @@ class RepositoryDependenciesDoc(BaseModel):
             warnings=list(res.warnings),
             inventory=_storable_inventory(res.inventory),
             node_inputs=res.node_inputs,
+            maven_inputs=res.maven_inputs,
         )
 
     def to_result(self) -> ManifestDiscoveryResult:
@@ -384,6 +396,7 @@ class RepositoryDependenciesDoc(BaseModel):
             warnings=tuple(self.warnings),
             inventory=self.inventory,
             node_inputs=self.node_inputs,
+            maven_inputs=self.maven_inputs,
         )
 
 
@@ -765,12 +778,17 @@ def needs_packages(options: Collection[TaskOption] | None) -> bool:
     return TaskOption.ADD_TESTS in (options or ())
 
 
+def _is_java(profile: RepositoryProfile) -> bool:
+    return profile.toolchains == ("java",)
+
+
 def packages_wanted(options: Collection[TaskOption] | None, profile: RepositoryProfile) -> bool:
     """Whether the attempt may need the repository's packages. Python: only to run tests. A
     toolchain with no test runner (Node) wants them for the checks that run its own scripts
     (typecheck, lint, build), whatever the options: discovery then prepares a bundle only when
-    the repository has such a script (plan step), and later steps follow what discovery stored."""
-    return needs_packages(options) or untestable(profile.toolchains)
+    the repository has such a script (plan step), and later steps follow what discovery stored.
+    Java (Maven) always wants them: every compile and test runs offline against the bundle."""
+    return needs_packages(options) or untestable(profile.toolchains) or _is_java(profile)
 
 
 # A token starts at a boundary (never inside ../x, .github/x, /abs/x, a\x or ~/x, so an unsafe
@@ -1303,6 +1321,16 @@ class CodeChangeSteps:
                         )
                         raise
                     needed = has_check_script(baseline_tree)
+                elif needed and _is_java(profile):
+                    # a Gradle-only repository, a missing or malformed pom: refused before any
+                    # agent run (JAVA_UNSUPPORTED / MANIFEST_INVALID), never silently delivered
+                    try:
+                        await asyncio.to_thread(detect_maven_project, baseline_tree)
+                    except DependencyPolicyError as exc:
+                        _log.warning(
+                            "repository_dependencies_refused", code=exc.code, detail=exc.detail
+                        )
+                        raise
                 discovered = ManifestDiscoveryResult()
                 missing = await self._unobtainable(a) if needed else None
                 if needed and missing is None:
@@ -1595,9 +1623,15 @@ class CodeChangeSteps:
                     raise breach.error()
                 if sandbox.disk_limit_exceeded:
                     raise WorkspaceLimitError
-                ops = changed_paths(
-                    await self._d.runtime.manifest(handle, "baseline"),
-                    await self._d.runtime.manifest(handle, "work"),
+                toolchains = (await self._d.profiles.get(a.profile_version_id)).toolchains
+                base_tree = await self._d.runtime.manifest(handle, "baseline")
+                work_tree = await self._d.runtime.manifest(
+                    handle,
+                    "work",
+                    generated=GeneratedOutput(toolchains, frozenset(base_tree.paths)),
+                )
+                ops = without_generated_output(
+                    changed_paths(base_tree, work_tree), work_tree, toolchains
                 )
                 contents = {
                     p: await self._d.runtime.read_file(
@@ -2284,6 +2318,7 @@ class CodeChangeSteps:
             f"{_blocked_lines(a)}"
             f"{_refusal_lines(a)}"
             f"{_option_lines(a)}"
+            f"{_java_unsupported_lines(a)}"
             f"{await self._delivery_started_line(a)}"
             f"{await self._failure_detail(a)}"
             f"Retryable: {advice}.\n" + _pull_request_line(a, await self._pushed_branch(a))
@@ -2534,7 +2569,7 @@ def _blocked_stage(code: str | None, *, planned: bool = True) -> str:
     """Where a BLOCKED attempt stopped: dependency preparation (any phase), planning (the Story's
     task options, before any plan), preparation (no execution image for the toolchain) or
     validation (everything else)."""
-    if (code or "").startswith(DEPENDENCY_PREFIX):
+    if (code or "").startswith(DEPENDENCY_PREFIX) and code not in VALIDATION_DEPENDENCY_CODES:
         return "dependency preparation"
     if code in PLANNING_BLOCKS and not planned:
         return "planning"
@@ -2546,6 +2581,15 @@ def _refusal_lines(a: CodeChangeAttempt) -> str:
     end BLOCKED, so _blocked_lines does not apply)."""
     code = a.failure_code
     if a.status is not S.FAILED or code not in REFUSAL_CODES or code not in BLOCKED_HINTS:
+        return ""
+    return f"Hint ({code}): {BLOCKED_HINTS[code]}.\n"
+
+
+def _java_unsupported_lines(a: CodeChangeAttempt) -> str:
+    """The hint of a Java repository the platform cannot build (Gradle only, a release above 21,
+    a pom change in the plan); the other dependency codes have none, as before."""
+    code = a.failure_code
+    if code != DependencyFailureCode.JAVA_UNSUPPORTED.value:
         return ""
     return f"Hint ({code}): {BLOCKED_HINTS[code]}.\n"
 
