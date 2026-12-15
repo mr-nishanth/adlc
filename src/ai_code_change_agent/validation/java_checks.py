@@ -130,10 +130,21 @@ def error_text(output: str) -> str:
     return "\n".join(line for line in output.splitlines() if line.startswith(_ERROR_LINE))
 
 
+# Surefire names every class it runs, passing or not, so a new test class is always in the output:
+# only a class that failed can attribute a failure.
+_PROGRESS_LINE = re.compile(r"^\[\w+\] (?:Running \S+|Tests run: \d+, Failures: 0, Errors: 0, .*)$")
+
+
+def _without_progress(output: str) -> str:
+    return "\n".join(line for line in output.splitlines() if not _PROGRESS_LINE.match(line.strip()))
+
+
 def names_changed_file(output: str, changes: Sequence[FileChange]) -> bool:
     """Does the failure output name a file the change added, modified or deleted: by its path, or
     for a Java source by its fully qualified class name (a stack frame, a Surefire result line)?
-    Such a failure is the change's own and is never attributed to the base tree."""
+    Such a failure is the change's own and is never attributed to the base tree. Surefire's
+    `Running <class>` and all-green `Tests run` lines are ignored: they name every class run."""
+    output = _without_progress(output)
     for change in changes:
         names = [re.escape(change.path)]
         source = JAVA_SOURCE.fullmatch(change.path)

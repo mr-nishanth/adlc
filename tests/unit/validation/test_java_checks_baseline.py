@@ -242,6 +242,7 @@ async def test_the_syntax_check_reports_an_unavailable_base(tmp_path: Path) -> N
 
 SRC = FileChange("src/main/java/acca/util/Calculator.java", ChangeOp.MODIFY, b"x")
 POM = FileChange("pom.xml", ChangeOp.MODIFY, b"x")
+NEWTEST = FileChange("src/test/java/acca/util/NewTest.java", ChangeOp.CREATE, b"x")
 GONE = FileChange("mod/src/test/java/acca/GoneTest.java", ChangeOp.DELETE)
 
 
@@ -263,6 +264,26 @@ GONE = FileChange("mod/src/test/java/acca/GoneTest.java", ChangeOp.DELETE)
         ("-- in acca.GoneTest", (GONE,), True),
         ("/workspace/mod/src/test/java/acca/GoneTest.java", (GONE,), True),
         ("anything", (), False),
+        # Surefire progress lines name every class run, a new test class included (M1)
+        ("[INFO] Running acca.util.NewTest", (NEWTEST,), False),
+        (
+            "[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.1 s"
+            " -- in acca.util.NewTest",
+            (NEWTEST,),
+            False,
+        ),
+        (
+            "[INFO] Running acca.util.NewTest\n[ERROR] Tests run: 1, Failures: 1, Errors: 0,"
+            " Skipped: 0 <<< FAILURE! -- in acca.util.NewTest",
+            (NEWTEST,),
+            True,
+        ),
+        (
+            "[INFO] Running acca.util.NewTest\n[INFO] Running acca.LegacyTest\n"
+            "[ERROR] Failures:\n[ERROR]   LegacyTest.old:9 expected 1",
+            (NEWTEST,),
+            False,
+        ),
     ],
 )
 def test_names_changed_file(output: str, changes: tuple[FileChange, ...], expected: bool) -> None:
