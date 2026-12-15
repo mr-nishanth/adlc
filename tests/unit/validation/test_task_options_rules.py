@@ -50,6 +50,37 @@ def test_without_add_tests_any_test_file_change_is_a_violation(op: ChangeOp) -> 
     assert plan_violations(NO_OPTIONS, [(path, op.value)]) == (violation,)
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "src/main/java/acca/CalculatorTest.java",  # by name, outside src/test
+        "CalculatorTests.java",
+        "a/b/CalculatorTestCase.java",
+        "src/main/java/acca/CalculatorIT.java",
+        "a/TestCalculator.java",
+        "src/test/java/acca/Helper.java",  # by place: the 'test' directory rule
+        "mod/src/test/resources/data.json",
+    ],
+)
+def test_java_test_paths(path: str) -> None:
+    assert is_test_path(path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "src/main/java/acca/Audit.java",  # ends in "it", not "IT"
+        "src/main/java/acca/Contest.java",
+        "src/main/java/acca/Calculator.java",
+        "src/main/java/acca/Latest.java",
+        "src/main/java/acca/Test.txt",
+        "src/main/java/acca/MyTestable.java",
+    ],
+)
+def test_java_non_test_paths(path: str) -> None:
+    assert not is_test_path(path)
+
+
 def test_with_add_tests_test_files_may_change() -> None:
     changes = [FileChange("tests/test_new.py", ChangeOp.CREATE, b"")]
     assert changeset_violations(ADD_TESTS, changes) == ()

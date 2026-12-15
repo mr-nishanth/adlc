@@ -3,7 +3,8 @@ model, no command).
 
 Without the "Add tests" task option no test file may be created, modified or deleted (a rename is
 a delete plus a create): `test_*.py`, `*_test.py`, `conftest.py`, `*.test.*`/`*.spec.*` (js,
-jsx, ts, tsx, mjs, cjs, mts, cts) or any file under a `tests/`, `test/` or `__tests__/`
+jsx, ts, tsx, mjs, cjs, mts, cts), `*Test.java`, `*Tests.java`, `*TestCase.java`, `*IT.java`,
+`Test*.java` or any file under a `tests/`, `test/` or `__tests__/`
 directory.
 
 `changeset_violations` judges the real changeset; `plan_violations` judges a plan's paths. Pure
@@ -21,6 +22,9 @@ from ai_code_change_agent.application.workspaces.models import FileChange
 TEST_FILE_CHANGED = "test_file_changed"
 _TEST_DIRS = frozenset({"tests", "test", "__tests__"})
 _JS_TEST_NAME = re.compile(r".\.(test|spec)\.(js|jsx|ts|tsx|mjs|cjs|mts|cts)\Z")
+# Maven's conventions (Surefire's default includes, plus Failsafe's *IT): case-sensitive, because
+# `Audit.java` and `Testimonial.java` differ from `AuditIT.java` only by case.
+JAVA_TEST_NAME = re.compile(r"(?:Test.*|.*(?:Test|Tests|TestCase|IT))\.java\Z")
 
 
 @dataclass(frozen=True)
@@ -34,12 +38,15 @@ class TaskOptionViolation:
 
 def is_test_path(path: str) -> bool:
     """A test file by name (`test_*.py`, `*_test.py`, `conftest.py`, `*.test.*`/`*.spec.*` for
-    js, jsx, ts, tsx, mjs, cjs, mts, cts) or by place (under a `tests/`, `test/` or `__tests__/`
+    js, jsx, ts, tsx, mjs, cjs, mts, cts; `*Test.java`, `*Tests.java`, `*TestCase.java`,
+    `*IT.java`, `Test*.java`, case-sensitive) or by place (under a `tests/`, `test/` or `__tests__/`
     directory); compared case-insensitively."""
     parts = [p.casefold() for p in PurePosixPath(path).parts]
     if not parts:
         return False
     name = parts[-1]
+    if JAVA_TEST_NAME.fullmatch(PurePosixPath(path).name):
+        return True
     if name == "conftest.py" or (
         name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
     ):

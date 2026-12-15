@@ -70,13 +70,32 @@ PYTEST_CONFIG_NAMES = (
 
 # Test-harness files a changeset may touch only when the approved plan names that exact path.
 # Not part of is_protected: a plan that lists one is allowed to change it.
-_HARNESS_CONTROL_NAMES = frozenset(
-    {n for n in PYTEST_CONFIG_NAMES if not n.startswith(".")} | {"conftest.py", "noxfile.py"}
+# Maven's: the build (pom.xml: Surefire's selection, JVM arguments and plugins), JUnit's
+# configuration, the Maven command-line files (inside .mvn, which is protected anyway), TestNG's
+# suite file, and the ServiceLoader files that register a test listener or extension on their own.
+JAVA_HARNESS_CONTROL_NAMES = frozenset(
+    {
+        "pom.xml",
+        "junit-platform.properties",
+        "maven.config",
+        "jvm.config",
+        "extensions.xml",
+        "testng.xml",
+        "org.junit.platform.launcher.testexecutionlistener",
+        "org.junit.platform.launcher.launchersessionlistener",
+        "org.junit.jupiter.api.extension.extension",
+    }
+)
+_HARNESS_CONTROL_NAMES = (
+    frozenset({n for n in PYTEST_CONFIG_NAMES if not n.startswith(".")})
+    | {"conftest.py", "noxfile.py"}
+    | JAVA_HARNESS_CONTROL_NAMES
 )
 
 
 def is_test_harness_control(path: str) -> bool:
-    """conftest.py at any depth, and the named pytest/tox/nox/packaging control files."""
+    """conftest.py at any depth, the named pytest/tox/nox/packaging control files, and the Maven
+    and JUnit control files (pom.xml and the files above)."""
     return PurePosixPath(path).name.lower() in _HARNESS_CONTROL_NAMES
 
 
