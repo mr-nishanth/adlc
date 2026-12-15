@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "profile": "java",
+  "repository": "ghcr.io/mr-nishanth/acca-execution-java",
+  "digest": "sha256:3bcf37f34f3f59da25fe78cf9d412064594a2a7583f63275a21968fa0eed5230",
+  "platform": "linux/amd64",
+  "image_id": "sha256:101b9b41c0c629568ec933653d7f0630fa8b35666935669005bf28f878dd8344",
+  "source_commit": "3b589a96a7c3cab2700ddb0ae4777fb76c711336",
+  "build_run": "https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/49526123439"
+}

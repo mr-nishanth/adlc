@@ -1,13 +1,13 @@
 # Graph Report - ai-code-change-agent
 
 ## Corpus Check
-- 786 files · ~726,067 words
+- 787 files · ~726,085 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 
 ## Summary
-- 16170 nodes · 54900 edges · 434 communities (339 shown, 95 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8922 edges (avg confidence: 0.92)
+- 16170 nodes · 54899 edges · 434 communities (339 shown, 95 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8921 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -89,7 +89,7 @@
 - StoryContext
 - MetadataVerifier
 - stores.py
-- ManifestError
+- release_manifest.py
 - sandbox.py
 - browser_tools.py
 - test_browser_e2e_offline.py
@@ -726,8 +726,8 @@ Nodes (32): attested_files(), _https_fetch(), _is_tls_failure(), MetadataVerifie
 Cohesion: 0.06
 Nodes (24): ProviderRepositoryState, RepositoryAccessError, _NoToken, GitHubRequestBudgetError, http_date_epoch(), job_grants(), response_message(), _body() (+16 more)
 
-### Community 78 - "ManifestError"
-Cohesion: 0.07
+### Community 78 - "release_manifest.py"
+Cohesion: 0.06
 Nodes (37): docker_client_env(), image_label(), _ImageManifest, JavaReleaseManifest, _load(), load_java_release_manifest(), load_node_release_manifest(), load_release_manifest() (+29 more)
 
 ### Community 79 - "sandbox.py"

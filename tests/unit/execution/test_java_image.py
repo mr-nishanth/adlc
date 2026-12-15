@@ -228,12 +228,12 @@ def test_a_java_manifest_names_the_immutable_reference(tmp_path: Path) -> None:
     assert arm.platform == "linux/arm64"
 
 
-def test_the_java_manifest_is_only_written_after_a_real_publish() -> None:
+def test_the_committed_java_manifest_pins_the_published_linux_amd64_image() -> None:
     assert DEFAULT_JAVA_MANIFEST == ROOT / "release" / "java-image.json"
-    assert not DEFAULT_JAVA_MANIFEST.exists()
-    with pytest.raises(ManifestError) as err:
-        load_java_release_manifest()
-    assert err.value.code == "manifest_missing"
+    manifest = load_java_release_manifest()
+    assert manifest.platform == "linux/amd64"
+    assert manifest.reference.startswith("ghcr.io/")
+    assert re.search(r"@sha256:[0-9a-f]{64}$", manifest.reference)
 
 
 def test_a_missing_java_manifest_is_refused(tmp_path: Path) -> None:
