@@ -194,7 +194,7 @@ class CategorizedDependencies:
 @dataclass(frozen=True)
 class ManifestDiscoveryResult:
     source_kind: Literal[
-        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "none"
+        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "pom.xml", "none"
     ] = "none"
     sources: tuple[str, ...] = ()
     requires_python: str | None = None
@@ -208,6 +208,8 @@ class ManifestDiscoveryResult:
     # npm only: the project files `npm ci` is run from (an opaque, compressed blob), carried to the
     # step that prepares the bundle, which has no repository checkout. Empty for Python.
     node_inputs: str = ""
+    # Maven only: the reactor poms `mvn` is prepared from, in the same form (compressed blob).
+    maven_inputs: str = ""
 
 
 class _RepoReader(InventoryReader, Protocol):

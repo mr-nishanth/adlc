@@ -337,7 +337,7 @@ MAX_STORED_INVENTORY_CHARS = 64_000
 
 class RepositoryDependenciesDoc(BaseModel):
     source_kind: Literal[
-        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "none"
+        "uv.lock", "pyproject.toml", "requirements.txt", "package-lock.json", "pom.xml", "none"
     ] = "none"
     sources: list[str] = Field(default_factory=list)
     requires_python: str | None = None
@@ -349,6 +349,7 @@ class RepositoryDependenciesDoc(BaseModel):
     warnings: list[str] = Field(default_factory=list)  # fixed selection warning codes
     inventory: RepositoryInventory = Field(default_factory=RepositoryInventory)
     node_inputs: str = ""  # base64 so the artifact scanner never reads package names as secrets
+    maven_inputs: str = ""  # the reactor poms of a Maven project, the same way
 
     @classmethod
     def from_result(cls, res: ManifestDiscoveryResult) -> "RepositoryDependenciesDoc":
@@ -367,6 +368,7 @@ class RepositoryDependenciesDoc(BaseModel):
             warnings=list(res.warnings),
             inventory=_storable_inventory(res.inventory),
             node_inputs=res.node_inputs,
+            maven_inputs=res.maven_inputs,
         )
 
     def to_result(self) -> ManifestDiscoveryResult:
@@ -384,6 +386,7 @@ class RepositoryDependenciesDoc(BaseModel):
             warnings=tuple(self.warnings),
             inventory=self.inventory,
             node_inputs=self.node_inputs,
+            maven_inputs=self.maven_inputs,
         )
 
 
