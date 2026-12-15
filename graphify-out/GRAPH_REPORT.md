@@ -1,13 +1,13 @@
 # Graph Report - ai-code-change-agent
 
 ## Corpus Check
-- 789 files · ~729,289 words
+- 789 files · ~729,445 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 
 ## Summary
-- 16246 nodes · 55147 edges · 432 communities (332 shown, 100 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8955 edges (avg confidence: 0.92)
+- 16246 nodes · 55151 edges · 432 communities (332 shown, 100 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8959 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -42,8 +42,8 @@
 - test_session.py
 - Decision
 - test_pipeline_floci.py
-- dynamo.py
 - agent.py
+- dynamo.py
 - test_token_estimate.py
 - ReviseHandler
 - BrowserSession
@@ -67,7 +67,6 @@
 - browser/test_evidence.py
 - DependencyFailureCode
 - make_rig
-- ImplementationPlan
 - _Scanner
 - StoryContext
 - test_proxy.py
@@ -85,6 +84,7 @@
 - DurableJiraReporter
 - re
 - DynamoSqsJobQueue
+- ImplementationPlan
 - templates.py
 - S3ArtifactStore
 - DestinationPolicy
@@ -493,7 +493,7 @@ Nodes (89): RecordingReporter, Ctx, delivered(), paused_at_final(), test_a_block
 
 ### Community 20 - "test_coding_agent.py"
 Cohesion: 0.04
-Nodes (75): AgentRunError, CodingAgent, CodingAgentConfig, build_fallback_model(), anthropic_over_fake_http(), client(), handle(), looping() (+67 more)
+Nodes (76): 6.5 Model providers, AgentRunError, CodingAgent, CodingAgentConfig, build_fallback_model(), anthropic_over_fake_http(), client(), handle() (+68 more)
 
 ### Community 21 - "test_slice5_security_fixes.py"
 Cohesion: 0.03
@@ -535,13 +535,13 @@ Nodes (82): Decision, class_source_path(), ClassCounts, _count(), fresh_reports(
 Cohesion: 0.04
 Nodes (59): install(), docker(), Resources, KillOnFirstCall, main(), all_s3_objects(), assert_token_never_stored(), change_items() (+51 more)
 
-### Community 31 - "dynamo.py"
+### Community 31 - "agent.py"
+Cohesion: 0.03
+Nodes (38): 6.4 The Deep Agent, 6.7 Tracing, 6. Agent orchestration, Failure policy, Known live-provider limits (not verified live), Multimodal Jira attachments (design), Not in scope, Provider representation (+30 more)
+
+### Community 32 - "dynamo.py"
 Cohesion: 0.03
 Nodes (49): e2e_ready(), _empty_bucket(), pytest_collection_modifyitems(), resources(), skip_reason(), _docker(), docker_ready(), pytest_collection_modifyitems() (+41 more)
-
-### Community 32 - "agent.py"
-Cohesion: 0.03
-Nodes (38): 6.4 The Deep Agent, 6.5 Model providers, 6.7 Tracing, 6. Agent orchestration, Failure policy, Known live-provider limits (not verified live), Multimodal Jira attachments (design), Not in scope (+30 more)
 
 ### Community 33 - "test_token_estimate.py"
 Cohesion: 0.03
@@ -635,77 +635,77 @@ Nodes (54): _bound(), _check_engines(), detect_node_project(), has_check_script(
 Cohesion: 0.08
 Nodes (48): make_rig(), _container(), durable(), FakePreparer, kinds(), plan_with(), _quality_profile(), run() (+40 more)
 
-### Community 56 - "ImplementationPlan"
-Cohesion: 0.05
-Nodes (29): 4.7 Checkpoints and S3 offload, 9.4 Configuration (approved), Compatibility test, AgentRunUsage, ImplementationPlan, ImplementationReport, PlannedChange, DockerSandbox (+21 more)
-
-### Community 57 - "_Scanner"
+### Community 56 - "_Scanner"
 Cohesion: 0.06
 Nodes (17): ExcludedPath, _Facts, InventoryReader, _join(), load_ini(), _load_json(), _load_toml(), _manifest_root() (+9 more)
 
-### Community 58 - "StoryContext"
+### Community 57 - "StoryContext"
 Cohesion: 0.07
 Nodes (50): 7.4.7 Tests are opt-in, Do the role and description reach the agent?, MultiRepoBrief, StoryContext, _attachments_text(), _browser_block(), implementation_system(), implementation_task() (+42 more)
 
-### Community 59 - "test_proxy.py"
+### Community 58 - "test_proxy.py"
 Cohesion: 0.08
 Nodes (44): BrowserProxy, main(), fake_dns(), fetch(), get(), make_proxy(), make(), ok() (+36 more)
 
-### Community 60 - "test_dependency_inventory.py"
+### Community 59 - "test_dependency_inventory.py"
 Cohesion: 0.08
 Nodes (61): _bytes(), _codes(), _config(), _dump(), _excluded(), inventory_dependency_files(), _lock(), _manifest() (+53 more)
 
-### Community 61 - "test_browser_e2e_offline.py"
+### Community 60 - "test_browser_e2e_offline.py"
 Cohesion: 0.07
 Nodes (38): credentials_file(), FakeSession, image_sha(), OfflineProvider, passwords(), RealPlanner, scope_of(), status() (+30 more)
 
-### Community 62 - "uuid"
+### Community 61 - "uuid"
 Cohesion: 0.07
 Nodes (27): ArtifactError, ArtifactIntegrityError, ArtifactNotFoundError, ArtifactStorageError, ArtifactTooLargeError, decode_meta(), encode_meta(), ensure_private_root() (+19 more)
 
-### Community 63 - "orchestration/intake.py"
+### Community 62 - "orchestration/intake.py"
 Cohesion: 0.05
 Nodes (26): 3.3 Intake job (`code_change.intake`), 6.1 LangGraph workflow graph, Decision, RepositoryAccess, ReportRetryableError, ResolutionRetryableError, live_guidance(), _failed() (+18 more)
 
-### Community 64 - "BaselineError"
+### Community 63 - "BaselineError"
 Cohesion: 0.08
 Nodes (26): opaque_reason(), OpaqueEntry, ProviderRepository, VerifiedBaseline, BaselineError, BaselineFile, VerifiedBaselineSource, _Entry (+18 more)
 
-### Community 65 - "main.py"
+### Community 64 - "main.py"
 Cohesion: 0.07
 Nodes (32): add_acceptance_parser(), add_github_parser(), build_parser(), main(), add_mappings_parser(), _run(), run_mappings(), RepositoryMapping (+24 more)
 
-### Community 66 - "AttemptStatus"
+### Community 65 - "AttemptStatus"
 Cohesion: 0.09
 Nodes (46): AttemptStatus, _patch_baseline_files(), _java_rig(), test_a_maven_project_discovers_and_prepares_its_bundle_without_any_task_option(), test_an_unsupported_java_project_is_blocked_before_any_agent_work(), FakeNodePreparer, _node_rig(), _plan() (+38 more)
 
-### Community 67 - "Worker"
+### Community 66 - "Worker"
 Cohesion: 0.05
 Nodes (12): 8.1 State machine, JobQueue, _cancelled_by(), _code(), _correlation_ids(), _lost(), Worker, test_a_dead_hook_cut_off_by_the_maintenance_budget_counts_as_a_failure() (+4 more)
 
-### Community 68 - "ReferenceRefusedError"
+### Community 67 - "ReferenceRefusedError"
 Cohesion: 0.06
 Nodes (37): ReferenceDocument, ReferenceRefusedError, address_is_public(), HttpReferenceFetcher, _resolve(), fetcher(), ok(), test_a_configured_redirect_limit_is_honoured() (+29 more)
 
-### Community 69 - "test_workspace_reaper.py"
+### Community 68 - "test_workspace_reaper.py"
 Cohesion: 0.07
 Nodes (37): JobLease, LeaseState, OwnerState, quarantine_removable(), StoreOwnershipReader, Attempts, Clock, Docker (+29 more)
 
-### Community 70 - "test_baseline_reader.py"
+### Community 69 - "test_baseline_reader.py"
 Cohesion: 0.09
 Nodes (55): blob_bytes(), git(), reader_rig(), ReaderRig, fails(), listing(), prefix(), retar() (+47 more)
 
-### Community 71 - "DurableJiraReporter"
+### Community 70 - "DurableJiraReporter"
 Cohesion: 0.04
 Nodes (30): 10. Artifact storage, 11.1 Request lifecycle, 11.2 Job lifecycle (`JobStatus`), 11.3 Attempt lifecycle (`AttemptStatus`), 11.4 Durable Jira report lifecycle (`ReportState`), 11. State machines, 13. CLI reference, 14. Observability (+22 more)
 
-### Community 72 - "re"
+### Community 71 - "re"
 Cohesion: 0.05
 Nodes (46): _release(), approval_delete_statements(), delete_item_permitted(), test_the_function_environment_passes_every_lambda_setting_it_needs(), test_the_webhook_secret_comes_from_secrets_manager_only(), test_terraform_decodes_the_same_schema_files(), allowed(), run_prepare() (+38 more)
 
-### Community 73 - "DynamoSqsJobQueue"
+### Community 72 - "DynamoSqsJobQueue"
 Cohesion: 0.08
 Nodes (16): _code(), _Duplicate, DynamoSqsJobQueue, _ids(), _job_id(), job_id_of_message(), _owned_by(), _seconds_until() (+8 more)
+
+### Community 73 - "ImplementationPlan"
+Cohesion: 0.05
+Nodes (28): 4.7 Checkpoints and S3 offload, 9.4 Configuration (approved), Compatibility test, AgentRunUsage, ImplementationPlan, ImplementationReport, PlannedChange, Agent (+20 more)
 
 ### Community 74 - "templates.py"
 Cohesion: 0.05
@@ -1747,7 +1747,7 @@ Nodes (3): ADR-020: Repository registry removed, Consequences, Context
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Settings` connect `composition.py` to `typing`, `test_webhook_ingress_policy.py`, `test_settings_docs.py`, `publish_rig`, `CheckKind`, `deploy_webhook_lambda_floci.py`, `test_usage_items.py`, `test_run_issue.py`, `safety.py`, `test_coding_agent.py`, `test_default_on.py`, `test_execution_image.py`, `test_transient_step_errors.py`, `run`, `config.py`, `test_portable_paths.py`, `test_pipeline_floci.py`, `dynamo.py`, `test_image_identity.py`, `test_resolver_tls.py`, `test_the_session_cost_summary_runs_before_the_worker_executor_shuts_down`, `test_settings.py`, `test_checkpointer_dynamo.py`, `GitHub setup (personal access token)`, `test_slice4_config.py`, `CliStores`, `test_lambda_handler.py`, `test_errors.py`, `unit/test_composition.py`, `test_maven_dependency_preparer.py`, `test_release_enforcement.py`, `test_browser_e2e_offline.py`, `main.py`, `GateStatus`, `DurableJiraReporter`, `test_safety.py`, `pipeline.py`, `re`, `S3ArtifactStore`, `DestinationPolicy`, `clients.py`, `test_browser_release.py`, `cli.py`, `test_operations.py`, `FakeGitHub`, `test_agent_integration.py`, `test_private_policy.py`, `test_reference_hosts.py`, `test_llm_provider.py`, `test_pipeline.py`, `lambda_handler.py`, `test_java_image.py`, `run_issue.py`, `test_node_image.py`, `test_checkpointer.py`, `Rejection`, `env_contract.py`, `coordinator.py`, `collector.py`, `test_webhook_items.py`?**
+- **Why does `Settings` connect `composition.py` to `typing`, `test_webhook_ingress_policy.py`, `test_settings_docs.py`, `publish_rig`, `CheckKind`, `deploy_webhook_lambda_floci.py`, `test_usage_items.py`, `test_run_issue.py`, `safety.py`, `test_coding_agent.py`, `test_default_on.py`, `test_execution_image.py`, `test_transient_step_errors.py`, `run`, `config.py`, `test_portable_paths.py`, `test_pipeline_floci.py`, `test_image_identity.py`, `dynamo.py`, `test_resolver_tls.py`, `test_the_session_cost_summary_runs_before_the_worker_executor_shuts_down`, `test_settings.py`, `test_checkpointer_dynamo.py`, `GitHub setup (personal access token)`, `test_slice4_config.py`, `CliStores`, `test_lambda_handler.py`, `test_errors.py`, `unit/test_composition.py`, `test_maven_dependency_preparer.py`, `test_release_enforcement.py`, `test_browser_e2e_offline.py`, `main.py`, `GateStatus`, `DurableJiraReporter`, `re`, `test_safety.py`, `pipeline.py`, `S3ArtifactStore`, `DestinationPolicy`, `clients.py`, `test_browser_release.py`, `cli.py`, `test_operations.py`, `FakeGitHub`, `test_agent_integration.py`, `test_private_policy.py`, `test_reference_hosts.py`, `test_llm_provider.py`, `test_pipeline.py`, `lambda_handler.py`, `test_java_image.py`, `run_issue.py`, `test_node_image.py`, `test_checkpointer.py`, `Rejection`, `env_contract.py`, `coordinator.py`, `collector.py`, `test_webhook_items.py`?**
   _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Are the 207 inferred relationships involving `Settings` (e.g. with `2.3 Configuration loading` and `Configuration (environment contract)`) actually correct?**
   _`Settings` has 207 INFERRED edges - model-reasoned connections that need verification._
