@@ -1,4 +1,6 @@
-# AI Code Change Agent
+# ADLC
+
+ADLC is the product name; the Python package keeps the name `ai_code_change_agent` while the repository is `adlc`.
 
 Turns a Jira issue into a **draft pull request** on your Python repository (or, optionally, a JavaScript/TypeScript npm repository, see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md), or a Java Maven repository, see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md)). An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
 
@@ -86,7 +88,7 @@ Last updated 2026-12-13.
 A ticked box means it was seen working.
 
 - [x] Full test suite: 7404 passed, 0 failed, coverage 94.46%, threshold 90 (controller run, 2026-12-13, local Floci and Docker; not re-run for this review)
-- [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/ai-code-change-agent/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py` (run id not recorded in the repository). Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
+- [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/adlc/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py` (run id not recorded in the repository). Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
 - [x] Documentation checked against the code (2026-12-11); live, AWS and external claims were not re-checked
 - [x] Issue to draft PR, end to end, on local Floci with the worker on a Floci EC2 instance and a real model (Claude Haiku): signed webhook (forwarded locally, because Jira cannot reach a laptop), API Gateway, Lambda, DynamoDB, SQS, EC2 worker, Docker sandbox, agent, validation (39 tests), draft PR, Jira comment. About 2 minutes and USD 0.014
 - [x] `make aws-local-test`: Terraform apply, smoke checks, destroy

@@ -2137,7 +2137,7 @@ class CodeChangeSteps:
             a = await self._attempt(attempt_id)
         if a.is_revision:
             text = (
-                f"AI Code Change Agent updated draft pull request {result.pr_url} for "
+                f"ADLC updated draft pull request {result.pr_url} for "
                 f"{request.jira_issue_key} with review feedback (revision {a.revision_number} of "
                 f"at most {self._d.max_review_revisions}).\n"
                 f"Repository: {await self._repository_name(a)}\n"
@@ -2154,7 +2154,7 @@ class CodeChangeSteps:
             await self._revision_final(a)
             return StepResult(a.status.value)
         text = (
-            f"AI Code Change Agent created a draft pull request for {request.jira_issue_key}.\n"
+            f"ADLC created a draft pull request for {request.jira_issue_key}.\n"
             f"Repository: {await self._repository_name(a)}\n"
             f"Branch: {manifest.branch}\n"
             f"Draft PR: {result.pr_url}\n"
@@ -2313,7 +2313,7 @@ class CodeChangeSteps:
         )
         request = await self._d.changes.get_request(a.request_id)
         return (
-            f"AI Code Change Agent could not complete {request.jira_issue_key}.\n"
+            f"ADLC could not complete {request.jira_issue_key}.\n"
             f"Repository: {await self._repository_name(a)}\n"
             f"Outcome: {a.status.value} at the {stage} stage (attempt {a.number}, {a.id}).\n"
             f"Reason: {reason}\n"
@@ -2574,7 +2574,7 @@ def _revision_failure_text(a: CodeChangeAttempt, issue_key: str, text: str) -> s
         )
     return "\n".join(
         [
-            f"AI Code Change Agent could not apply review feedback (revision {a.revision_number}) "
+            f"ADLC could not apply review feedback (revision {a.revision_number}) "
             f"to pull request {a.pr_url} for {issue_key}.",
             *kept,
             status,
@@ -2684,7 +2684,7 @@ def _minimal_failure_text(a: CodeChangeAttempt, issue_key: str, branch: str | No
     """The failure comment from the attempt record alone (its detail could not be read)."""
     advice = _EXHAUSTED_ADVICE if a.failure_code == JOB_ATTEMPTS_EXHAUSTED else _FIX_FIRST
     return (
-        f"AI Code Change Agent could not complete {issue_key}.\n"
+        f"ADLC could not complete {issue_key}.\n"
         f"Outcome: {a.status.value} (attempt {a.number}, {a.id}).\n"
         f"Reason: {a.failure_code or a.status.value.lower()}\n"
         f"{_blocked_lines(a)}"

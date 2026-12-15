@@ -69,7 +69,7 @@
 
 ## task_report 00000000-0000-0000-0000-000000000c12
 ========================================================
-AI CODE CHANGE AGENT - TASK COST REPORT (LLM API cost only)
+ADLC - TASK COST REPORT (LLM API cost only)
 ========================================================
 Jira Issue       : SHOP-1
 Attempt          : 2 (00000000-0000-0000-0000-000000000c12)
@@ -101,7 +101,7 @@ Pricing          : anthropic-2026-11
 
 ## task_report 00000000-0000-0000-0000-000000000c11
 ========================================================
-AI CODE CHANGE AGENT - TASK COST REPORT (LLM API cost only)
+ADLC - TASK COST REPORT (LLM API cost only)
 ========================================================
 Jira Issue       : SHOP-1
 Attempt          : 1 (00000000-0000-0000-0000-000000000c11)
@@ -131,7 +131,7 @@ Pricing          : anthropic-2026-11
 
 ## task_report 00000000-0000-0000-0000-000000000c22
 ========================================================
-AI CODE CHANGE AGENT - TASK COST REPORT (LLM API cost only)
+ADLC - TASK COST REPORT (LLM API cost only)
 ========================================================
 Jira Issue       : SHOP-2
 Attempt          : 2 (00000000-0000-0000-0000-000000000c22)
@@ -163,7 +163,7 @@ Pricing          : anthropic-2026-11
 
 ## task_report 00000000-0000-0000-0000-000000000cff
 ========================================================
-AI CODE CHANGE AGENT - TASK COST REPORT (LLM API cost only)
+ADLC - TASK COST REPORT (LLM API cost only)
 ========================================================
 Jira Issue       : -
 Attempt          : 00000000-0000-0000-0000-000000000cff

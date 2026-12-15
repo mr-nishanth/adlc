@@ -1,4 +1,4 @@
-"""Typed settings: the environment variable contract of the AI Code Change Agent.
+"""Typed settings: the environment variable contract of ADLC.
 
 Every variable is documented in .env.example and docs/CONFIGURATION.md. Secrets (the GitHub
 fine-grained PAT, Jira and model keys...) are SecretStr and never logged.

@@ -73,7 +73,7 @@ def build_pull_request(
         ("Changeset SHA-256", manifest.changeset_sha256),
         ("Validation report SHA-256", manifest.validation_report_sha256),
     ]
-    lines = ["## AI Code Change Agent", ""]
+    lines = ["## ADLC", ""]
     if untested:
         if report.unobtainable is None:
             ran, untouched, advice = (

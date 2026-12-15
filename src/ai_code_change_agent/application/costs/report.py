@@ -106,7 +106,7 @@ def task_report(
     t = totals(r.record for r in mine)
     lines = [
         RULE,
-        "AI CODE CHANGE AGENT - TASK COST REPORT (LLM API cost only)",
+        "ADLC - TASK COST REPORT (LLM API cost only)",
         RULE,
         _line("Jira Issue", issue or "-"),
         _line("Attempt", f"{head.attempt_number} ({attempt_id})" if head else str(attempt_id)),

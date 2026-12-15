@@ -1,6 +1,6 @@
 # How the project works (end to end)
 
-AI Code Change Agent turns a Jira issue into reviewed-ready **draft pull requests**. It uses one LangGraph workflow, one Deep Agent (the coding agent) and one independent Python validation engine. No PR is ever merged automatically.
+ADLC turns a Jira issue into reviewed-ready **draft pull requests**. It uses one LangGraph workflow, one Deep Agent (the coding agent) and one independent Python validation engine. No PR is ever merged automatically.
 
 ## Components
 

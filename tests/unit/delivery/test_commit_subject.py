@@ -81,7 +81,7 @@ def test_a_trailing_period_is_dropped() -> None:
     assert commit_subject(KEY, "renamed x.", ONE) == "ADLC-22 : renamed x"
 
 
-_GENERIC = ("implement Jira issue", "AI Code Change Agent change", "(attempt", "review revision")
+_GENERIC = ("implement Jira issue", "ADLC change", "(attempt", "review revision")
 
 
 @pytest.mark.parametrize(

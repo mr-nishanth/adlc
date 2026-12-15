@@ -1,4 +1,4 @@
-# AI Code Change Agent: High-Level Design
+# ADLC: High-Level Design
 
 Last verified against commit `1a6e4a9` (main). Code is the source of truth; where this document and the code disagree, the code wins. Statements that cannot be proven from the repository are marked **UNVERIFIED**.
 

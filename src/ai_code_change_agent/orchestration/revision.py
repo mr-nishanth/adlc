@@ -491,7 +491,7 @@ class ReviseHandler:
             code = reason.value
         extra = f" ({detail})" if detail else ""
         return (
-            f"AI Code Change Agent did not run the review revision requested in comment "
+            f"ADLC did not run the review revision requested in comment "
             f"{revision.comment_id} on {revision.jira_issue_key}.\n"
             f"Reason: {code}: {why}{extra}.\n"
             "The pull request was not changed."

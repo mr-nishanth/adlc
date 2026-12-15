@@ -351,7 +351,7 @@ def _repository_text(issue_key: str, code: str, detail: str, advice: str | None)
     and what to fix. Never Story text that failed validation, never a token."""
     reason = f"{code} ({detail})" if detail and detail != code else code
     return (
-        f"AI Code Change Agent could not start {issue_key}.\nReason: {reason}.\n"
+        f"ADLC could not start {issue_key}.\nReason: {reason}.\n"
         f"Fix: {advice or 'start the Summary with [keyword], then the task title'}\n"
         "Retryable: no, the cause must be fixed first."
     )
@@ -371,7 +371,7 @@ def _retries_exhausted_text(
     else:
         reason = f"GitHub's API was still unavailable or rate limited after {attempts} attempts"
     return (
-        f"AI Code Change Agent could not start {issue_key}.\nReason: {code} ({result.detail}): "
+        f"ADLC could not start {issue_key}.\nReason: {code} ({result.detail}): "
         f"{reason}.\nFix: {result.advice or 'wait, then file the issue again'} File a new issue "
         "after that time (this one will not start again). If this repeats, run fewer issues at "
         "once or lower GITHUB_MAX_REQUESTS_PER_JOB.\n"
@@ -382,10 +382,7 @@ def _retries_exhausted_text(
 def _not_started(
     issue_key: str, reason: str, *, advice: str = "no, the cause must be fixed first"
 ) -> str:
-    return (
-        f"AI Code Change Agent could not start {issue_key}.\nReason: {reason}.\n"
-        f"Retryable: {advice}."
-    )
+    return f"ADLC could not start {issue_key}.\nReason: {reason}.\nRetryable: {advice}."
 
 
 class ChildHandler:

@@ -154,7 +154,7 @@ class ResolutionRetryableError(Exception):
 
 def _blocked_report(issue_key: str, problems: list[str]) -> str:
     return (
-        f"AI Code Change Agent could not start {issue_key} (multi-repository).\n"
+        f"ADLC could not start {issue_key} (multi-repository).\n"
         "Nothing was cloned, changed or published: every repository is checked before any of "
         "them starts, and one that fails stops them all. Fix the issue or the credentials:\n"
         + "\n".join(f"- {p}" for p in problems)
@@ -428,7 +428,7 @@ class Coordinator:
         self, parent: Parent, children: list[Child], issue_key: str, *, marker: str | None = None
     ) -> str:
         lines = [
-            f"AI Code Change Agent Execution: {parent.status.value}",
+            f"ADLC Execution: {parent.status.value}",
             f"Issue: {issue_key}",
             "",
             "Repositories:",
