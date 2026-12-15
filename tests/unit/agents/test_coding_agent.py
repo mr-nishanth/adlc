@@ -769,6 +769,9 @@ async def test_a_provider_400_that_no_attachment_explains_still_fails(tmp_path: 
         )
 
 
+SUBJECT = "changed method name from load_ro to load_arc_ro"
+
+
 def report_answer(
     model: str, subject: str | None, n: int, outcome: str = "implemented"
 ) -> httpx2.Response:
@@ -864,18 +867,11 @@ async def test_a_plan_is_native_structured_output_on_every_model(
     assert_native_structured_output(bodies[0], "ImplementationPlan")
 
 
-@pytest.mark.parametrize(
-    "model",
-    [
-        "us.anthropic.claude-sonnet-5-5-v1:0",
-        "us.anthropic.claude-opus-5-5-v1:0",
-        "us.anthropic.claude-haiku-5-5-v1:0",
-    ],
-)
-async def test_bedrock_asks_for_native_structured_output_too(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str
-) -> None:
-    """Bedrock Converse (staging and production): outputConfig, never a forced toolChoice."""
+def bedrock_over_fake_transport(
+    monkeypatch: pytest.MonkeyPatch, model: str, answers: Any
+) -> tuple[BaseChatModel, list[dict[str, Any]]]:
+    """A real ChatBedrockConverse whose Converse requests are recorded (the exact body boto sends)
+    and answered with the next text of `answers`."""
     from botocore.awsrequest import AWSResponse  # type: ignore[import-untyped]
 
     from ai_code_change_agent.core.config import Settings
@@ -901,9 +897,7 @@ async def test_bedrock_asks_for_native_structured_output_too(
     def send(request: Any, **_: object) -> AWSResponse:
         sent.append(json.loads(request.body))
         answer = {
-            "output": {
-                "message": {"role": "assistant", "content": [{"text": PLAN.model_dump_json()}]}
-            },
+            "output": {"message": {"role": "assistant", "content": [{"text": next(answers)}]}},
             "stopReason": "end_turn",
             "usage": {"inputTokens": 10, "outputTokens": 10, "totalTokens": 20},
             "metrics": {"latencyMs": 1},
@@ -916,14 +910,107 @@ async def test_bedrock_asks_for_native_structured_output_too(
     )
     chat = build_chat_model(settings)
     chat.client.meta.events.register("before-send.bedrock-runtime.Converse", send)  # type: ignore[attr-defined]
+    return chat, sent
+
+
+# Keywords outside the structured-outputs JSON Schema subset (AWS Bedrock user guide "Get
+# validated JSON results from models", platform.claude.com structured-outputs "JSON Schema
+# limitations"): Bedrock answers any of them with a 400 ValidationException.
+UNSUPPORTED = {
+    "minLength", "maxLength", "maxItems", "minimum", "maximum", "exclusiveMinimum",
+    "exclusiveMaximum", "multipleOf", "oneOf", "not", "uniqueItems", "minProperties",
+    "maxProperties", "patternProperties", "if", "then", "else",
+}  # fmt: skip
+
+
+def assert_bedrock_accepts(body: dict[str, Any], name: str) -> None:
+    """The schema actually sent stays inside the subset and limits Bedrock documents."""
+    block = body["outputConfig"]["textFormat"]["structure"]["jsonSchema"]
+    assert block["name"] == name
+    schema = json.loads(block["schema"])
+    optional = unions = 0
+
+    def walk(node: Any) -> None:
+        nonlocal optional, unions
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        if not isinstance(node, dict):
+            return
+        assert not UNSUPPORTED & node.keys(), sorted(UNSUPPORTED & node.keys())
+        assert node.get("minItems", 0) in (0, 1)
+        if node.get("type") == "object":
+            assert node.get("additionalProperties") is False
+            optional += len(node.get("properties", {}).keys() - set(node.get("required", [])))
+        for key, value in node.items():
+            if key == "properties":
+                for prop in value.values():
+                    unions += "anyOf" in prop or isinstance(prop.get("type"), list)
+                    walk(prop)
+            elif key != "enum":
+                walk(value)
+
+    walk(schema)
+    assert optional <= 12 and unions <= 16  # Bedrock's documented schema limits
+
+
+BEDROCK_MODELS = [
+    "us.anthropic.claude-sonnet-5-5",
+    "us.anthropic.claude-opus-5-5",
+    "us.anthropic.claude-haiku-5-5",
+]
+
+
+@pytest.mark.parametrize("model", BEDROCK_MODELS)
+async def test_bedrock_gets_a_plan_schema_it_accepts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str
+) -> None:
+    """Bedrock Converse (staging and production): outputConfig with a schema inside Bedrock's
+    subset, never a forced toolChoice."""
+    chat, sent = bedrock_over_fake_transport(monkeypatch, model, iter([PLAN.model_dump_json()]))
     plan = await CodingAgent(chat).plan(STORY, sandbox(tmp_path, False), thread_id="t")
     assert plan == PLAN and len(sent) == 1
-    assert "outputConfig" in sent[0]
+    assert_bedrock_accepts(sent[0], "ImplementationPlan")
     assert sent[0].get("toolConfig", {}).get("toolChoice", {}).keys() <= {"auto"}
     tools = {
         t.get("toolSpec", {}).get("name") for t in sent[0].get("toolConfig", {}).get("tools", [])
     }
     assert "ImplementationPlan" not in tools
+
+
+@pytest.mark.parametrize("model", BEDROCK_MODELS)
+async def test_bedrock_gets_a_report_schema_it_accepts_and_limits_stay_local(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str
+) -> None:
+    """maxLength is not sent, so the provider may return a longer value: local validation still
+    refuses it and the model answers again. The refusal names the rule, never echoes the answer."""
+    long_summary = "x" * 2001
+    first = {"outcome": "implemented", "summary": long_summary, "commit_subject": SUBJECT}
+    second = {"outcome": "implemented", "summary": "done", "commit_subject": SUBJECT}
+    chat, sent = bedrock_over_fake_transport(
+        monkeypatch, model, iter([json.dumps(first), json.dumps(second)])
+    )
+    report = await CodingAgent(chat).implement(STORY, PLAN, sandbox(tmp_path, True), thread_id="t")
+    assert report.summary == "done" and len(sent) == 2
+    for body in sent:
+        assert_bedrock_accepts(body, "ImplementationReport")
+    refusal = json.dumps(sent[1]["messages"][-1])
+    assert "summary" in refusal and "2000 characters" in refusal
+    assert sent[1]["messages"][-1]["role"] == "user"
+    assert "input_value" not in refusal  # the refused answer is not echoed back (pydantic input)
+
+
+def test_the_schemas_sent_are_the_claude_api_transform_and_local_limits_stay() -> None:
+    from anthropic import transform_schema
+
+    from ai_code_change_agent.agents.coding.agent import native_output
+    from ai_code_change_agent.agents.coding.schemas import ImplementationReport
+
+    for schema in (ImplementationPlan, ImplementationReport):
+        sent = native_output(schema).schema_spec.json_schema
+        assert sent == transform_schema(schema) == transform_schema(sent)
+    with pytest.raises(ValueError, match="at most 2000 characters"):
+        ImplementationReport(outcome="implemented", summary="x" * 2001, commit_subject=SUBJECT)
 
 
 async def test_a_subject_that_stays_generic_fails_the_run_after_three_answers(
@@ -943,6 +1030,27 @@ async def test_a_subject_that_stays_generic_fails_the_run_after_three_answers(
             STORY, PLAN, sandbox(tmp_path, True), thread_id="t"
         )
     assert failed.value.code == "agent_output_invalid" and len(bodies) == 3
+
+
+async def test_an_answer_cut_at_the_output_token_limit_is_not_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """stop_reason max_tokens: the JSON is incomplete and the same budget would cut it again."""
+    bodies: list[dict[str, Any]] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        bodies.append(json.loads(request.content))
+        body = json.loads(report_answer("claude-sonnet-5-5", SUBJECT, 1).content)
+        body["content"][0]["text"] = body["content"][0]["text"][:20]
+        body["stop_reason"] = "max_tokens"
+        return httpx2.Response(200, json=body)
+
+    anthropic_over_fake_http(monkeypatch, respond)
+    with pytest.raises(AgentRunError) as failed:
+        await CodingAgent(anthropic_model(llm_model="claude-sonnet-5-5")).implement(
+            STORY, PLAN, sandbox(tmp_path, True), thread_id="t"
+        )
+    assert failed.value.code == "agent_output_truncated" and len(bodies) == 1
 
 
 async def test_a_blocked_report_needs_no_commit_subject(
