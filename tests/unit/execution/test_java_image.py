@@ -359,8 +359,8 @@ def test_worker_start_without_a_java_image_checks_python_only() -> None:
 @pytest.mark.parametrize(
     ("state", "match"),
     [
-        ("missing", "execution-java.*make image-build-java"),
-        ("wrong_toolchain", "not a java execution image"),
+        ("missing", "execution_image_missing: .*execution-java.*make image-build-java"),
+        ("wrong_toolchain", "execution_image_wrong_toolchain: .*not a java execution image"),
         ("docker_unavailable", "Docker is not reachable"),
     ],
 )

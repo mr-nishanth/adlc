@@ -990,14 +990,15 @@ def _require_family_image(
     hint = f"Run: make image-build-{family}"
     if state == "missing":
         msg = (
-            f"{family} execution image {image} is not built on this machine (never pulled). {hint}"
+            f"execution_image_missing: {family} execution image {image} is not built on this "
+            f"machine (never pulled). {hint}"
         )
         raise ConfigurationError(msg)
     if state == "wrong_toolchain":
         msg = (
-            f"image {image} is not a {family} execution image (it does not declare the {family} "
-            f"toolchain): WORKSPACE_{family.upper()}_IMAGE never falls back to another image. "
-            f"{hint}"
+            f"execution_image_wrong_toolchain: image {image} is not a {family} execution image "
+            f"(it does not declare the {family} toolchain): "
+            f"WORKSPACE_{family.upper()}_IMAGE never falls back to another image. {hint}"
         )
         raise ConfigurationError(msg)
     if state != "present":
@@ -1008,13 +1009,13 @@ def _require_family_image(
 def _require_python_image_state(state: str, image: str) -> None:
     if state == "missing":
         msg = (
-            f"execution image {image} is not built on this machine "
+            f"execution_image_missing: execution image {image} is not built on this machine "
             f"(the sandbox never pulls images). {IMAGE_BUILD_HINT}"
         )
         raise ConfigurationError(msg)
     if state == "outdated":
         msg = (
-            f"execution image {image} was built before the current test "
+            f"execution_image_outdated: execution image {image} was built before the current test "
             f"result protocol ({TEST_RESULT_PROTOCOL}): validation would block every attempt. "
             f"Rebuild it from this checkout. {IMAGE_BUILD_HINT}"
         )
