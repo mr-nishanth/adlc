@@ -49,7 +49,7 @@ These wrap `uv run adlc mappings list|add|update|disable|enable` ([LOCAL-POC.md]
 
 ### Resolution and the snapshot
 
-The worker reads the Summary from Jira (not from the webhook payload), looks up every keyword in one consistent `BatchGetItem`, and then checks every repository live with the GitHub token. Resolution is all or nothing: one unknown, invalid or disabled keyword, or one inaccessible repository, refuses the issue. One repository after de-duplication is a single-repository run; two or more are a multi-repository issue, in declared order.
+The worker reads the Summary from Jira (not from the webhook payload), looks up every keyword in one consistent `BatchGetItem`, and then checks every repository live with the GitHub token. Resolution is all or nothing: one unknown, invalid or disabled keyword, or one inaccessible repository, refuses the issue. One repository after de-duplication is a single-repository run (a `Dependencies:` section is still validated: an undeclared source is `dependency_unknown_repository`); two or more are a multi-repository issue, in declared order.
 
 Once every repository has passed the live check, the result (Summary, keywords, repositories, roles, descriptions) is stored once on the request item as `repository_resolution`. Retries reuse it, so editing the Summary or a mapping affects only jobs that are not yet resolved. Authorisation is still checked live on every run.
 

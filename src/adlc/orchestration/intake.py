@@ -23,6 +23,7 @@ from adlc.application.jira.errors import (
     JiraIssueNotFoundError,
     JiraResponseError,
 )
+from adlc.application.jira.models import JiraIssue
 from adlc.application.jira.ports import JiraIssueReader
 from adlc.application.jobs.queue import Job, JobFailedError, JobRetryableError
 from adlc.application.multirepo.coordinator import (
@@ -48,7 +49,7 @@ from adlc.application.repositories.summary_selection import (
 from adlc.core.logging import get_logger
 from adlc.domain.changes.errors import ChangeNotFoundError, InvalidTransitionError
 from adlc.domain.changes.models import CodeChangeRequest
-from adlc.domain.changes.multirepo import DeclarationError
+from adlc.domain.changes.multirepo import DeclarationError, RepositoryDeclaration
 from adlc.domain.changes.states import AttemptStatus
 from adlc.domain.repositories.mapping import RepositoryResolution
 from adlc.domain.repositories.resolution import ResolutionResult
@@ -162,11 +163,7 @@ class IntakeHandler:
                     raise await self._refused(
                         request, REPOSITORY_SELECTION_AMBIGUOUS, issue.key, text
                     )
-                try:
-                    declarations = declarations_of(resolution, story_text(issue))
-                except DeclarationError as exc:
-                    text = _not_started(issue.key, f"invalid repository dependencies: {exc}")
-                    raise await self._refused(request, exc.code, issue.key, text) from None
+                declarations = await self._declarations(request, issue, resolution)
                 try:
                     await self._coordinator.start(
                         request_id,
@@ -179,6 +176,9 @@ class IntakeHandler:
                 except MultiRepoBlockedError as exc:
                     raise await self._refused(request, exc.code, issue.key, exc.report) from None
                 return
+            # A Dependencies section is validated for a single repository too (same rules, same
+            # refusal); without one nothing is read.
+            await self._declarations(request, issue, resolution)
             result = await self._resolver.authorise(references[0])
             if result.verification is not None:  # the safe preflight record, never a secret
                 _log.info("repository_preflight", issue_key=issue.key, **_record(result))
@@ -306,6 +306,15 @@ class IntakeHandler:
         prepare = getattr(self._reporter, "prepare", None)
         if prepare is not None:
             await prepare(issue_key, text, report_id=report_id)
+
+    async def _declarations(
+        self, request: CodeChangeRequest, issue: JiraIssue, resolution: RepositoryResolution
+    ) -> list[RepositoryDeclaration]:
+        try:
+            return declarations_of(resolution, story_text(issue))
+        except DeclarationError as exc:
+            text = _not_started(issue.key, f"invalid repository dependencies: {exc}")
+            raise await self._refused(request, exc.code, issue.key, text) from None
 
     async def _refused(
         self,

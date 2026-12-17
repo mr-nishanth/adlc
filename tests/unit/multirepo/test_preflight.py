@@ -223,6 +223,54 @@ async def test_a_description_marker_never_overrides_the_single_selected_reposito
     assert h.seen == ["/repos/acme/api"] and len(started) == 1
 
 
+async def test_a_single_repository_story_with_an_undeclared_dependency_is_refused() -> None:
+    h = hub("acme/api")
+    changes = MemoryChanges()
+    req = changes.add_request()
+    started: list[uuid.UUID] = []
+
+    async def start(attempt_id: uuid.UUID) -> None:  # pragma: no cover - never reached
+        started.append(attempt_id)
+
+    handler = IntakeHandler(
+        changes=changes.service(),
+        jira=RepositoryJira(
+            "acme/api", text="Dependencies:\n- acme/not-declared depends on acme/api"
+        ),
+        mappings=FakeMappings.of("acme/api"),
+        resolver=resolver(h),
+        start=start,
+    )
+    with pytest.raises(JobFailedError, match=r"^dependency_unknown_repository$"):
+        await handler(
+            Job(uuid.uuid4(), "code_change.intake", {"code_change_request_id": str(req.id)}, 1, 3)
+        )
+    assert started == [] and h.seen == []
+    assert (await changes.service().get_request(req.id)).target is None
+
+
+async def test_a_single_repository_story_without_a_dependencies_section_is_unchanged() -> None:
+    h = hub("acme/api")
+    changes = MemoryChanges()
+    req = changes.add_request()
+    started: list[uuid.UUID] = []
+
+    async def start(attempt_id: uuid.UUID) -> None:
+        started.append(attempt_id)
+
+    handler = IntakeHandler(
+        changes=changes.service(),
+        jira=RepositoryJira("acme/api", text="Add a health endpoint."),
+        mappings=FakeMappings.of("acme/api"),
+        resolver=resolver(h),
+        start=start,
+    )
+    await handler(
+        Job(uuid.uuid4(), "code_change.intake", {"code_change_request_id": str(req.id)}, 1, 3)
+    )
+    assert len(started) == 1 and h.seen == ["/repos/acme/api"]
+
+
 # ---- after the preflight: live revalidation with the token ------------------------------------
 async def test_a_token_revoked_between_pin_and_read_stops_the_baseline_read(
     tmp_path: Path,
