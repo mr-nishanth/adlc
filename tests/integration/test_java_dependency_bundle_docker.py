@@ -25,8 +25,8 @@ from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 from tests.integration.test_node_dependency_bundle_docker import RecordingEgress
 
 pytestmark = pytest.mark.docker
-JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:0.1.0")
-PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
+JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:1.0.0")
+PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 REPOSITORY = "https://repo.maven.apache.org/maven2"
 
 

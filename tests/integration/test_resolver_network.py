@@ -17,7 +17,7 @@ from adlc.execution.docker.process import SubprocessRunner
 from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 NETWORK = "aica-test-dep-resolver"
 
 PROBE = r"""

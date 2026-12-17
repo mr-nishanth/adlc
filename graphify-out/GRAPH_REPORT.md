@@ -1,7 +1,7 @@
 # Graph Report - adlc
 
 ## Corpus Check
-- 790 files · ~730,789 words
+- 790 files · ~730,815 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 

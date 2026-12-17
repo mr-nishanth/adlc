@@ -17,7 +17,7 @@ from adlc.core.errors import ConfigurationError
 from adlc.execution.docker import runtime as rt
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = "adlc/execution-python:0.3.0"
+IMAGE = "adlc/execution-python:1.0.0"
 
 
 class FakeDocker:

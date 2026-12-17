@@ -20,7 +20,7 @@ Identity: its own pin and release manifest (`WORKSPACE_JAVA_IMAGE`, `WORKSPACE_J
 
 **Platform.** The manifest convention is `linux/amd64` (the real worker is an amd64 `t3.large`). The image has been built and tested locally on the developer's arm64 host only, natively; it has not been built or tested as amd64, and no multi-platform support is claimed. The Floci EC2 emulation is arm64: keep `java_enabled = false` there. **There has been no Linux acceptance run and no published image yet** (see Release and acceptance).
 
-Build: `make image-build-java` (`python3 scripts/check_execution_image.py build --target java`), tag `adlc/execution-java:0.1.0`.
+Build: `make image-build-java` (`python3 scripts/check_execution_image.py build --target java`), tag `adlc/execution-java:1.0.0`.
 
 ## Dependencies: an offline repository bundle, no lockfile
 

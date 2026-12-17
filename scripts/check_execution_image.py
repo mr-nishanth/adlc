@@ -6,8 +6,8 @@
   python3 scripts/check_execution_image.py build  [--target ...] [--force]
 
 The canonical execution image is WORKSPACE_IMAGE (default
-adlc/execution-python:0.3.0, built from docker/execution/Dockerfile); the browser
-image is BROWSER_IMAGE (default adlc/browser:0.2.0, docker/browser/Dockerfile).
+adlc/execution-python:1.0.0, built from docker/execution/Dockerfile); the browser
+image is BROWSER_IMAGE (default adlc/browser:1.0.0, docker/browser/Dockerfile).
 The image name comes from the environment, else from that single key in .env (no other key
 is read, nothing is printed), else the default.
 
@@ -51,22 +51,22 @@ TARGETS = {
     "execution": Target(
         "execution",
         "WORKSPACE_IMAGE",
-        "adlc/execution-python:0.3.0",
+        "adlc/execution-python:1.0.0",
         "docker/execution",
     ),
     "node": Target(
         "node",
         "WORKSPACE_NODE_IMAGE",
-        "adlc/execution-node:0.1.0",
+        "adlc/execution-node:1.0.0",
         "docker/execution-node",
     ),
     "java": Target(
         "java",
         "WORKSPACE_JAVA_IMAGE",
-        "adlc/execution-java:0.1.0",
+        "adlc/execution-java:1.0.0",
         "docker/execution-java",
     ),
-    "browser": Target("browser", "BROWSER_IMAGE", "adlc/browser:0.2.0", "docker/browser"),
+    "browser": Target("browser", "BROWSER_IMAGE", "adlc/browser:1.0.0", "docker/browser"),
 }
 
 

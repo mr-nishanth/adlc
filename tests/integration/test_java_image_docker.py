@@ -25,8 +25,8 @@ from adlc.execution.docker.runtime import check_image_present
 from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:0.1.0")
-PYTHON_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:1.0.0")
+PYTHON_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 UID = 4242  # an arbitrary non-root user: the image defines none, the runtime injects one
 
 

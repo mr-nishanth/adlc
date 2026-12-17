@@ -1,7 +1,7 @@
 # Browser image for S2138 (restricted browser access): Chromium driven by the Playwright runner.
 #
 # Built once by an operator (network at BUILD time only):
-#   make image-build-browser   (docker build -t adlc/browser:0.2.0 docker/browser)
+#   make image-build-browser   (docker build -t adlc/browser:1.0.0 docker/browser)
 # On a TLS-inspecting network export CORPORATE_CA_FILE=/path/to/ca.pem first: the file is passed
 # as the BuildKit secret "corporate_ca" and never reaches an image layer.
 # At RUN time the application starts it on a Docker --internal network whose only peer is the policy

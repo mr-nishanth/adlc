@@ -6,7 +6,7 @@
 # all capabilities dropped, no-new-privileges, Docker's default seccomp profile, resource limits and
 # a non-root --user injected at run time (no USER here). It contains no credentials and no
 # application dependencies: a repository's node_modules is prepared outside and mounted read-only.
-# Build: make image-build-node  (docker build -t adlc/execution-node:0.1.0 docker/execution-node)
+# Build: make image-build-node  (docker build -t adlc/execution-node:1.0.0 docker/execution-node)
 # The base is the official Node 24 "Krypton" Maintenance LTS image, pinned by the multi-arch index
 # digest of node:24.24.0-bookworm-slim (the Node major and patch the repository detector assumes,
 # NODE_RUNTIME_VERSION). npm is the one bundled with that Node release; it is not upgraded.

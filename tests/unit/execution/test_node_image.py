@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DIGEST = "sha256:" + "ef" * 32
 IMAGE_ID = "sha256:" + "ab" * 32
 REPO = "ghcr.io/example-org/acca-execution-node"
-NODE_IMAGE = "adlc/execution-node:0.1.0"
+NODE_IMAGE = "adlc/execution-node:1.0.0"
 GOOD: dict[str, Any] = {
     "schema_version": 1,
     "profile": "node",

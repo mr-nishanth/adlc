@@ -136,7 +136,7 @@ def test_local_stack_never_starts_ngrok() -> None:
 def test_run_issue_rejects_a_missing_or_malformed_issue(issue: str) -> None:
     # the image-check prerequisite runs first: name the current execution image so a local
     # WORKSPACE_IMAGE that predates the result protocol does not decide this test
-    env = {**os.environ, "WORKSPACE_IMAGE": "adlc/execution-python:0.3.0"}
+    env = {**os.environ, "WORKSPACE_IMAGE": "adlc/execution-python:1.0.0"}
     result = subprocess.run(  # noqa: S603
         ["make", "-s", "-C", str(MAKEFILE.parent), "run-issue", f"ISSUE={issue}"],  # noqa: S607
         capture_output=True,

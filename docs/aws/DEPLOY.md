@@ -52,7 +52,7 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
      APP_ENV              = "development"
      APP_AWS_ENDPOINT_URL = "http://adlc-floci:4566"
      AWS_ENDPOINT_URL     = "http://adlc-floci:4566"
-     WORKSPACE_IMAGE      = "adlc/execution-python:0.3.0"
+     WORKSPACE_IMAGE      = "adlc/execution-python:1.0.0"
      LLM_PROVIDER         = "anthropic"
    }
    ```
@@ -63,7 +63,7 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
    credentials `test`/`test`; the names are `adlc-tftest/worker` and
    `adlc-tftest/jira-webhook-secret`. Add `ANTHROPIC_API_KEY` to the worker secret.
 4. Find the instance and build the sandbox image on it:
-   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t adlc/execution-python:0.3.0 /opt/adlc/app/docker/execution`
+   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t adlc/execution-python:1.0.0 /opt/adlc/app/docker/execution`
 5. Add a repository mapping with
    `DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-tftest-repository-mappings uv run adlc mappings add ...`,
    then send one real issue to the `webhook_api_id` that step 2 printed:

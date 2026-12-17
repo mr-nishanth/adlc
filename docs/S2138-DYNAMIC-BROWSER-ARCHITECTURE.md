@@ -210,12 +210,12 @@ publish them later. No new queue, no open HTTP request.
 
 ## 14. Slice 2: the browser runtime (implemented and verified on real Docker)
 
-**Image.** `docker/browser/Dockerfile`, tag `adlc/browser:0.2.0`: the official
+**Image.** `docker/browser/Dockerfile`, tag `adlc/browser:1.0.0`: the official
 `mcr.microsoft.com/playwright/python:v1.64.1-noble` pinned by tag and index digest
 (`sha256:330d401a...`; Ubuntu 24.04, Python 3.12.3, Chromium 1248, non-root `pwuser`) plus `playwright==1.64.1` installed with
 `--require-hashes` (hash-locked `requirements.txt`, universal, so it builds on arm64 and amd64) and `iproute2`. The base image
 ships the browsers but NOT the Python package, hence the derived image. Built once by an operator, like the execution image:
-`docker build -t adlc/browser:0.2.0 docker/browser`. A test keeps the tag, the pin and the protocol constants in agreement.
+`docker build -t adlc/browser:1.0.0 docker/browser`. A test keeps the tag, the pin and the protocol constants in agreement.
 
 **Runner** (`execution/browser/runner.py`, standalone: stdlib + Playwright; `protocol.py` is mounted beside it). Started with
 `docker exec -i <browser> python3 /runner/runner.py --proxy http://<proxy>:3128`; JSON Lines on stdin/stdout, diagnostics on stderr

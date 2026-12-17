@@ -49,7 +49,7 @@ from tests.support.jira import EVENT, SECRET
 from tests.support.mappings import keyword_for, summary_for
 from tests.support.models import ScriptedChatModel, final
 
-IMAGE_DEFAULT = "adlc/execution-python:0.3.0"
+IMAGE_DEFAULT = "adlc/execution-python:1.0.0"
 ISSUE_KEY = "SHOP-1"
 PROJECT = "SHOP"
 REPO_ID = 424242

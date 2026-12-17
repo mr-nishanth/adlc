@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DIGEST = "sha256:" + "ef" * 32
 IMAGE_ID = "sha256:" + "ab" * 32
 REPO = "ghcr.io/example-org/acca-execution-java"
-JAVA_IMAGE = "adlc/execution-java:0.1.0"
+JAVA_IMAGE = "adlc/execution-java:1.0.0"
 GOOD: dict[str, Any] = {
     "schema_version": 1,
     "profile": "java",

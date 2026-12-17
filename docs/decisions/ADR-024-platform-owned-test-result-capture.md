@@ -16,7 +16,7 @@ deselected or not collected while other tests passed.
 
 ## Decision
 
-1. **Capture.** The execution image (tag 0.3.0) ships a root-owned, read-only launcher
+1. **Capture.** The execution image (tag 1.0.0) ships a root-owned, read-only launcher
    (`/opt/acca/acca_pytest_launcher.py`). Validation test commands run as
    `/usr/local/bin/python3 -P -s /opt/acca/acca_pytest_launcher.py <the approved pytest arguments>`.
    The launcher reads a per-execution 128-bit nonce from stdin (`docker run --interactive`)
@@ -102,7 +102,7 @@ draft-PR review. Both known forgeries are pinned by tests
 
 - Repositories that passed only by exit status (no tests executed, quiet configurations over
   skipped suites, the change's tests skipped) are now BLOCKED with a fixed hint.
-- Operators must build image 0.3.0 (result protocol label `v4`; `make image-build` rebuilds an
+- Operators must build image 1.0.0 (result protocol label `v4`; `make image-build` rebuilds an
   existing tag whose label is older) and point `WORKSPACE_IMAGE` at it; the worker refuses to
   start on an older image, and one that slips through ends validation BLOCKED
   `execution_image_outdated` with fix-first advice, never PASSED.

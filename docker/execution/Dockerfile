@@ -6,7 +6,7 @@
 # Docker's default seccomp profile, resource limits and a non-root --user. It contains no
 # credentials. Repositories whose dependencies are not in this image are reported as BLOCKED
 # (dependency preparation needs network) instead of enabling network access.
-# Build: make image-build  (docker build -t adlc/execution-python:0.3.0 docker/execution)
+# Build: make image-build  (docker build -t adlc/execution-python:1.0.0 docker/execution)
 # 0.3.0 adds the platform pytest result launcher (/opt/acca, root-owned, read-only); validation
 # fails closed (BLOCKED, execution_image_outdated) on an older image.
 # The base image is pinned by digest; Python packages are pinned with hashes (--require-hashes).

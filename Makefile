@@ -161,17 +161,17 @@ jira-sim: ## SENDS a signed delivery for a REAL Jira issue (any type), ISSUE=KAN
 	$(UV) run python -m scripts.jira_webhook_simulator.cli --issue $(ISSUE) --target local-api $(if $(DRY_RUN),--dry-run)
 
 # ---- container images (built locally; nothing is ever pulled at run time) ------------------------
-# Canonical tags: WORKSPACE_IMAGE (default adlc/execution-python:0.3.0, docker/execution)
-# and BROWSER_IMAGE (default adlc/browser:0.2.0, docker/browser). Behind a TLS-inspecting
+# Canonical tags: WORKSPACE_IMAGE (default adlc/execution-python:1.0.0, docker/execution)
+# and BROWSER_IMAGE (default adlc/browser:1.0.0, docker/browser). Behind a TLS-inspecting
 # proxy export CORPORATE_CA_FILE=/path/to/your-ca.pem: it is passed as BuildKit secret
 # "corporate_ca" to the dependency-install step only and never reaches an image layer.
 
 .PHONY: image-build image-build-node image-build-java image-build-browser image-status image-check
 image-build: ## build the execution image (skipped when the tag exists; FORCE=1 rebuilds; BuildKit; optional CORPORATE_CA_FILE)
 	@python3 scripts/check_execution_image.py build $(if $(FORCE),--force)
-image-build-node: ## build the Node execution image (WORKSPACE_NODE_IMAGE, default adlc/execution-node:0.1.0; same rules as image-build)
+image-build-node: ## build the Node execution image (WORKSPACE_NODE_IMAGE, default adlc/execution-node:1.0.0; same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target node $(if $(FORCE),--force)
-image-build-java: ## build the Java execution image (WORKSPACE_JAVA_IMAGE, default adlc/execution-java:0.1.0; same rules as image-build)
+image-build-java: ## build the Java execution image (WORKSPACE_JAVA_IMAGE, default adlc/execution-java:1.0.0; same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target java $(if $(FORCE),--force)
 image-build-browser: ## build the browser image (same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target browser $(if $(FORCE),--force)

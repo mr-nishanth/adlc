@@ -19,7 +19,7 @@ from adlc.execution.docker.dependencies import DockerDependencyPreparer
 from adlc.execution.docker.process import ProcessResult
 from tests.support.dependency_fakes import PublishedVerifier, StaticEgress
 
-IMAGE = "adlc/execution-python:0.3.0"
+IMAGE = "adlc/execution-python:1.0.0"
 WHEEL = b"W" * 4096
 
 

@@ -35,7 +35,7 @@ from tests.support.changes import ADD_TESTS
 from tests.unit.execution.fakes import ListBaseline
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 B, F, P = CheckStatus.BLOCKED, CheckStatus.FAILED, CheckStatus.PASSED
 
 APP = b"def add(a, b):\n    return a + b\n"
