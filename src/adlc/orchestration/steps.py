@@ -108,6 +108,7 @@ from adlc.application.repositories.profile_reader import ProfileReader
 from adlc.application.revisions.ports import RevisionConflictError
 from adlc.application.workspaces.errors import (
     WORKSPACE_LIMIT_HINTS,
+    WorkspaceError,
     WorkspaceLimitError,
 )
 from adlc.application.workspaces.generated_output import GeneratedOutput
@@ -185,7 +186,7 @@ from adlc.orchestration.repair import (
     repair_feedback,
 )
 from adlc.orchestration.transient import GITHUB_TRANSIENT_CODES, transient_cause
-from adlc.validation.classification import ReasonCode
+from adlc.validation.classification import ReasonCode, error_code
 from adlc.validation.decision import blocking_reason
 from adlc.validation.eligibility import (
     REFUSAL_CODES,
@@ -892,8 +893,23 @@ def complete_plan_scope(
 
 
 def _code(exc: BaseException) -> str:
+    if isinstance(exc, WorkspaceError):
+        # a runtime error's own cause (`docker_unavailable`, `sandbox_start_failed`) is its message,
+        # not its class code: the attempt record and the Jira report must name it
+        return error_code(exc)[:64]
     code = getattr(exc, "code", None)
     return str(code) if isinstance(code, str) and code else type(exc).__name__.lower()[:64]
+
+
+def _cause_chain(exc: BaseException, limit: int = 5) -> list[str]:
+    """Class names down a `raise ... from` chain, for the log: never a message, which can hold
+    a path or command output."""
+    names: list[str] = []
+    current: BaseException | None = exc
+    while current is not None and len(names) < limit:
+        names.append(type(current).__name__)
+        current = current.__cause__
+    return names
 
 
 def _transient_code(exc: BaseException, cause: BaseException) -> str:
@@ -952,6 +968,14 @@ class CodeChangeSteps:
             # error raised inside a step is retried too, so raise it only for a temporary cause.
             raise exc
         cause = transient_cause(exc)
+        _log.warning(
+            "step_failed",
+            attempt_id=str(attempt_id),
+            code=_code(exc),
+            error_type=type(exc).__name__,
+            causes=_cause_chain(exc),
+            transient=cause is not None,
+        )
         if cause is None:
             return await self._fail(attempt_id, _code(exc))
         code = _transient_code(exc, cause)
