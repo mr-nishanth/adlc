@@ -15,12 +15,12 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.execution.browser.session import BrowserSession
-from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.execution.browser.session import BrowserSession
+from adlc.execution.docker.java_toolchain import JAVA_CONTAINER
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 from tests.integration.test_linux_sandbox_acceptance import IMAGE as PYTHON_IMAGE
 from tests.integration.test_linux_sandbox_acceptance import Box, finish, started
 from tests.support.browser_e2e import IMAGE as BROWSER_IMAGE

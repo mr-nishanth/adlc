@@ -111,7 +111,7 @@ A repository change to the token takes effect immediately for the next check (no
 ## Local verification procedure
 
 ```bash
-uv run python -c "from ai_code_change_agent.core.config import Settings; print(Settings().github_configured)"
+uv run python -c "from adlc.core.config import Settings; print(Settings().github_configured)"
 uv run ai-code-change github verify            # read-only: login, expiry, accessible repositories (same as `make github-verify`)
 uv run ai-code-change --json github verify     # one JSON document
 ```

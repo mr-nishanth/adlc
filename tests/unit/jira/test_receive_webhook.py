@@ -3,16 +3,16 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.webhooks.receive import ReceiveJiraWebhook
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc.application.webhooks.receive import ReceiveJiraWebhook
+from adlc.domain.webhooks.models import (
     IgnoreReason,
     Outcome,
     PersistenceError,
     RejectionCode,
     WebhookRejected,
 )
-from ai_code_change_agent.domain.webhooks.policy import ScopePolicy
-from ai_code_change_agent.integrations.jira.webhook import JiraCloudSignatureVerifier
+from adlc.domain.webhooks.policy import ScopePolicy
+from adlc.integrations.jira.webhook import JiraCloudSignatureVerifier
 from tests.support.jira import EVENT, PROJECT, SECRET, body_bytes, headers, payload
 from tests.support.memory_repo import InMemoryWebhookRepository
 

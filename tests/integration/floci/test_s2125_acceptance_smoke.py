@@ -20,9 +20,9 @@ from urllib.parse import urlsplit
 import pytest
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.integrations.aws.identity import caller_arn
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.integrations.aws.identity import caller_arn
 from tests.support.floci import FLOCI_ENDPOINT, floci_reachable
 
 LOCAL_ACCOUNT = "000000000000"

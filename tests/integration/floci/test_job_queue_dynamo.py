@@ -13,13 +13,13 @@ from typing import Any
 import pytest
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
-from ai_code_change_agent.application.jobs.queue import Job, JobStatus
-from ai_code_change_agent.application.jobs.worker import Worker
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.clock import SystemClock
-from ai_code_change_agent.persistence.dynamodb.codec import decode_timestamp
-from ai_code_change_agent.persistence.dynamodb.job_items import new_job
-from ai_code_change_agent.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
+from adlc.application.jobs.queue import Job, JobStatus
+from adlc.application.jobs.worker import Worker
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.clock import SystemClock
+from adlc.persistence.dynamodb.codec import decode_timestamp
+from adlc.persistence.dynamodb.job_items import new_job
+from adlc.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
 from tests.support.dynamo import JobQueues, create_job_queues, delete_job_queues
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]
@@ -419,7 +419,7 @@ async def test_no_receipt_is_kept_after_completion_or_after_a_lost_lease(
     app_table: Table, job_queues: JobQueues
 ) -> None:
     """S2117: the in-process receipt map holds only jobs this worker is still running."""
-    from ai_code_change_agent.domain.webhooks.models import PersistenceError
+    from adlc.domain.webhooks.models import PersistenceError
 
     q = make(app_table, job_queues)
     await q.enqueue("k.ok", {}, dedupe_key="done", max_attempts=3)
@@ -563,7 +563,7 @@ async def test_concurrent_terminal_writes_leave_exactly_one_outcome(
 async def test_shutdown_refunds_are_bounded_per_job(
     app_table: Table, job_queues: JobQueues
 ) -> None:
-    from ai_code_change_agent.application.jobs.queue import MAX_SHUTDOWN_REFUNDS
+    from adlc.application.jobs.queue import MAX_SHUTDOWN_REFUNDS
 
     q = make(app_table, job_queues)
     await q.enqueue("k.test", {}, dedupe_key="d", max_attempts=5)

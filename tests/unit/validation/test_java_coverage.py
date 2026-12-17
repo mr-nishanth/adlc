@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation import source_coverage
-from ai_code_change_agent.validation.java_checks import JAVA_CHECKS, JavaChecks
-from ai_code_change_agent.validation.java_coverage import JavaEvidence, evaluate
-from ai_code_change_agent.validation.schemas import (
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation import source_coverage
+from adlc.validation.java_checks import JAVA_CHECKS, JavaChecks
+from adlc.validation.java_coverage import JavaEvidence, evaluate
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,
@@ -161,7 +161,7 @@ def test_a_deleted_java_source_is_exempt_like_a_deletion_is_for_the_compile_to_j
 
 
 def test_the_exempt_lists_are_the_shared_ones() -> None:
-    from ai_code_change_agent.validation import java_coverage
+    from adlc.validation import java_coverage
 
     assert not hasattr(java_coverage, "EXEMPT_SUFFIXES")  # no copy of the lists
     assert judge([change("a/b.csv"), change("c/NOTICE")], evidence({})).status is P

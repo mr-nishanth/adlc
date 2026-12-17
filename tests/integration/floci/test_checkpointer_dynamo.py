@@ -24,15 +24,15 @@ from langgraph_checkpoint_aws.checkpoint.dynamodb.storage_strategy import (  # t
     S3_OFFLOAD_THRESHOLD,
 )
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.orchestration.langgraph.checkpointer import (
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.orchestration.langgraph.checkpointer import (
     CHECKPOINT_S3_PREFIX,
     dynamodb_checkpointer,
 )
-from ai_code_change_agent.orchestration.langgraph.graph import build_graph
-from ai_code_change_agent.orchestration.langgraph.ports import GateState
-from ai_code_change_agent.orchestration.langgraph.runner import WorkflowRunner
+from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.ports import GateState
+from adlc.orchestration.langgraph.runner import WorkflowRunner
 from tests.support.dynamo import create_table
 from tests.support.floci import unique_name
 from tests.unit.orchestration.test_workflow import ScriptedSteps, happy

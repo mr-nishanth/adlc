@@ -4,10 +4,10 @@ import uuid
 
 import pytest
 
-from ai_code_change_agent.application.repositories.profile_reader import ProfileReader
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind, CommandPolicy
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.domain.repositories.templates import (
+from adlc.application.repositories.profile_reader import ProfileReader
+from adlc.domain.repositories.command_policy import CommandKind, CommandPolicy
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.domain.repositories.templates import (
     BUILTIN_PROFILE_VERSION_ID,
     DEFAULT_LANGUAGES,
     DEFAULT_TEST_COMMANDS,

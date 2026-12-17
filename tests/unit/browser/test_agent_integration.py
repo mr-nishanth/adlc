@@ -6,24 +6,24 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.agents.coding import agent as agent_module
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.configuration import (
+from adlc.agents.coding import agent as agent_module
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.configuration import (
     AgentPhase,
     StoryBrowserTarget,
     StoryContext,
 )
-from ai_code_change_agent.agents.coding.prompts import (
+from adlc.agents.coding.prompts import (
     BROWSER_RULES,
     IMPLEMENTATION_SYSTEM,
     PLANNING_SYSTEM,
     planning_task,
 )
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.composition import build_browser_provider
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.execution.browser import adapter
-from ai_code_change_agent.execution.browser.session import BrowserCommandError, BrowserSessionError
+from adlc.application.browser.ports import BrowserToolError
+from adlc.composition import build_browser_provider
+from adlc.core.config import Settings
+from adlc.execution.browser import adapter
+from adlc.execution.browser.session import BrowserCommandError, BrowserSessionError
 from tests.support.models import ScriptedChatModel
 from tests.unit.browser.test_agent_tools import PAGE, FakePort
 
@@ -81,7 +81,7 @@ async def test_plan_and_implement_hand_the_browser_to_the_tools(
     captured: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The real CodingAgent.plan/implement (not build): the port and the config reach the tools."""
-    from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
+    from adlc.agents.coding.configuration import CodingAgentConfig
     from tests.support.workflow import PLAN
 
     async def fake_run(self: Any, agent: Any, *a: Any, **k: Any) -> Any:
@@ -110,7 +110,7 @@ async def test_plan_and_implement_hand_the_browser_to_the_tools(
 
 
 def test_implementation_task_carries_the_browser_block_too() -> None:
-    from ai_code_change_agent.agents.coding.prompts import implementation_task
+    from adlc.agents.coding.prompts import implementation_task
     from tests.support.workflow import PLAN
 
     text = implementation_task(WITH_SITE, PLAN, feedback="x")
@@ -120,7 +120,7 @@ def test_implementation_task_carries_the_browser_block_too() -> None:
 async def test_a_cancelled_browser_call_is_never_turned_into_a_tool_result() -> None:
     import asyncio
 
-    from ai_code_change_agent.agents.coding.browser_tools import build_browser_tools
+    from adlc.agents.coding.browser_tools import build_browser_tools
 
     class Cancelling(FakePort):
         async def call(self, cmd: str, **args: Any) -> dict[str, Any]:

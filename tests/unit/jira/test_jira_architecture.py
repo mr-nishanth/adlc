@@ -3,12 +3,12 @@ import inspect
 import tomllib
 from pathlib import Path
 
-from ai_code_change_agent.application.jira.ports import JiraIssueReader
-from ai_code_change_agent.integrations.jira.client import JiraHttpClient
-from ai_code_change_agent.integrations.jira.issues import JiraCloudIssueReader
+from adlc.application.jira.ports import JiraIssueReader
+from adlc.integrations.jira.client import JiraHttpClient
+from adlc.integrations.jira.issues import JiraCloudIssueReader
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / "src" / "ai_code_change_agent"
+SRC = ROOT / "src" / "adlc"
 WRITE_VERBS = {"post", "put", "patch", "delete"}
 WRITE_NAMES = (
     "create",
@@ -50,9 +50,9 @@ def test_domain_has_no_http_or_web_imports() -> None:
 def test_application_depends_only_inward() -> None:
     banned_roots = {"httpx", "fastapi", "starlette", "sqlalchemy", "requests"}
     banned_prefixes = (
-        "ai_code_change_agent.integrations",
-        "ai_code_change_agent.persistence",
-        "ai_code_change_agent.ingress",
+        "adlc.integrations",
+        "adlc.persistence",
+        "adlc.ingress",
     )
     for f in (SRC / "application").rglob("*.py"):
         for name in _imports(f):
@@ -119,9 +119,9 @@ def test_no_http_route_exposes_jira_rest() -> None:
         assert not any(
             i.startswith(
                 (
-                    "ai_code_change_agent.application.jira",
-                    "ai_code_change_agent.integrations.jira.issues",
-                    "ai_code_change_agent.integrations.jira.client",
+                    "adlc.application.jira",
+                    "adlc.integrations.jira.issues",
+                    "adlc.integrations.jira.client",
                 )
             )
             for i in imports

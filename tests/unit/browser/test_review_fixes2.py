@@ -2,9 +2,9 @@
 
 import pytest
 
-from ai_code_change_agent.application.browser import evidence
-from ai_code_change_agent.execution.browser import runner
-from ai_code_change_agent.execution.docker import browser_proxy as proxy
+from adlc.application.browser import evidence
+from adlc.execution.browser import runner
+from adlc.execution.docker import browser_proxy as proxy
 
 
 @pytest.mark.parametrize(

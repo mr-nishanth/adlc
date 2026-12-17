@@ -11,16 +11,16 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.git_providers.delivery import DeliveryOutcome
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.repositories.branch import (
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.git_providers.delivery import DeliveryOutcome
+from adlc.core.config import Settings
+from adlc.domain.repositories.branch import (
     MAX_BRANCH_LENGTH,
     branch_name,
     checked_branch_format,
     is_delivery_branch,
 )
-from ai_code_change_agent.integrations.github.publisher import _Api
+from adlc.integrations.github.publisher import _Api
 from tests.support.fake_github import Fault, later_policy, pat_auth
 from tests.support.publishing import PublishRig, publish_rig
 from tests.unit.github.test_publisher_revision import revision_request

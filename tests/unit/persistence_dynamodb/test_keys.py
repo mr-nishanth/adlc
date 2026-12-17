@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from ai_code_change_agent.persistence.dynamodb import keys
-from ai_code_change_agent.persistence.dynamodb.keys import Key
+from adlc.persistence.dynamodb import keys
+from adlc.persistence.dynamodb.keys import Key
 
 RID = uuid.UUID("11111111-1111-4111-8111-111111111111")
 AID = uuid.UUID("22222222-2222-4222-8222-222222222222")

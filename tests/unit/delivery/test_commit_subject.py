@@ -6,10 +6,10 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationReport
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.delivery.naming import commit_message, commit_subject
-from ai_code_change_agent.application.delivery.pull_request import pull_request_title
+from adlc.agents.coding.schemas import ImplementationReport
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.delivery.naming import commit_message, commit_subject
+from adlc.application.delivery.pull_request import pull_request_title
 
 KEY = "ADLC-22"
 GENERIC = [

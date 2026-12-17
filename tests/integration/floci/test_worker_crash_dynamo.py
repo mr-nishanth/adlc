@@ -18,11 +18,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import Job
-from ai_code_change_agent.application.jobs.worker import Worker
-from ai_code_change_agent.application.multirepo.coordinator import CHILD_JOB
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
+from adlc.application.jobs.queue import Job
+from adlc.application.jobs.worker import Worker
+from adlc.application.multirepo.coordinator import CHILD_JOB
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
 from tests.support.dynamo import JobQueues
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]

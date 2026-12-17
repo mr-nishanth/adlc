@@ -11,9 +11,9 @@ from dataclasses import replace
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation.schemas import CheckStatus
-from ai_code_change_agent.validation.test_evidence import (
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation.schemas import CheckStatus
+from adlc.validation.test_evidence import (
     FRAME_TAIL_BYTES,
     MAX_FRAME_BYTES,
     BaselineTests,
@@ -241,7 +241,7 @@ def test_the_process_exit_code_must_match_the_frame() -> None:
 
 
 def test_new_reason_codes_are_registered_and_not_repairable() -> None:
-    from ai_code_change_agent.validation.classification import ReasonCode
+    from adlc.validation.classification import ReasonCode
 
     codes = {c.value for c in ReasonCode}
     assert {
@@ -473,7 +473,7 @@ def test_baseline_collection_needs_a_complete_collect_only_frame() -> None:
 
 
 def test_the_launcher_and_the_worker_agree_on_the_frame_format() -> None:
-    from ai_code_change_agent.validation import test_evidence
+    from adlc.validation import test_evidence
 
     module = launcher_module()
     assert module.MAGIC.encode() == test_evidence.FRAME_MAGIC

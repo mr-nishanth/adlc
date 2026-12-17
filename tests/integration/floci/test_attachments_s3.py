@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.attachments.collector import AttachmentCollector
-from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain import attachments as rules
-from ai_code_change_agent.execution.s3_artifacts import ARTIFACT_S3_PREFIX, S3ArtifactStore
-from ai_code_change_agent.integrations.aws import AwsClients
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.attachments.collector import AttachmentCollector
+from adlc.application.jira.models import JiraAttachment, JiraIssue
+from adlc.core.config import Settings
+from adlc.domain import attachments as rules
+from adlc.execution.s3_artifacts import ARTIFACT_S3_PREFIX, S3ArtifactStore
+from adlc.integrations.aws import AwsClients
 from tests.support import attachment_files as files
 from tests.support.floci import unique_name
 

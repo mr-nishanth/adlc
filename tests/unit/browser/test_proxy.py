@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy, endpoint_denials
-from ai_code_change_agent.execution.docker import browser_proxy
-from ai_code_change_agent.execution.docker.browser_proxy import BrowserProxy, decide
+from adlc.domain.browser.destinations import DestinationPolicy, endpoint_denials
+from adlc.execution.docker import browser_proxy
+from adlc.execution.docker.browser_proxy import BrowserProxy, decide
 
 REAL_OPEN = asyncio.open_connection  # monkeypatched in some tests; the client side must not be
 # Test seam: the test servers listen on this host's loopback, which production policy refuses.

@@ -10,21 +10,21 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.command_policy import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.artifacts.redaction import find_secrets
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.repositories.command_policy import (
     CommandKind,
     CommandPolicy,
     CommandRule,
     ToolchainPolicy,
 )
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.validation.decision import required_tests
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.git_inspector import changeset_sha256
-from ai_code_change_agent.validation.schemas import (
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution.docker.process import ProcessResult
+from adlc.validation.decision import required_tests
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.git_inspector import changeset_sha256
+from adlc.validation.schemas import (
     CheckKind,
     CheckStatus,
     CommandRecord,

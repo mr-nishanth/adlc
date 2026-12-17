@@ -3,11 +3,11 @@
 import pytest
 from scripts import run_issue
 
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
-from ai_code_change_agent.application.repositories.diagnostics import live_guidance
-from ai_code_change_agent.cli.main import build_parser
-from ai_code_change_agent.domain.repositories.resolution import ResolutionOutcome as O
-from ai_code_change_agent.domain.repositories.resolution import ResolutionResult
+from adlc.application.git_providers.ports import RepositoryAccessError
+from adlc.application.repositories.diagnostics import live_guidance
+from adlc.cli.main import build_parser
+from adlc.domain.repositories.resolution import ResolutionOutcome as O
+from adlc.domain.repositories.resolution import ResolutionResult
 from tests.unit.test_run_issue import _Github, _raw, _settings, _stores
 
 

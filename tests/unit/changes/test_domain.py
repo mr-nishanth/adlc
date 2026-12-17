@@ -6,20 +6,20 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.domain.changes.errors import (
     ApprovalRequiredError,
     ChangeValidationError,
     InvalidTransitionError,
     StaleApprovalError,
 )
-from ai_code_change_agent.domain.changes.models import (
+from adlc.domain.changes.models import (
     Approval,
     ApprovalDecision,
     ApprovalGate,
     CodeChangeAttempt,
     RepairEvidence,
 )
-from ai_code_change_agent.domain.changes.states import TERMINAL, TRANSITIONS, AttemptStatus
+from adlc.domain.changes.states import TERMINAL, TRANSITIONS, AttemptStatus
 
 S = AttemptStatus
 A, B = "a" * 64, "b" * 64

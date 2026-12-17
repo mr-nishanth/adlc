@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from langgraph.errors import NodeCancelledError
 
-from ai_code_change_agent.agents.coding.agent import AgentRunError
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.agents.coding.agent import AgentRunError
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
 from tests.support.workflow import FakeAgent, make_rig
 
 S = AttemptStatus

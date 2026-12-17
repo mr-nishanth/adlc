@@ -11,17 +11,17 @@ from typing import Any, cast
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.browser.credentials import Credential, CredentialStore
-from ai_code_change_agent.application.browser.evidence import (
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.browser.credentials import Credential, CredentialStore
+from adlc.application.browser.evidence import (
     BrowserEvidenceContext,
     BrowserEvidenceSink,
 )
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.execution.browser.adapter import DockerBrowserProvider, SessionPort
-from ai_code_change_agent.execution.browser.session import (
+from adlc.application.browser.ports import BrowserToolError
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.execution.browser.adapter import DockerBrowserProvider, SessionPort
+from adlc.execution.browser.session import (
     BrowserCommandError,
     BrowserLimits,
     BrowserSession,

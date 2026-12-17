@@ -22,7 +22,7 @@ resource "aws_lambda_function" "webhook" {
   function_name    = var.name
   role             = aws_iam_role.webhook.arn
   runtime          = "python3.12"
-  handler          = "ai_code_change_agent.ingress.lambda_handler.lambda_handler"
+  handler          = "adlc.ingress.lambda_handler.lambda_handler"
   filename         = var.package_path
   source_code_hash = filebase64sha256(var.package_path)
   architectures    = [var.architecture]

@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.git_providers.baseline import (
+from adlc.application.git_providers.baseline import (
     BaselineReaders,
     ProviderRepository,
     VerifiedBaseline,
 )
-from ai_code_change_agent.application.workspaces.errors import BaselineError
-from ai_code_change_agent.application.workspaces.models import BaselineFile
-from ai_code_change_agent.application.workspaces.target_baseline import TargetBaselineProvider
+from adlc.application.workspaces.errors import BaselineError
+from adlc.application.workspaces.models import BaselineFile
+from adlc.application.workspaces.target_baseline import TargetBaselineProvider
 from tests.support.github_repos import FILES, reader_rig
 from tests.support.workflow import TARGET
 

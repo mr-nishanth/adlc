@@ -9,28 +9,28 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.dependencies.ports import DependencyBundle, LockedPackage
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.artifacts.hashing import load_verified, store_model
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.dependencies.ports import DependencyBundle, LockedPackage
+from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
     DeliveryRequest,
 )
-from ai_code_change_agent.application.jira.reports import DurableJiraReporter, ReportState
-from ai_code_change_agent.domain.changes.models import (
+from adlc.application.jira.reports import DurableJiraReporter, ReportState
+from adlc.domain.changes.models import (
     AUTOMATIC_ACTOR,
     ApprovalDecision,
     ApprovalGate,
     TaskOption,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator
-from ai_code_change_agent.integrations.jira.reporting import JiraOutcomeReporter
-from ai_code_change_agent.orchestration.steps import (
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
+from adlc.execution.docker.process import ProcessResult
+from adlc.integrations.jira.authentication import BasicAuthenticator
+from adlc.integrations.jira.reporting import JiraOutcomeReporter
+from adlc.orchestration.steps import (
     CodeChangeSteps,
     DependencyLockDoc,
     JiraReportDoc,
@@ -453,8 +453,8 @@ async def test_manual_mode_still_waits_for_an_operator(tmp_path: Path) -> None:
 
 
 def _patch_baseline_files(rig: Any, extra_files: dict[str, bytes]) -> None:
-    from ai_code_change_agent.application.git_providers.baseline import VerifiedBaseline
-    from ai_code_change_agent.application.workspaces.models import BaselineFile
+    from adlc.application.git_providers.baseline import VerifiedBaseline
+    from adlc.application.workspaces.models import BaselineFile
 
     reader = rig.deps.baselines._readers.get("github")
     merged = {**workflow.FILES, **extra_files}

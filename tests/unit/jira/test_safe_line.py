@@ -3,7 +3,7 @@ says so with an ellipsis, inside the same limit."""
 
 import pytest
 
-from ai_code_change_agent.application.jira.comment_lines import safe_prose
+from adlc.application.jira.comment_lines import safe_prose
 
 
 def test_a_text_that_fits_is_unchanged_apart_from_its_whitespace() -> None:

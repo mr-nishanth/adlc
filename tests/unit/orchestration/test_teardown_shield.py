@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.orchestration.steps import drain_teardowns, tear_down
+from adlc.orchestration.steps import drain_teardowns, tear_down
 
 
 class Sandboxes:

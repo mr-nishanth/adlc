@@ -13,21 +13,21 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.application.artifacts.errors import (
     ArtifactIntegrityError,
     ArtifactStorageError,
     ArtifactTooLargeError,
 )
-from ai_code_change_agent.application.artifacts.models import ArtifactMeta, ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.execution.s3_artifacts import (
+from adlc.application.artifacts.models import ArtifactMeta, ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.core.config import Settings
+from adlc.execution.s3_artifacts import (
     ARTIFACT_S3_PREFIX,
     STORAGE_UNAVAILABLE,
     S3ArtifactStore,
     S3StorageError,
 )
-from ai_code_change_agent.integrations.aws import AwsClients
+from adlc.integrations.aws import AwsClients
 from tests.support.artifact_contract import LIMIT, SCOPE, ArtifactStoreContract, K
 from tests.support.floci import unique_name
 

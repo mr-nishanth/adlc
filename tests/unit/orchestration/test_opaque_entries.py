@@ -6,13 +6,13 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.git_providers.baseline import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.git_providers.baseline import (
     OPAQUE_PATH_TOUCHED,
     OpaqueEntry,
 )
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus as S
 from tests.support.workflow import GOOD, StubReader, make_rig
 
 OPAQUE = (

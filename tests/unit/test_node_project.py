@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.node_project import (
+from adlc.domain.dependencies.node_project import (
     NODE_RUNTIME_VERSION,
     detect_node_project,
     node_range_allows,
 )
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.policy import (
     DependencyFailureCode,
     DependencyPolicyError,
     unobtainable,

@@ -2,11 +2,11 @@
 
 import pytest
 
-from ai_code_change_agent.application.errors import WorkflowPreconditionError
-from ai_code_change_agent.application.repositories.profile_reader import ProfileReader
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.domain.repositories.templates import (
+from adlc.application.errors import WorkflowPreconditionError
+from adlc.application.repositories.profile_reader import ProfileReader
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.domain.repositories.templates import (
     BUILTIN_PROFILE_VERSION_ID,
     NODE_PROFILE_VERSION_ID,
     builtin_profile,
@@ -68,9 +68,9 @@ async def test_an_unknown_profile_id_still_fails_closed() -> None:
 
 
 async def _resolve(language: str | None, families: tuple[str, ...]) -> tuple[str | None, object]:
-    from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-    from ai_code_change_agent.domain.repositories.selection import parse_reference
-    from ai_code_change_agent.execution_adapters import accepted_languages
+    from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+    from adlc.domain.repositories.selection import parse_reference
+    from adlc.execution_adapters import accepted_languages
     from tests.support.live_repos import ScriptedAccess, repo_state
 
     resolver = LiveRepositoryResolver(

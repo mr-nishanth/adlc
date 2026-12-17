@@ -7,14 +7,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ai_code_change_agent.application.references.ports import ReferenceRefusedError
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.reference_hosts import (
+from adlc.application.references.ports import ReferenceRefusedError
+from adlc.core.config import Settings
+from adlc.core.reference_hosts import (
     host_allowed,
     load_reference_sources,
     normalize_host,
 )
-from ai_code_change_agent.integrations.web.fetcher import HttpReferenceFetcher
+from adlc.integrations.web.fetcher import HttpReferenceFetcher
 
 TRUSTED = frozenset({"pydantic.dev", "docs.python.org"})
 

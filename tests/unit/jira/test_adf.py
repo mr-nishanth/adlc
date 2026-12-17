@@ -1,6 +1,6 @@
 from typing import Any
 
-from ai_code_change_agent.integrations.jira.adf import to_rich_text
+from adlc.integrations.jira.adf import to_rich_text
 from tests.support.jira_rest import adf
 
 

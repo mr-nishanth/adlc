@@ -14,12 +14,12 @@ import boto3  # type: ignore[import-untyped]
 import pytest
 from botocore.stub import ANY, Stubber  # type: ignore[import-untyped]
 
-from ai_code_change_agent.application.jobs.queue import JobStatus
-from ai_code_change_agent.domain.webhooks.models import PersistenceError
-from ai_code_change_agent.persistence.dynamodb import RetryPolicy, Table, keys
-from ai_code_change_agent.persistence.dynamodb.codec import encode_timestamp
-from ai_code_change_agent.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
-from ai_code_change_agent.persistence.dynamodb.table import serialize_item
+from adlc.application.jobs.queue import JobStatus
+from adlc.domain.webhooks.models import PersistenceError
+from adlc.persistence.dynamodb import RetryPolicy, Table, keys
+from adlc.persistence.dynamodb.codec import encode_timestamp
+from adlc.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
+from adlc.persistence.dynamodb.table import serialize_item
 
 NOW = datetime(2026, 11, 27, 9, 29, 17, 162000, tzinfo=UTC)
 URL = "http://127.0.0.1:1/000000000000/s2116-jobs"

@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.errors import ArtifactStorageError
-from ai_code_change_agent.application.artifacts.models import (
+from adlc.application.artifacts.errors import ArtifactStorageError
+from adlc.application.artifacts.models import (
     ArtifactKind,
     ArtifactMeta,
     ArtifactScope,
 )
-from ai_code_change_agent.execution.artifacts import ensure_private_root
+from adlc.execution.artifacts import ensure_private_root
 from tests.support.artifact_contract import LIMIT, ArtifactStoreContract
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 

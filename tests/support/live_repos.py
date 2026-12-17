@@ -3,13 +3,13 @@ Story that names its repository."""
 
 from typing import Any
 
-from ai_code_change_agent.application.git_providers.ports import (
+from adlc.application.git_providers.ports import (
     ProviderRepositoryState,
     RepositoryAccessError,
 )
-from ai_code_change_agent.application.jira.models import JiraIssue, JiraRichText
-from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-from ai_code_change_agent.domain.changes.multirepo import (
+from adlc.application.jira.models import JiraIssue, JiraRichText
+from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+from adlc.domain.changes.multirepo import (
     RepositoryDeclaration,
     _parse,
     declarations_for,

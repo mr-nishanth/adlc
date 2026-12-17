@@ -3,10 +3,10 @@ for every new blocking code, never advice that a BLOCKED evidence code is tempor
 
 from datetime import UTC, datetime
 
-from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HINTS, evidence_summary
-from ai_code_change_agent.validation.classification import ReasonCode
-from ai_code_change_agent.validation.eligibility import REFUSAL_CODES
-from ai_code_change_agent.validation.schemas import (
+from adlc.application.jira.comment_lines import BLOCKED_HINTS, evidence_summary
+from adlc.validation.classification import ReasonCode
+from adlc.validation.eligibility import REFUSAL_CODES
+from adlc.validation.schemas import (
     ChangesetTests,
     CheckStatus,
     CommandRecord,

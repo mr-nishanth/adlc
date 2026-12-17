@@ -13,19 +13,19 @@ from langgraph_checkpoint_aws.checkpoint.dynamodb import (  # type: ignore[impor
     DynamoDBSaver,
 )
 
-from ai_code_change_agent.agents.coding.schemas import (
+from adlc.agents.coding.schemas import (
     ImplementationPlan,
     ImplementationReport,
     PlannedChange,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.orchestration.langgraph import checkpointer
-from ai_code_change_agent.orchestration.langgraph.ports import (
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.orchestration.langgraph import checkpointer
+from adlc.orchestration.langgraph.ports import (
     MAX_THREAD_ID_LENGTH,
     checked_thread_id,
 )
-from ai_code_change_agent.orchestration.langgraph.runner import _config
+from adlc.orchestration.langgraph.runner import _config
 
 PROD = {
     "app_env": "production",

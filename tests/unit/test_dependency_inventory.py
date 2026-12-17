@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
-from ai_code_change_agent.domain.dependencies import inventory as inv
-from ai_code_change_agent.domain.dependencies.inventory import (
+from adlc.application.artifacts.redaction import find_secrets
+from adlc.domain.dependencies import inventory as inv
+from adlc.domain.dependencies.inventory import (
     InventoryNotice,
     LockfileRecord,
     ManifestRecord,
@@ -21,13 +21,13 @@ from ai_code_change_agent.domain.dependencies.inventory import (
     TestConfigKind,
     TestConfigRecord,
 )
-from ai_code_change_agent.domain.dependencies.manifests import (
+from adlc.domain.dependencies.manifests import (
     MAX_MANIFEST_BYTES,
     discover_repository_dependencies,
     inventory_repository_tree,
 )
-from ai_code_change_agent.domain.dependencies.paths import toml_keys_too_deep
-from ai_code_change_agent.domain.dependencies.policy import TargetEnvironment
+from adlc.domain.dependencies.paths import toml_keys_too_deep
+from adlc.domain.dependencies.policy import TargetEnvironment
 from tests.support.dependencies import MappingRepoReader, discover_dependencies_from_files
 
 LINUX_X86 = TargetEnvironment(platform_machine="x86_64")

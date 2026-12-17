@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.composition import build_browser_provider, require_browser_image
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.orchestration.browser import browser_for_phase, with_browser_targets
+from adlc import composition
+from adlc.agents.coding.configuration import StoryContext
+from adlc.composition import build_browser_provider, require_browser_image
+from adlc.core.config import Settings
+from adlc.orchestration.browser import browser_for_phase, with_browser_targets
 
 STORY = StoryContext("SHOP-1", "Fix greet", "no website here", ("greet works",), "shop", "c" * 40)
 

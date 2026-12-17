@@ -6,15 +6,15 @@ from pathlib import Path
 import pytest
 from langchain_core.tools import tool
 
-from ai_code_change_agent.agents.coding.agent import (
+from adlc.agents.coding.agent import (
     MODEL_CALL_LIMIT_CODE,
     RECURSION_LIMIT_CODE,
     TOOL_CALL_LIMIT_CODE,
     AgentRunError,
     CodingAgent,
 )
-from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
-from ai_code_change_agent.agents.coding.prompts import implementation_task
+from adlc.agents.coding.configuration import CodingAgentConfig
+from adlc.agents.coding.prompts import implementation_task
 from tests.support.models import ScriptedChatModel, call
 from tests.support.workflow import PLAN
 from tests.unit.agents.test_coding_agent import STORY, frames, sandbox

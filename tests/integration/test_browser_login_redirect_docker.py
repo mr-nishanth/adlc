@@ -15,8 +15,8 @@ from contextlib import asynccontextmanager
 
 import pytest
 
-from ai_code_change_agent.execution.browser.session import BrowserCommandError, BrowserSession
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
+from adlc.execution.browser.session import BrowserCommandError, BrowserSession
+from adlc.execution.docker.process import SubprocessRunner
 from tests.support.browser_e2e import (
     APP_PORT,
     IMAGE,

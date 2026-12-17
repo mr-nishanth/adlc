@@ -8,17 +8,17 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.errors import ArtifactStorageError
-from ai_code_change_agent.application.errors import ArtifactIntegrityError
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.artifacts.errors import ArtifactStorageError
+from adlc.application.errors import ArtifactIntegrityError
+from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
     DeliveryRequest,
 )
-from ai_code_change_agent.application.jobs.queue import Job
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.orchestration.intake import IntakeHandler
-from ai_code_change_agent.orchestration.steps import (
+from adlc.application.jobs.queue import Job
+from adlc.domain.changes.states import AttemptStatus
+from adlc.orchestration.intake import IntakeHandler
+from adlc.orchestration.steps import (
     DELIVERY_UNKNOWN,
     FAILURE_REPORT_UNSAVED,
     CodeChangeSteps,

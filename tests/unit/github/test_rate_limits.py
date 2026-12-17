@@ -13,8 +13,8 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
-from ai_code_change_agent.integrations.github.http import (
+from adlc.application.git_providers.ports import RepositoryAccessError
+from adlc.integrations.github.http import (
     GitHubRateLimitedError,
     GitHubRequestBudgetError,
     GitHubRequestPolicy,
@@ -22,7 +22,7 @@ from ai_code_change_agent.integrations.github.http import (
     request_budget,
     requests_left,
 )
-from ai_code_change_agent.integrations.github.repositories import GitHubRepositoryClient
+from adlc.integrations.github.repositories import GitHubRepositoryClient
 from tests.support.fake_github import FAKE_PAT, pat_auth
 
 NOW = 1_800_000_000.0  # the fake wall clock (epoch seconds)

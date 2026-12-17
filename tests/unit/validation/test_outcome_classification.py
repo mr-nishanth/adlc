@@ -15,25 +15,25 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.application.workspaces.models import (
+from adlc.application.artifacts.hashing import load_verified, store_model
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.redaction import find_secrets
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.workspaces import errors as e
+from adlc.application.workspaces.models import (
     ChangeOp,
     CommandResult,
     CommandStatus,
     FileChange,
 )
-from ai_code_change_agent.application.workspaces.paths import is_test_harness_control
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.validation.classification import Classification, ReasonCode, classify
-from ai_code_change_agent.validation.decision import commands_check, decide, required_tests
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.schemas import (
+from adlc.application.workspaces.paths import is_test_harness_control
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution.docker.process import ProcessResult
+from adlc.validation.classification import Classification, ReasonCode, classify
+from adlc.validation.decision import commands_check, decide, required_tests
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,
@@ -41,8 +41,8 @@ from ai_code_change_agent.validation.schemas import (
     Decision,
     ValidationReport,
 )
-from ai_code_change_agent.validation.test_evidence import ChangeFocus, extract_frame, verify_run
-from ai_code_change_agent.validation.test_runner import run_commands
+from adlc.validation.test_evidence import ChangeFocus, extract_frame, verify_run
+from adlc.validation.test_runner import run_commands
 from tests.support.changes import ADD_TESTS, python_profile
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 from tests.support.result_frames import run_launcher

@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.maven import project_digest, project_request
-from ai_code_change_agent.application.dependencies.ports import MavenProjectFiles
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.java_toolchain import (
+from adlc.application.dependencies.maven import project_digest, project_request
+from adlc.application.dependencies.ports import MavenProjectFiles
+from adlc.core.config import Settings
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.java_toolchain import (
     JAVA_CONTAINER,
     MAVEN_BUNDLE_REPOSITORY,
     MAVEN_REPOSITORY_MOUNT,
 )
-from ai_code_change_agent.execution.docker.maven_dependencies import (
+from adlc.execution.docker.maven_dependencies import (
     CHECKSUM_POLICY,
     PROVENANCE,
     MavenDependencyPreparer,
@@ -24,8 +24,8 @@ from ai_code_change_agent.execution.docker.maven_dependencies import (
     classify_maven_failure,
     maven_settings_xml,
 )
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.resolver_network import ResolverEgress
 from tests.support.dependency_fakes import TEST_NETWORK, TEST_PROXY, StaticEgress
 from tests.unit.execution.test_dependency_preparer import mounts
 from tests.unit.execution.test_resolver_tls import _pem_certificate
@@ -125,7 +125,7 @@ async def test_the_container_runs_one_fixed_argv_and_env_hardened_on_the_resolve
 
 
 async def test_hardening_flags_are_those_of_the_node_preparer(tmp_path: Path) -> None:
-    from ai_code_change_agent.application.dependencies.node import project_request as node_request
+    from adlc.application.dependencies.node import project_request as node_request
     from tests.unit.execution.test_node_dependency_preparer import FILES as NODE_FILES
     from tests.unit.execution.test_node_dependency_preparer import FakeDocker as NodeFake
     from tests.unit.execution.test_node_dependency_preparer import preparer as node_preparer

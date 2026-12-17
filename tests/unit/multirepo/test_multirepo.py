@@ -13,18 +13,18 @@ from typing import Any
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.errors import ArtifactIntegrityError
-from ai_code_change_agent.application.jira.reports import DurableJiraReporter
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError, JobRetryableError
-from ai_code_change_agent.application.multirepo.coordinator import (
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.errors import ArtifactIntegrityError
+from adlc.application.jira.reports import DurableJiraReporter
+from adlc.application.jobs.queue import Job, JobFailedError, JobRetryableError
+from adlc.application.multirepo.coordinator import (
     CHILD_JOB,
     REPORT_JOB,
     Coordinator,
     MultiRepoBlockedError,
 )
-from ai_code_change_agent.application.multirepo.models import (
+from adlc.application.multirepo.models import (
     Child,
     ChildStatus,
     ContractDoc,
@@ -33,33 +33,33 @@ from ai_code_change_agent.application.multirepo.models import (
     ReportClaim,
     ReportState,
 )
-from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-from ai_code_change_agent.domain.changes.errors import InvalidTransitionError
-from ai_code_change_agent.domain.changes.models import (
+from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+from adlc.domain.changes.errors import InvalidTransitionError
+from adlc.domain.changes.models import (
     AUTOMATIC_ACTOR,
     Approval,
     ApprovalDecision,
     ApprovalGate,
     CodeChangeAttempt,
 )
-from ai_code_change_agent.domain.changes.multirepo import (
+from adlc.domain.changes.multirepo import (
     DeclarationError,
     dependency_order,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.repositories.resolution import (
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.repositories.resolution import (
     ResolutionOutcome,
     ResolutionResult,
 )
-from ai_code_change_agent.domain.repositories.target import RepositoryTarget
-from ai_code_change_agent.integrations.jira.reporting import CommentResult, CommentStatus
-from ai_code_change_agent.orchestration.intake import ChildHandler, IntakeHandler, ResumeHandler
-from ai_code_change_agent.orchestration.langgraph.graph import build_graph
-from ai_code_change_agent.orchestration.langgraph.runner import (
+from adlc.domain.repositories.target import RepositoryTarget
+from adlc.integrations.jira.reporting import CommentResult, CommentStatus
+from adlc.orchestration.intake import ChildHandler, IntakeHandler, ResumeHandler
+from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.runner import (
     CheckpointExpiredError,
     WorkflowRunner,
 )
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
+from adlc.orchestration.steps import CodeChangeSteps
 from tests.support.changes import MemoryChanges
 from tests.support.jira_reports import MemoryReportStore
 from tests.support.live_repos import ScriptedAccess, declare, mappings_of, repo_state, selected
@@ -670,8 +670,8 @@ async def test_missing_pr_url_is_reported_as_not_recorded() -> None:
 
 
 async def test_report_job_raises_for_retryable_so_the_queue_backs_off() -> None:
-    from ai_code_change_agent.application.jobs.queue import JobFailedError
-    from ai_code_change_agent.orchestration.intake import ParentReportHandler
+    from adlc.application.jobs.queue import JobFailedError
+    from adlc.orchestration.intake import ParentReportHandler
 
     coordinator, store, _, _, parent = await finished_parent(
         [CommentResult(R.RETRYABLE, http_status=429, error="http_429")] * 2
@@ -1066,7 +1066,7 @@ async def test_a_child_that_validation_blocked_reports_the_blocked_notice_and_de
     """An attempt BLOCKED by validation maps to a FAILED child (ChildStatus.BLOCKED keeps its
     meaning: an upstream failed); the parent comment says validation could not be completed,
     with the reason code's hint and the same bounded detail as a single-repository comment."""
-    from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HEADLINE
+    from adlc.application.jira.comment_lines import BLOCKED_HEADLINE
 
     artifacts = artifact_service(tmp_path / "artifacts")
     coordinator, store, _, reporter, changes = make_real(artifacts)
@@ -1773,7 +1773,7 @@ async def test_the_parent_report_is_a_durable_report_with_its_legacy_marker() ->
 async def test_a_dead_report_job_settles_a_projection_left_in_progress() -> None:
     """A report run crashed after the POST and its job was used up: the on_dead hook takes the
     claim whatever its age and records the durable report's state (no new POST)."""
-    from ai_code_change_agent.composition import parent_report_dead
+    from adlc.composition import parent_report_dead
 
     coordinator, store, _, reporter, parent = await finished_parent()
     store.parents[parent.id] = replace(store.parents[parent.id], jira_report="IN_PROGRESS")

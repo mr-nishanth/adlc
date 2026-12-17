@@ -7,16 +7,16 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.jira.errors import JiraIntegrationError
-from ai_code_change_agent.application.jira.models import (
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.jira.errors import JiraIntegrationError
+from adlc.application.jira.models import (
     JiraComment,
     JiraIssue,
     JiraRichText,
     JiraUser,
 )
-from ai_code_change_agent.application.revisions.ports import PullRequestState, RevisionConflictError
-from ai_code_change_agent.domain.changes.revisions import (
+from adlc.application.revisions.ports import PullRequestState, RevisionConflictError
+from adlc.domain.changes.revisions import (
     Revision,
     RevisionStatus,
     predecessors,

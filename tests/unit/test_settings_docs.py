@@ -11,8 +11,8 @@ from pathlib import Path
 
 from pydantic import SecretStr
 
-from ai_code_change_agent.application.costs.pricing import PriceTable
-from ai_code_change_agent.core.config import Settings
+from adlc.application.costs.pricing import PriceTable
+from adlc.core.config import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 ENV_EXAMPLE = (ROOT / ".env.example").read_text()

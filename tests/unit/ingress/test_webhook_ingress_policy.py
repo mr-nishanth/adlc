@@ -13,10 +13,10 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.changes.models import CodeChangeRequest
-from ai_code_change_agent.persistence.dynamodb import keys
-from ai_code_change_agent.persistence.dynamodb.change_store import request_item
+from adlc.core.config import Settings
+from adlc.domain.changes.models import CodeChangeRequest
+from adlc.persistence.dynamodb import keys
+from adlc.persistence.dynamodb.change_store import request_item
 
 REPO = Path(__file__).resolve().parents[3]
 STACK = REPO / "infra" / "terraform" / "webhook-ingress"

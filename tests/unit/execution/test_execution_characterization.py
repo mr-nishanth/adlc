@@ -10,21 +10,21 @@ import re
 import uuid
 from pathlib import Path
 
-from ai_code_change_agent.application.workspaces.models import (
+from adlc.application.workspaces.models import (
     ApprovedCommand,
     ResultCapture,
     WorkspaceHandle,
 )
-from ai_code_change_agent.composition import execution_adapters
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind
-from ai_code_change_agent.domain.repositories.templates import (
+from adlc.composition import execution_adapters
+from adlc.core.config import Settings
+from adlc.domain.repositories.command_policy import CommandKind
+from adlc.domain.repositories.templates import (
     BUILTIN_PROFILE_SHA256,
     BUILTIN_PROFILE_VERSION,
     BUILTIN_PROFILE_VERSION_ID,
 )
-from ai_code_change_agent.execution.docker.runtime import workspace_root_label
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.execution.docker.runtime import workspace_root_label
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 from tests.unit.execution.fakes import FILES, IMAGE, ListBaseline, make_runtime, spec
 
 _NAME = re.compile(r"aica-[0-9a-f]{8}-[0-9a-f]{10}")

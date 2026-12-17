@@ -21,16 +21,16 @@ import uuid
 
 import pytest
 
-from ai_code_change_agent.execution.browser import protocol
-from ai_code_change_agent.execution.browser.session import (
+from adlc.execution.browser import protocol
+from adlc.execution.browser.session import (
     BrowserCommandError,
     BrowserLimits,
     BrowserSession,
     BrowserSessionError,
     reap_orphans,
 )
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import OWNER_HOST, pid_alive
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.resolver_network import OWNER_HOST, pid_alive
 from tests.support.browser_e2e import (
     IMAGE,
     app,

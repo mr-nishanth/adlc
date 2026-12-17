@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.jira.reports import ReportState
-from ai_code_change_agent.cli.main import build_parser
-from ai_code_change_agent.cli.mappings import add_mappings_parser
+from adlc.application.jira.reports import ReportState
+from adlc.cli.main import build_parser
+from adlc.cli.mappings import add_mappings_parser
 
 MAKEFILE = Path(__file__).resolve().parents[2] / "Makefile"
 TEXT = MAKEFILE.read_text()

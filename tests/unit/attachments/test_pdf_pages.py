@@ -3,8 +3,8 @@ bounded against decompression bombs, with a cautious estimate when pages stay un
 
 import time
 
-from ai_code_change_agent.domain import attachments as rules
-from ai_code_change_agent.domain.attachments import Candidate, Rejection
+from adlc.domain import attachments as rules
+from adlc.domain.attachments import Candidate, Rejection
 from tests.support import attachment_files as files
 
 

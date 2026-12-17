@@ -6,13 +6,13 @@ import uuid
 
 import pytest
 
-from ai_code_change_agent.application import retry as retry_module
-from ai_code_change_agent.application.changes.ports import ChangeUnitOfWork
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.application import retry as retry_module
+from adlc.application.changes.ports import ChangeUnitOfWork
+from adlc.domain.changes.errors import (
     ChangeConflictError,
     ConcurrentModificationError,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
+from adlc.domain.changes.states import AttemptStatus as S
 from tests.support.changes import MemoryChanges, MemoryChangeUow
 
 

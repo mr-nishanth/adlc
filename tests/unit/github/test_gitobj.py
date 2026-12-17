@@ -4,7 +4,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from ai_code_change_agent.integrations.github.gitobj import (
+from adlc.integrations.github.gitobj import (
     blob_sha,
     commit_sha,
     tree_sha,

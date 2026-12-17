@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.git_providers.baseline import ProviderRepository
-from ai_code_change_agent.integrations.github.authentication import GitHubTokenAuth
-from ai_code_change_agent.integrations.github.baseline import GitHubBaselineReader
+from adlc.application.git_providers.baseline import ProviderRepository
+from adlc.integrations.github.authentication import GitHubTokenAuth
+from adlc.integrations.github.baseline import GitHubBaselineReader
 from tests.support.fake_github import FakeGitHub, pat_auth
 
 REPO_ID = 424242

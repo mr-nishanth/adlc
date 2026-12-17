@@ -6,9 +6,9 @@ with the baseline collection (F5)."""
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation.schemas import CheckStatus
-from ai_code_change_agent.validation.test_evidence import (
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation.schemas import CheckStatus
+from adlc.validation.test_evidence import (
     FRAME_TAIL_BYTES,
     UNAVAILABLE,
     BaselineTests,

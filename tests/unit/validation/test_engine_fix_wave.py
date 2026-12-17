@@ -11,10 +11,10 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import LAUNCHER_PATH, ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.validation.schemas import CheckKind, CheckStatus, Decision
+from adlc.application.workspaces.models import LAUNCHER_PATH, ChangeOp, FileChange
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution.docker.process import ProcessResult
+from adlc.validation.schemas import CheckKind, CheckStatus, Decision
 from tests.support.changes import python_profile
 from tests.support.result_frames import focus, launcher_module, payload
 from tests.unit.execution.fakes import FakeRunner

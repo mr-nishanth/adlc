@@ -3,9 +3,9 @@ the why-note and the capped, redacted repair feedback."""
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import ChangeValidationError
-from ai_code_change_agent.domain.changes.models import RepairEvidence
-from ai_code_change_agent.orchestration.repair import (
+from adlc.domain.changes.errors import ChangeValidationError
+from adlc.domain.changes.models import RepairEvidence
+from adlc.orchestration.repair import (
     FEEDBACK_MAX_CHARS,
     RepairCycle,
     failing_tests,
@@ -16,8 +16,8 @@ from ai_code_change_agent.orchestration.repair import (
     repair_feedback,
     repair_note,
 )
-from ai_code_change_agent.validation.decision import commands_check, required_tests
-from ai_code_change_agent.validation.schemas import (
+from adlc.validation.decision import commands_check, required_tests
+from adlc.validation.schemas import (
     ChangedFile,
     CheckKind,
     CheckRecord,

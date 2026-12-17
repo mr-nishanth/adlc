@@ -2,9 +2,9 @@
 
 import pytest
 
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.domain.repositories.templates import builtin_profile, standard_profile
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.domain.repositories.templates import builtin_profile, standard_profile
 
 
 @pytest.mark.parametrize("key", ["shop-api", "billing-api", "any-new-repo"])

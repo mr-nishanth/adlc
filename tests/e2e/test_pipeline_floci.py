@@ -46,24 +46,24 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import JobStatus
-from ai_code_change_agent.application.multirepo.models import ChildStatus, ParentStatus
-from ai_code_change_agent.cli.main import main as cli_main
-from ai_code_change_agent.composition import (
+from adlc.application.jobs.queue import JobStatus
+from adlc.application.multirepo.models import ChildStatus, ParentStatus
+from adlc.cli.main import main as cli_main
+from adlc.composition import (
     WorkerApp,
     app_table,
     build_change_service,
     worker_app,
 )
-from ai_code_change_agent.core.config import Settings, get_settings
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.ingress.lambda_handler import WebhookHandler
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.orchestration.langgraph.checkpointer import (
+from adlc.core.config import Settings, get_settings
+from adlc.domain.changes.states import AttemptStatus
+from adlc.ingress.lambda_handler import WebhookHandler
+from adlc.integrations.aws import AwsClients
+from adlc.orchestration.langgraph.checkpointer import (
     CHECKPOINT_S3_PREFIX,
 )
-from ai_code_change_agent.persistence.dynamodb.multirepo_store import DynamoMultiRepoStore
-from ai_code_change_agent.persistence.dynamodb.usage_store import DynamoUsageStore
+from adlc.persistence.dynamodb.multirepo_store import DynamoMultiRepoStore
+from adlc.persistence.dynamodb.usage_store import DynamoUsageStore
 from tests.e2e import capacity
 from tests.e2e.conftest import Resources, docker
 from tests.e2e.world import (
@@ -909,8 +909,8 @@ async def test_a_crashed_last_attempt_ends_dead_terminal_and_reported_once_despi
     Jira answers 503 to the first three POSTs: the report stays PENDING through a worker restart
     and the next worker posts it once (it looks for its marker first). Redriving the DLQ message
     (twice) after that changes nothing."""
-    from ai_code_change_agent.application.jira import reports as durable_reports
-    from ai_code_change_agent.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
+    from adlc.application.jira import reports as durable_reports
+    from adlc.persistence.dynamodb.job_queue import EXHAUSTED, DynamoSqsJobQueue
 
     settings = rig.settings.model_copy(update={"job_max_attempts": 1})
     jira = rig.world.jira

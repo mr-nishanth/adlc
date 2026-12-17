@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import PlannedChange
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.application.workspaces.paths import is_test_harness_control
-from ai_code_change_agent.validation import rules
-from ai_code_change_agent.validation.schemas import CheckKind, CheckRecord, CheckStatus
+from adlc.agents.coding.schemas import PlannedChange
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.application.workspaces.paths import is_test_harness_control
+from adlc.validation import rules
+from adlc.validation.schemas import CheckKind, CheckRecord, CheckStatus
 from tests.support.workflow import PLAN
 from tests.unit.validation.test_java_checks import FILES, MAIN_PATH, Maven, validate
 

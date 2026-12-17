@@ -10,23 +10,23 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.changes.service import CodeChangeService
-from ai_code_change_agent.application.dependencies import python as python_dependencies
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.changes.service import CodeChangeService
+from adlc.application.dependencies import python as python_dependencies
+from adlc.application.jira.errors import (
     JiraAuthenticationError,
     JiraIssueNotFoundError,
     JiraPermissionError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.application.jobs.queue import JobFailedError, JobRetryableError
-from ai_code_change_agent.domain.changes.errors import ActiveAttemptError, ChangeValidationError
-from ai_code_change_agent.domain.changes.revisions import (
+from adlc.application.jobs.queue import JobFailedError, JobRetryableError
+from adlc.domain.changes.errors import ActiveAttemptError, ChangeValidationError
+from adlc.domain.changes.revisions import (
     Revision,
     RevisionRejection,
     RevisionStatus,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.dependencies.policy import DependencyPolicyError
 from tests.unit.orchestration.test_revision_flow import NEXT, Ctx, delivered
 
 R = RevisionStatus

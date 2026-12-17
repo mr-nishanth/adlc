@@ -463,7 +463,7 @@ for real Bedrock spend.
 | Workspaces | Local disk, `WORKSPACE_ROOT` (Docker sandbox) | `execution/docker/runtime.py` |
 | JSON documents in domain items (parent declaration, job payload) | DynamoDB string attributes (all far below 400 KB) | section 3 |
 
-Paths in the evidence column are under `src/ai_code_change_agent/`.
+Paths in the evidence column are under `src/adlc/`.
 
 ## 13. Cost
 

@@ -13,12 +13,12 @@ from collections.abc import Iterator
 
 import pytest
 
-from ai_code_change_agent.application.jira.reports import ReportState
-from ai_code_change_agent.cli.main import main
-from ai_code_change_agent.core.config import Settings, get_settings
-from ai_code_change_agent.integrations.aws.clients import AwsClients
-from ai_code_change_agent.integrations.aws.identity import CallerIdentityError, caller_arn
-from ai_code_change_agent.persistence.dynamodb import Table, keys
+from adlc.application.jira.reports import ReportState
+from adlc.cli.main import main
+from adlc.core.config import Settings, get_settings
+from adlc.integrations.aws.clients import AwsClients
+from adlc.integrations.aws.identity import CallerIdentityError, caller_arn
+from adlc.persistence.dynamodb import Table, keys
 from tests.integration.floci.test_change_store_dynamo import PLAN, attempt_at_plan_approval
 from tests.integration.floci.test_usage_dynamo import ledger
 from tests.support import cost_ledger as fx
@@ -162,8 +162,8 @@ async def test_costs_by_attempt_and_issue_from_the_dynamodb_ledger(app_table: Ta
 async def test_reports_and_the_dlq_are_observable_from_the_cli(
     app_table: Table, job_queues: JobQueues
 ) -> None:
-    from ai_code_change_agent.persistence.dynamodb.jira_report_store import DynamoJiraReportStore
-    from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+    from adlc.persistence.dynamodb.jira_report_store import DynamoJiraReportStore
+    from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
 
     store = DynamoJiraReportStore(app_table)
     assert await store.create("attempt-x", "SHOP-1", "secret-free text", "a" * 64)

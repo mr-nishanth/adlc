@@ -4,10 +4,10 @@ from collections.abc import Sequence
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker import egress_proxy
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress, egress_hosts
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker import egress_proxy
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 
 ALLOW = frozenset({"pypi.org", "files.pythonhosted.org"})
 

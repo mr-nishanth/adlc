@@ -7,15 +7,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.workspaces.models import (
+from adlc.application.workspaces.models import (
     LAUNCHER_PATH,
     BaselineFile,
     WorkspaceHandle,
     WorkspaceSpec,
 )
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import (
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import (
     ContainerLimits,
     DockerWorkspaceRuntime,
 )

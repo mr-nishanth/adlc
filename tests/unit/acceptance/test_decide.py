@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ai_code_change_agent.acceptance.catalog import CATALOG
-from ai_code_change_agent.acceptance.decide import decide
-from ai_code_change_agent.acceptance.model import GateResult, GateSpec, GateStatus
+from adlc.acceptance.catalog import CATALOG
+from adlc.acceptance.decide import decide
+from adlc.acceptance.model import GateResult, GateSpec, GateStatus
 
 
 def _gate(

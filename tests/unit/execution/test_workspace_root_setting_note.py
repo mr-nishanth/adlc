@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.application.workspaces import errors as e
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
 
 
 def test_a_refused_workspace_root_names_the_setting_in_the_diagnostic(tmp_path: Path) -> None:

@@ -13,18 +13,18 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS, TaskOptions
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.templates import java_profile
-from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.eligibility import delivery_refusals
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.java_checks import JavaChecks
-from ai_code_change_agent.validation.schemas import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.jira.task_options import NO_OPTIONS, TaskOptions
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.templates import java_profile
+from adlc.execution.docker.java_toolchain import JAVA_CONTAINER
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.eligibility import delivery_refusals
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.java_checks import JavaChecks
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,

@@ -12,15 +12,15 @@ from typing import Any
 import pytest
 from scripts import check_execution_image as cei
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.composition import require_execution_image
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.domain.dependencies.node_project import NODE_RUNTIME_VERSION
-from ai_code_change_agent.execution.docker import runtime as rt
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.python_toolchain import PYTHON_CONTAINER
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc import composition
+from adlc.composition import require_execution_image
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.domain.dependencies.node_project import NODE_RUNTIME_VERSION
+from adlc.execution.docker import runtime as rt
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.python_toolchain import PYTHON_CONTAINER
+from adlc.execution.docker.release_manifest import (
     ManifestError,
     NodeReleaseManifest,
     ReleaseManifest,
@@ -93,8 +93,8 @@ def test_the_sandbox_takes_the_mount_from_the_family_toolchain(tmp_path: Path) -
     from datetime import UTC, datetime
     from uuid import uuid4
 
-    from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-    from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+    from adlc.application.workspaces.models import WorkspaceHandle
+    from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 
     handle = WorkspaceHandle(
         id="ws-1", request_id=uuid4(), attempt_id=uuid4(), repository_id=uuid4(),
@@ -360,8 +360,8 @@ def test_a_node_release_mismatch_blocks_production(monkeypatch: pytest.MonkeyPat
 
 
 async def test_a_node_workspace_never_starts_on_the_python_image() -> None:
-    from ai_code_change_agent.application.workspaces.errors import WorkspaceRuntimeError
-    from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, SandboxManager
+    from adlc.application.workspaces.errors import WorkspaceRuntimeError
+    from adlc.execution.docker.sandbox import SandboxLimits, SandboxManager
     from tests.unit.execution.fakes import FakeRunner
 
     manager = SandboxManager(

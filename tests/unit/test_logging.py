@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from ai_code_change_agent.core.logging import (
+from adlc.core.logging import (
     REDACTED,
     configure_logging,
     get_logger,

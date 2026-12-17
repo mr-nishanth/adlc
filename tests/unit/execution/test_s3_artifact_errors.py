@@ -13,21 +13,21 @@ from botocore.exceptions import (  # type: ignore[import-untyped]
 )
 from botocore.stub import Stubber  # type: ignore[import-untyped]
 
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.application.artifacts.errors import (
     ArtifactIntegrityError,
     ArtifactNotFoundError,
     ArtifactStorageError,
     ArtifactTooLargeError,
 )
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.execution.s3_artifacts import (
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.core.config import Settings
+from adlc.execution.s3_artifacts import (
     STORAGE_UNAVAILABLE,
     S3ArtifactStore,
     S3StorageError,
 )
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.integrations.aws.s3 import S3Unavailable
+from adlc.integrations.aws import AwsClients
+from adlc.integrations.aws.s3 import S3Unavailable
 
 SCOPE = ArtifactScope(uuid.uuid4(), uuid.uuid4())
 ARTIFACT = f"art_{uuid.uuid4().hex}"

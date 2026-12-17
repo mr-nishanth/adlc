@@ -12,22 +12,22 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import JobFailedError
-from ai_code_change_agent.application.multirepo.coordinator import Coordinator
-from ai_code_change_agent.application.multirepo.models import (
+from adlc.application.jobs.queue import JobFailedError
+from adlc.application.multirepo.coordinator import Coordinator
+from adlc.application.multirepo.models import (
     Child,
     ChildStatus,
     Parent,
     ParentStatus,
     ReportState,
 )
-from ai_code_change_agent.domain.changes.models import CodeChangeAttempt, CodeChangeRequest
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.repositories.target import RepositoryTarget
-from ai_code_change_agent.orchestration.intake import ResumeHandler
-from ai_code_change_agent.persistence.dynamodb import PersistenceError, Table, keys
-from ai_code_change_agent.persistence.dynamodb.change_store import request_item
-from ai_code_change_agent.persistence.dynamodb.multirepo_store import DynamoMultiRepoStore
+from adlc.domain.changes.models import CodeChangeAttempt, CodeChangeRequest
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.repositories.target import RepositoryTarget
+from adlc.orchestration.intake import ResumeHandler
+from adlc.persistence.dynamodb import PersistenceError, Table, keys
+from adlc.persistence.dynamodb.change_store import request_item
+from adlc.persistence.dynamodb.multirepo_store import DynamoMultiRepoStore
 from tests.support.live_repos import declare
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]
@@ -468,7 +468,7 @@ async def test_children_resumed_after_their_gates_finish_the_parent_once(
 async def test_the_owner_preflight_record_is_stored_without_any_token(app_table: Table) -> None:
     """A cross-owner start through the real live check (mocked GitHub):
     the parent item keeps the per-repository verification record and no token-shaped text."""
-    from ai_code_change_agent.domain.changes.multirepo import declarations_for
+    from adlc.domain.changes.multirepo import declarations_for
     from tests.support.github_owners import TOKEN
     from tests.unit.multirepo.test_multirepo import Queue, Reporter, durable
     from tests.unit.multirepo.test_preflight import CROSS, hub, resolver

@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
+from adlc.execution.docker.metadata_verifier import MetadataVerifier
 
 
 @pytest.mark.parametrize("status", [200, 404, 503])

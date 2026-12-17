@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.manifests import (
+from adlc.domain.dependencies.manifests import (
     ManifestDiscoveryResult,
     discover_repository_dependencies,
     safe_policy_detail,
 )
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.policy import (
     DependencyPolicyError,
     TargetEnvironment,
 )

@@ -11,10 +11,10 @@ from typing import Any
 import pytest
 from scripts import check_execution_image as cei
 
-from ai_code_change_agent.composition import require_execution_image
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.execution.docker import runtime as rt
+from adlc.composition import require_execution_image
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.execution.docker import runtime as rt
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "ai-code-change-agent/execution-python:0.3.0"
@@ -205,7 +205,7 @@ def test_build_context_is_only_dockerfile_and_requirements(name: str) -> None:
 def test_the_execution_image_ships_the_result_launcher_root_owned_and_read_only() -> None:
     """Platform test result capture: the launcher is copied into the image (not mounted), owned
     by root and read-only, at the path the runtime runs; the build context allows only it."""
-    from ai_code_change_agent.application.workspaces.models import LAUNCHER_PATH
+    from adlc.application.workspaces.models import LAUNCHER_PATH
 
     text = (ROOT / "docker" / "execution" / "Dockerfile").read_text()
     code = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
@@ -324,7 +324,7 @@ def test_worker_start_refuses_an_image_older_than_the_result_protocol() -> None:
 
 
 def test_the_dockerfile_label_is_the_protocol_the_worker_requires() -> None:
-    from ai_code_change_agent.application.workspaces.models import TEST_RESULT_PROTOCOL
+    from adlc.application.workspaces.models import TEST_RESULT_PROTOCOL
 
     text = (ROOT / "docker" / "execution" / "Dockerfile").read_text()
     assert f'ai-code-change-agent.test-result-protocol="{TEST_RESULT_PROTOCOL}"' in text

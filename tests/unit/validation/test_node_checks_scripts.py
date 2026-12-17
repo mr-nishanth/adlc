@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.delivery.pull_request import build_pull_request
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.dependencies.node_project import (
+from adlc.application.delivery.pull_request import build_pull_request
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.dependencies.node_project import (
     has_check_script,
     install_script_names,
 )
-from ai_code_change_agent.orchestration.steps import _validation_outcome
-from ai_code_change_agent.validation.eligibility import delivery_refusals
-from ai_code_change_agent.validation.schemas import CheckStatus, Decision
+from adlc.orchestration.steps import _validation_outcome
+from adlc.validation.eligibility import delivery_refusals
+from adlc.validation.schemas import CheckStatus, Decision
 from tests.unit.execution.fakes import FakeRunner
 from tests.unit.validation.test_delivery_without_tests import manifest_of
 from tests.unit.validation.test_node_checks import (

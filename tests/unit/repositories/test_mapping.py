@@ -2,11 +2,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.repositories.mapping import (
+from adlc.domain.repositories.mapping import (
     RepositoryResolution,
     map_keywords,
 )
-from ai_code_change_agent.domain.repositories.selection import RepositorySelectionError
+from adlc.domain.repositories.selection import RepositorySelectionError
 
 
 def item(keyword: str, repository: str = "acme/automation", **over: Any) -> dict[str, Any]:

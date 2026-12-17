@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.execution.browser import protocol, runner
-from ai_code_change_agent.execution.docker import browser_proxy as proxy
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.execution.browser import protocol, runner
+from adlc.execution.docker import browser_proxy as proxy
 from tests.unit.browser.test_runner import FakeDriver
 from tests.unit.browser.test_runner_driver import Route, driver
 

@@ -6,8 +6,8 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator
-from ai_code_change_agent.integrations.jira.client import JiraClientConfig, JiraHttpClient
+from adlc.integrations.jira.authentication import BasicAuthenticator
+from adlc.integrations.jira.client import JiraClientConfig, JiraHttpClient
 
 BASE_URL = "https://tenant.atlassian.net"
 TOKEN = "tok-0123456789abcdef-synthetic"

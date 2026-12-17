@@ -1,0 +1,63 @@
+"""Python dependency policy, safe manifest discovery and category separation."""
+
+from adlc.domain.dependencies.inventory import (
+    InventoryNotice,
+    LockfileRecord,
+    ManifestRecord,
+    PythonDeclaration,
+    RepositoryInventory,
+    TestConfigRecord,
+)
+from adlc.domain.dependencies.manifests import (
+    CategorizedDependencies,
+    ManifestDiscoveryResult,
+    discover_repository_dependencies,
+    inventory_repository_tree,
+    merge_dependency_requests,
+)
+from adlc.domain.dependencies.policy import (
+    MAX_MANIFEST_REQUEST_LENGTH,
+    MAX_REQUEST_LENGTH,
+    DependencyFailureCode,
+    DependencyPolicyError,
+    DependencyRequest,
+    TargetEnvironment,
+    default_target_environment,
+    merge_two_requests,
+    normalise,
+    parse_manifest_requirement,
+    parse_request,
+    specifiers_compatible,
+    validate_python_requirement,
+    validate_requests,
+    wheel_identity,
+)
+
+__all__ = [
+    "MAX_MANIFEST_REQUEST_LENGTH",
+    "MAX_REQUEST_LENGTH",
+    "CategorizedDependencies",
+    "DependencyFailureCode",
+    "DependencyPolicyError",
+    "DependencyRequest",
+    "InventoryNotice",
+    "LockfileRecord",
+    "ManifestDiscoveryResult",
+    "ManifestRecord",
+    "PythonDeclaration",
+    "RepositoryInventory",
+    "TargetEnvironment",
+    "TestConfigRecord",
+    "default_target_environment",
+    "discover_repository_dependencies",
+    "inventory_repository_tree",
+    "merge_dependency_requests",
+    "merge_two_requests",
+    "normalise",
+    "parse_manifest_requirement",
+    "parse_request",
+    "specifiers_compatible",
+    "validate_python_requirement",
+    "validate_requests",
+    "wheel_identity",
+]

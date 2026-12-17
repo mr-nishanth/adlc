@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.execution.browser import protocol, session
-from ai_code_change_agent.execution.browser.session import (
+from adlc.execution.browser import protocol, session
+from adlc.execution.browser.session import (
     BrowserCommandError,
     BrowserLimits,
     BrowserSession,
@@ -20,8 +20,8 @@ from ai_code_change_agent.execution.browser.session import (
     SubprocessSpawner,
     reap_orphans,
 )
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.resolver_network import OWNER_HOST
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.resolver_network import OWNER_HOST
 
 READY = b'{"event":"ready","version":1,"playwright":"1.64.1"}\n'
 GATEWAY = "172.30.0.1"

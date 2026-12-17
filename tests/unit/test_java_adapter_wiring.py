@@ -5,29 +5,29 @@ wants the dependency bundle (a Maven build compiles against it, whatever the tas
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.dependencies.maven import MavenDependencyToolchain
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS
-from ai_code_change_agent.composition import (
+from adlc.application.dependencies.maven import MavenDependencyToolchain
+from adlc.application.jira.task_options import NO_OPTIONS
+from adlc.composition import (
     build_sandbox_manager,
     build_workspace_runtime,
     execution_adapters,
     execution_families,
     validation_engine,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.repositories.templates import (
+from adlc.core.config import Settings
+from adlc.domain.repositories.templates import (
     builtin_profile,
     java_profile,
     node_profile,
     untestable,
 )
-from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER
-from ai_code_change_agent.execution.docker.resolver_network import egress_hosts
-from ai_code_change_agent.execution_adapters import accepted_languages
-from ai_code_change_agent.orchestration.steps import needs_packages, packages_wanted
-from ai_code_change_agent.validation.java_checks import JAVA_CHECKS
-from ai_code_change_agent.validation.node_checks import NODE_CHECKS
-from ai_code_change_agent.validation.python_checks import PYTHON_CHECKS
+from adlc.execution.docker.java_toolchain import JAVA_CONTAINER
+from adlc.execution.docker.resolver_network import egress_hosts
+from adlc.execution_adapters import accepted_languages
+from adlc.orchestration.steps import needs_packages, packages_wanted
+from adlc.validation.java_checks import JAVA_CHECKS
+from adlc.validation.node_checks import NODE_CHECKS
+from adlc.validation.python_checks import PYTHON_CHECKS
 from tests.support.changes import ADD_TESTS
 
 

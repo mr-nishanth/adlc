@@ -10,12 +10,12 @@ from tests.support.fake_github import FAKE_PAT
 from tests.unit.acceptance.test_decide import _filled
 from tests.unit.acceptance.test_pipeline import FakeRunner, git_info, settings
 
-from ai_code_change_agent.acceptance.catalog import CATALOG
-from ai_code_change_agent.acceptance.decide import decide
-from ai_code_change_agent.acceptance.owner import checkbox_state, h2_status, owner_authorization
-from ai_code_change_agent.acceptance.pipeline import run_local
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.changes.models import AUTOMATIC_ACTOR
+from adlc.acceptance.catalog import CATALOG
+from adlc.acceptance.decide import decide
+from adlc.acceptance.owner import checkbox_state, h2_status, owner_authorization
+from adlc.acceptance.pipeline import run_local
+from adlc.core.config import Settings
+from adlc.domain.changes.models import AUTOMATIC_ACTOR
 
 
 def test_decide_has_no_budget_or_owner_parameter() -> None:

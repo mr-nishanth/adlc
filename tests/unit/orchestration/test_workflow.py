@@ -7,13 +7,13 @@ from typing import Any
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.orchestration.langgraph.graph import build_graph
-from ai_code_change_agent.orchestration.langgraph.ports import GateState, StepResult
-from ai_code_change_agent.orchestration.langgraph.runner import WorkflowRunner
-from ai_code_change_agent.orchestration.steps import dependency_preparation
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.ports import GateState, StepResult
+from adlc.orchestration.langgraph.runner import WorkflowRunner
+from adlc.orchestration.steps import dependency_preparation
 from tests.support.changes import python_profile
 from tests.support.workflow import make_rig
 

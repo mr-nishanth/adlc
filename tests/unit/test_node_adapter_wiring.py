@@ -8,29 +8,29 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.delivery import pull_request
-from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS
-from ai_code_change_agent.composition import (
+from adlc.application.delivery import pull_request
+from adlc.application.dependencies.node import NodeDependencyToolchain
+from adlc.application.jira.task_options import NO_OPTIONS
+from adlc.composition import (
     build_sandbox_manager,
     build_workspace_runtime,
     execution_adapters,
     execution_families,
     validation_engine,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.dependencies.node_project import has_check_script
-from ai_code_change_agent.domain.dependencies.policy import TESTS_NOT_SUPPORTED
-from ai_code_change_agent.domain.repositories.templates import (
+from adlc.core.config import Settings
+from adlc.domain.dependencies.node_project import has_check_script
+from adlc.domain.dependencies.policy import TESTS_NOT_SUPPORTED
+from adlc.domain.repositories.templates import (
     builtin_profile,
     node_profile,
     untestable,
 )
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution_adapters import accepted_languages
-from ai_code_change_agent.orchestration.steps import needs_packages, packages_wanted
-from ai_code_change_agent.validation.node_checks import NODE_CHECKS
-from ai_code_change_agent.validation.python_checks import PYTHON_CHECKS
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution_adapters import accepted_languages
+from adlc.orchestration.steps import needs_packages, packages_wanted
+from adlc.validation.node_checks import NODE_CHECKS
+from adlc.validation.python_checks import PYTHON_CHECKS
 from tests.support.changes import ADD_TESTS
 
 

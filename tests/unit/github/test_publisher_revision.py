@@ -13,15 +13,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.git_providers.delivery import (
     BaselineEntry,
     DeliveryOutcome,
     DeliveryRequest,
 )
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.application.workspaces.paths import tree_hash
-from ai_code_change_agent.integrations.github.publisher import _Api
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.application.workspaces.paths import tree_hash
+from adlc.integrations.github.publisher import _Api
 from tests.support.fake_github import Fault, later_policy, pat_auth
 from tests.support.github_repos import blob_bytes
 from tests.support.publishing import PublishRig, publish_rig

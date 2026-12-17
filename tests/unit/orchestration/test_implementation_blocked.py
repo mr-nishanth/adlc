@@ -5,10 +5,10 @@ are judged exactly as before."""
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationReport
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.orchestration.steps import IMPLEMENTATION_BLOCKED
+from adlc.agents.coding.schemas import ImplementationReport
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.orchestration.steps import IMPLEMENTATION_BLOCKED
 from tests.support.workflow import FakeAgent, make_rig
 
 S = AttemptStatus
@@ -53,7 +53,7 @@ async def test_blocked_without_changes_fails_before_validation(tmp_path: Path) -
 
 
 async def _summary(rig: Any) -> str:
-    from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
+    from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
 
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
     scope = ArtifactScope(att.request_id, att.id)

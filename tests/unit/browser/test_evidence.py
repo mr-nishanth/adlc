@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.errors import ArtifactNotFoundError
-from ai_code_change_agent.application.artifacts.models import (
+from adlc.application.artifacts.errors import ArtifactNotFoundError
+from adlc.application.artifacts.models import (
     ArtifactKind,
     ArtifactMeta,
     ArtifactScope,
 )
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.browser.evidence import (
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.browser.evidence import (
     BrowserEvidenceContext,
     BrowserEvidenceSink,
     EvidenceStoreError,

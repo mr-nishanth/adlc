@@ -7,13 +7,13 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ai_code_change_agent.application.artifacts.hashing import store_model
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
-from ai_code_change_agent.application.multirepo.models import ChildStatus
-from ai_code_change_agent.domain.changes.models import TaskOption
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.validation.schemas import Decision, ValidationReport
+from adlc.application.artifacts.hashing import store_model
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.delivery.manifest import DeliveryManifest
+from adlc.application.multirepo.models import ChildStatus
+from adlc.domain.changes.models import TaskOption
+from adlc.domain.changes.states import AttemptStatus
+from adlc.validation.schemas import Decision, ValidationReport
 from tests.support.live_repos import declare
 from tests.unit.multirepo.test_multirepo import (
     artifact_service,

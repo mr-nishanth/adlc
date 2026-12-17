@@ -12,11 +12,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.costs.usage import LlmCallRecord
-from ai_code_change_agent.domain.changes.models import CodeChangeRequest
-from ai_code_change_agent.persistence.dynamodb.change_store import request_item
-from ai_code_change_agent.persistence.dynamodb.job_items import new_job
-from ai_code_change_agent.persistence.dynamodb.usage_store import usage_item
+from adlc.application.costs.usage import LlmCallRecord
+from adlc.domain.changes.models import CodeChangeRequest
+from adlc.persistence.dynamodb.change_store import request_item
+from adlc.persistence.dynamodb.job_items import new_job
+from adlc.persistence.dynamodb.usage_store import usage_item
 
 REPO = Path(__file__).resolve().parents[3]
 SCHEMA_DIR = REPO / "infra" / "floci" / "schema"

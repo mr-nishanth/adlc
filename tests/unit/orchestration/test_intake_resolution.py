@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError, JobRetryableError
-from ai_code_change_agent.application.multirepo.coordinator import Coordinator
-from ai_code_change_agent.application.multirepo.models import ParentStatus
-from ai_code_change_agent.domain.webhooks.models import PersistenceError
-from ai_code_change_agent.orchestration.intake import IntakeHandler
+from adlc.application.jobs.queue import Job, JobFailedError, JobRetryableError
+from adlc.application.multirepo.coordinator import Coordinator
+from adlc.application.multirepo.models import ParentStatus
+from adlc.domain.webhooks.models import PersistenceError
+from adlc.orchestration.intake import IntakeHandler
 from tests.support.changes import MemoryChanges
 from tests.support.live_repos import RepositoryJira, ScriptedAccess, live_resolver, repo_state
 from tests.support.mappings import FakeMappings, mapping_item

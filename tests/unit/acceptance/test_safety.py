@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 from tests.support.fake_github import FAKE_PAT
 
-from ai_code_change_agent.acceptance.model import GitInfo
-from ai_code_change_agent.acceptance.safety import (
+from adlc.acceptance.model import GitInfo
+from adlc.acceptance.safety import (
     credentials_are_dummy,
     inspect_safety,
     read_git,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
 
 
 def _git(root: Path, *, dirty: str = "", primary: Path | None = None) -> GitInfo:

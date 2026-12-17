@@ -4,16 +4,16 @@ PASS wording for something that did not pass."""
 
 import pytest
 
-from ai_code_change_agent.application.jira.comment_lines import (
+from adlc.application.jira.comment_lines import (
     BLOCKED_HEADLINE,
     BLOCKED_HINTS,
     blocked_by_validation,
     blocked_notice,
     validation_detail,
 )
-from ai_code_change_agent.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
-from ai_code_change_agent.validation.classification import ReasonCode
-from ai_code_change_agent.validation.schemas import (
+from adlc.application.workspaces.errors import WORKSPACE_LIMIT_HINTS
+from adlc.validation.classification import ReasonCode
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,
@@ -201,6 +201,6 @@ def test_the_platform_wording_is_not_python_only() -> None:
 def test_a_validation_block_with_the_dependency_prefix_is_not_a_preparation_failure(
     code: str, stage: str
 ) -> None:
-    from ai_code_change_agent.orchestration.steps import _blocked_stage
+    from adlc.orchestration.steps import _blocked_stage
 
     assert _blocked_stage(code) == stage

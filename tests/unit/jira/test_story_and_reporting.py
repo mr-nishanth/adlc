@@ -6,10 +6,10 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from ai_code_change_agent.application.jira.models import JiraIssue, JiraRichText
-from ai_code_change_agent.application.jira.story import acceptance_criteria, story_of
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator
-from ai_code_change_agent.integrations.jira.reporting import (
+from adlc.application.jira.models import JiraIssue, JiraRichText
+from adlc.application.jira.story import acceptance_criteria, story_of
+from adlc.integrations.jira.authentication import BasicAuthenticator
+from adlc.integrations.jira.reporting import (
     CommentStatus,
     JiraOutcomeReporter,
     ReportOutcome,

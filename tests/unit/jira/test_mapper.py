@@ -3,8 +3,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.jira.errors import JiraResponseError
-from ai_code_change_agent.integrations.jira.mapper import map_comment, map_issue, parse_timestamp
+from adlc.application.jira.errors import JiraResponseError
+from adlc.integrations.jira.mapper import map_comment, map_issue, parse_timestamp
 from tests.support.jira_rest import adf, comment_payload, issue_payload
 
 

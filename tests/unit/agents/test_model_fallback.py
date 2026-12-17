@@ -12,14 +12,14 @@ import httpx2
 import pytest
 from langchain_core.tools import tool
 
-from ai_code_change_agent.agents.coding.agent import AgentRunError, CodingAgent
-from ai_code_change_agent.agents.coding.configuration import AgentPhase, CodingAgentConfig
-from ai_code_change_agent.application.costs.pricing import PriceTable
-from ai_code_change_agent.application.costs.usage import BudgetGuard, UsageTracker
-from ai_code_change_agent.composition import build_fallback_model
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.providers.llm.factory import build_chat_model
+from adlc.agents.coding.agent import AgentRunError, CodingAgent
+from adlc.agents.coding.configuration import AgentPhase, CodingAgentConfig
+from adlc.application.costs.pricing import PriceTable
+from adlc.application.costs.usage import BudgetGuard, UsageTracker
+from adlc.composition import build_fallback_model
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.providers.llm.factory import build_chat_model
 from tests.support.models import ScriptedChatModel, anthropic_over_fake_http
 from tests.support.workflow import PLAN
 from tests.unit.agents.test_coding_agent import STORY, sandbox

@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.node_dependencies import NodeDependencyPreparer
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import (
+from adlc.application.dependencies.node import NodeDependencyToolchain
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.node_dependencies import NodeDependencyPreparer
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.resolver_network import (
     ResolverEgress,
     ResolverRoute,
     egress_hosts,

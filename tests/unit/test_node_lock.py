@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.node_project import (
+from adlc.domain.dependencies.node_project import (
     NODE_MAX_PACKAGES,
     validate_node_lock,
 )
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
+from adlc.domain.dependencies.policy import DependencyPolicyError
 
 REGISTRY = "https://registry.npmjs.org/"
 INTEGRITY = "sha512-" + "A" * 86 + "=="

@@ -9,10 +9,10 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.application.browser.credentials import MAX_FILE_BYTES
-from ai_code_change_agent.composition import build_browser_provider
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
+from adlc.application.browser.credentials import MAX_FILE_BYTES
+from adlc.composition import build_browser_provider
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
 
 REPO = Path(__file__).resolve().parents[3]
 USER = "alice-unique-7"

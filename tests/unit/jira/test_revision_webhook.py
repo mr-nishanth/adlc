@@ -10,22 +10,22 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.webhooks.payload import adf_text, comment_event
-from ai_code_change_agent.application.webhooks.receive import ReceiveJiraWebhook
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc.application.webhooks.payload import adf_text, comment_event
+from adlc.application.webhooks.receive import ReceiveJiraWebhook
+from adlc.domain.webhooks.models import (
     IgnoreReason,
     Outcome,
     RejectionCode,
     WebhookRejected,
 )
-from ai_code_change_agent.domain.webhooks.policy import EventKind, ScopePolicy
-from ai_code_change_agent.domain.webhooks.revision_command import (
+from adlc.domain.webhooks.policy import EventKind, ScopePolicy
+from adlc.domain.webhooks.revision_command import (
     CommandError,
     ReviseCommand,
     is_command,
     parse_revise,
 )
-from ai_code_change_agent.integrations.jira.webhook import JiraCloudSignatureVerifier
+from adlc.integrations.jira.webhook import JiraCloudSignatureVerifier
 from tests.support.jira import (
     ALLOWED_ACCOUNT,
     EVENT,

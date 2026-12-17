@@ -10,17 +10,17 @@ from typing import Protocol
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.application.artifacts.errors import (
     ArtifactIntegrityError,
     ArtifactNotFoundError,
     ArtifactTooLargeError,
 )
-from ai_code_change_agent.application.artifacts.models import (
+from adlc.application.artifacts.models import (
     ArtifactKind,
     ArtifactMeta,
     ArtifactScope,
 )
-from ai_code_change_agent.application.artifacts.ports import ArtifactStore
+from adlc.application.artifacts.ports import ArtifactStore
 
 K = ArtifactKind
 LIMIT = 1024

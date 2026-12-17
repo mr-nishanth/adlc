@@ -10,15 +10,15 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.application.artifacts.errors import ArtifactStorageError
-from ai_code_change_agent.core import config
-from ai_code_change_agent.core.config import (
+from adlc.application.artifacts.errors import ArtifactStorageError
+from adlc.core import config
+from adlc.core.config import (
     Settings,
     find_repository_root,
     repository_root,
     resolve_path_setting,
 )
-from ai_code_change_agent.execution.artifacts import ensure_private_root
+from adlc.execution.artifacts import ensure_private_root
 
 PYPROJECT = '[project]\nname = "ai-code-change-agent"\nversion = "0.1.0"\n'
 
@@ -26,7 +26,7 @@ PYPROJECT = '[project]\nname = "ai-code-change-agent"\nversion = "0.1.0"\n'
 def make_checkout(parent: Path, user: str) -> Path:
     """A fake clone under a simulated user's home: pyproject marker and the package path."""
     checkout = parent / "Users" / user / "work" / "ai-code-change-agent"
-    (checkout / "src" / "ai_code_change_agent" / "core").mkdir(parents=True)
+    (checkout / "src" / "adlc" / "core").mkdir(parents=True)
     (checkout / "pyproject.toml").write_text(PYPROJECT)
     return checkout
 
@@ -51,7 +51,7 @@ def test_the_checkout_is_found_from_the_package_location_for_any_user(
     tmp_path: Path, user: str
 ) -> None:
     root = make_checkout(tmp_path, user)
-    module = root / "src" / "ai_code_change_agent" / "core" / "config.py"
+    module = root / "src" / "adlc" / "core" / "config.py"
     assert find_repository_root(module) == root
 
 

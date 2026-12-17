@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.policy import validate_requests
+from adlc.domain.dependencies.policy import validate_requests
 from tests.support import crash_worker
 
 REPO = Path(__file__).resolve().parents[2]

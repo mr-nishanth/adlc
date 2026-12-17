@@ -8,16 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.application.workspaces.paths import (
+from adlc.application.workspaces import errors as e
+from adlc.application.workspaces.paths import (
     is_protected,
     tree_hash,
     validate_relative_path,
 )
-from ai_code_change_agent.application.workspaces.policy import authorise_command
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind, CommandPolicy
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution import fs
+from adlc.application.workspaces.policy import authorise_command
+from adlc.domain.repositories.command_policy import CommandKind, CommandPolicy
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution import fs
 from tests.support.directory_baseline import DirectoryBaseline
 
 

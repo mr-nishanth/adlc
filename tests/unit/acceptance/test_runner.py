@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from tests.support.fake_github import FAKE_PAT
 
-from ai_code_change_agent.acceptance.catalog import CATALOG, TERRAFORM_ROOTS
-from ai_code_change_agent.acceptance.model import AcceptanceCommandError
-from ai_code_change_agent.acceptance.runner import SubprocessRunner, guard_argv
+from adlc.acceptance.catalog import CATALOG, TERRAFORM_ROOTS
+from adlc.acceptance.model import AcceptanceCommandError
+from adlc.acceptance.runner import SubprocessRunner, guard_argv
 
 
 def test_catalog_commands_are_allowed_and_do_not_apply() -> None:
@@ -56,7 +56,7 @@ def test_child_processes_see_no_vendor_credentials(
         [
             sys.executable,
             "-c",
-            "from ai_code_change_agent.core.config import Settings; s = Settings();"
+            "from adlc.core.config import Settings; s = Settings();"
             "print(s.github_configured, s.jira_rest_configured)",
         ],
         cwd=tmp_path,

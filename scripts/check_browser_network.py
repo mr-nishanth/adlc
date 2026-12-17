@@ -25,8 +25,8 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROXY = ROOT / "src/ai_code_change_agent/execution/docker/browser_proxy.py"
-POLICY = ROOT / "src/ai_code_change_agent/domain/browser/destinations.py"
+PROXY = ROOT / "src/adlc/execution/docker/browser_proxy.py"
+POLICY = ROOT / "src/adlc/domain/browser/destinations.py"
 
 CLIENT = r"""
 import json, socket

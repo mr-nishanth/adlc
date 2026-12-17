@@ -25,10 +25,10 @@ import pytest
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 
-from ai_code_change_agent.application.costs.usage import LlmCallRecord, UsageTracker
-from ai_code_change_agent.composition import build_price_table
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.providers.llm.factory import build_chat_model
+from adlc.application.costs.usage import LlmCallRecord, UsageTracker
+from adlc.composition import build_price_table
+from adlc.core.config import Settings
+from adlc.providers.llm.factory import build_chat_model
 from tests.support.floci import LOOPBACK_HOSTS, wait_until
 
 pytestmark = [pytest.mark.floci, pytest.mark.docker, pytest.mark.integration]

@@ -7,12 +7,12 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from ai_code_change_agent.agents.coding.tools import build_reference_tool
-from ai_code_change_agent.application.references.ports import (
+from adlc.agents.coding.tools import build_reference_tool
+from adlc.application.references.ports import (
     ReferenceDocument,
     ReferenceRefusedError,
 )
-from ai_code_change_agent.integrations.web.fetcher import (
+from adlc.integrations.web.fetcher import (
     HttpReferenceFetcher,
     _Text,
     address_is_public,

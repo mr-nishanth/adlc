@@ -5,8 +5,8 @@ import hashlib
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import TreeEntry
-from ai_code_change_agent.validation.surefire import (
+from adlc.application.workspaces.models import TreeEntry
+from adlc.validation.surefire import (
     MAX_REPORT_BYTES,
     MAX_REPORT_FILES,
     MAX_REPORTS_TOTAL_BYTES,

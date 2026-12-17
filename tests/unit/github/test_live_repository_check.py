@@ -9,19 +9,19 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.application.multirepo.preflight import preflight_repositories
-from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-from ai_code_change_agent.application.repositories.profile_reader import ProfileReader
-from ai_code_change_agent.domain.changes.multirepo import RepositoryDeclaration
-from ai_code_change_agent.domain.repositories.resolution import (
+from adlc.application.multirepo.preflight import preflight_repositories
+from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+from adlc.application.repositories.profile_reader import ProfileReader
+from adlc.domain.changes.multirepo import RepositoryDeclaration
+from adlc.domain.repositories.resolution import (
     ResolutionOutcome,
     ResolutionResult,
 )
-from ai_code_change_agent.domain.repositories.selection import exact_reference
-from ai_code_change_agent.domain.repositories.target import repository_uuid
-from ai_code_change_agent.domain.repositories.templates import BUILTIN_PROFILE_VERSION_ID
-from ai_code_change_agent.integrations.github.http import GitHubRequestPolicy
-from ai_code_change_agent.integrations.github.repositories import (
+from adlc.domain.repositories.selection import exact_reference
+from adlc.domain.repositories.target import repository_uuid
+from adlc.domain.repositories.templates import BUILTIN_PROFILE_VERSION_ID
+from adlc.integrations.github.http import GitHubRequestPolicy
+from adlc.integrations.github.repositories import (
     GitHubRepositoryClient,
     retry_after_seconds,
 )
@@ -192,7 +192,7 @@ async def test_the_adapter_itself_refuses_dot_segments_without_a_request() -> No
         auth=pat_auth(),
         transport=httpx.MockTransport(lambda r: seen.append(r) or httpx.Response(200)),  # type: ignore[func-returns-value]
     )
-    from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
+    from adlc.application.git_providers.ports import RepositoryAccessError
 
     with pytest.raises(RepositoryAccessError) as raised:
         await client.read_repository(owner="..", name="x")
@@ -252,7 +252,7 @@ async def test_a_malformed_provider_id_or_branch_is_unexpected(over: dict[str, A
 async def test_a_stale_builtin_profile_id_is_actionable() -> None:
     import uuid
 
-    from ai_code_change_agent.application.errors import WorkflowPreconditionError
+    from adlc.application.errors import WorkflowPreconditionError
 
     with pytest.raises(WorkflowPreconditionError) as raised:
         await ProfileReader().get(uuid.uuid4())

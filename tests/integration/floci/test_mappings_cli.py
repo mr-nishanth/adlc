@@ -6,10 +6,10 @@ from collections.abc import Iterator
 
 import pytest
 
-from ai_code_change_agent.cli.main import build_parser
-from ai_code_change_agent.cli.mappings import run_mappings
-from ai_code_change_agent.persistence.dynamodb import Table
-from ai_code_change_agent.persistence.dynamodb.repository_mapping_store import (
+from adlc.cli.main import build_parser
+from adlc.cli.mappings import run_mappings
+from adlc.persistence.dynamodb import Table
+from adlc.persistence.dynamodb.repository_mapping_store import (
     DynamoRepositoryMappingStore,
 )
 from tests.support.dynamo import create_table, local_clients

@@ -9,20 +9,20 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
-from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HEADLINE
-from ai_code_change_agent.application.workspaces.errors import (
+from adlc.application.artifacts.hashing import load_verified, store_model
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.delivery.manifest import DeliveryManifest
+from adlc.application.jira.comment_lines import BLOCKED_HEADLINE
+from adlc.application.workspaces.errors import (
     BaselineError,
     WorkspaceDiskSpaceLowError,
 )
-from ai_code_change_agent.domain.changes.errors import InvalidTransitionError
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
-from ai_code_change_agent.validation.schemas import (
+from adlc.domain.changes.errors import InvalidTransitionError
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.execution.docker.process import ProcessResult
+from adlc.orchestration.steps import CodeChangeSteps
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,

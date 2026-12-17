@@ -6,20 +6,20 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from ai_code_change_agent.application.changes.opening import open_change_service
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.domain.changes.approval_seal import ApprovalAuthority
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.application.changes.opening import open_change_service
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.domain.changes.approval_seal import ApprovalAuthority
+from adlc.domain.changes.errors import (
     ApprovalRequiredError,
     ChangeValidationError,
 )
-from ai_code_change_agent.domain.changes.models import (
+from adlc.domain.changes.models import (
     Approval,
     ApprovalDecision,
     ApprovalGate,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.domain.changes.states import AttemptStatus
 from tests.support.changes import MemoryChanges
 from tests.support.fake_github import FAKE_PAT
 

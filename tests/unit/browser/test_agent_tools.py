@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding import browser_tools as bt
-from ai_code_change_agent.application.browser.ports import BrowserToolError
+from adlc.agents.coding import browser_tools as bt
+from adlc.application.browser.ports import BrowserToolError
 from tests.support.attachment_files import png
 
 SITE = "http://intranet.corp:8080/app"

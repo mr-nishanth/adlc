@@ -5,13 +5,13 @@ changes."""
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.attachments.collector import AttachmentCollector
-from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
-from ai_code_change_agent.domain import attachments as rules
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
+from adlc.agents.coding.configuration import StoryContext
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.attachments.collector import AttachmentCollector
+from adlc.application.jira.models import JiraAttachment, JiraIssue
+from adlc.domain import attachments as rules
+from adlc.domain.changes.states import AttemptStatus
+from adlc.orchestration.steps import CodeChangeSteps
 from tests.support import attachment_files as files
 from tests.support.workflow import FakeJira, make_rig
 

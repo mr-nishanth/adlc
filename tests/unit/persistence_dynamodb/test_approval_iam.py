@@ -2,11 +2,11 @@
 
 import uuid
 
-from ai_code_change_agent.persistence.dynamodb.access_policy import (
+from adlc.persistence.dynamodb.access_policy import (
     approval_delete_statements,
     delete_item_permitted,
 )
-from ai_code_change_agent.persistence.dynamodb.keys import approval_revocation, approval_use
+from adlc.persistence.dynamodb.keys import approval_revocation, approval_use
 
 TABLE = "arn:aws:dynamodb:us-east-1:123456789012:table/adlc"
 

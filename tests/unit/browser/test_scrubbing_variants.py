@@ -11,11 +11,11 @@ from urllib.parse import quote, quote_plus
 
 import pytest
 
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.domain.browser.targets import MAX_TARGETS, Rejection, extract_targets
-from ai_code_change_agent.execution.browser import protocol, runner, session
-from ai_code_change_agent.execution.browser.runner import secret_variants
-from ai_code_change_agent.execution.browser.session import BrowserCommandError, BrowserSession
+from adlc.application.browser.ports import BrowserToolError
+from adlc.domain.browser.targets import MAX_TARGETS, Rejection, extract_targets
+from adlc.execution.browser import protocol, runner, session
+from adlc.execution.browser.runner import secret_variants
+from adlc.execution.browser.session import BrowserCommandError, BrowserSession
 from tests.unit.browser.test_login_adapter import PASSWORD, USER, FakeSession, port_for
 from tests.unit.browser.test_runner_driver import Route, driver
 from tests.unit.browser.test_session import Docker, Spawner, _opts, _value

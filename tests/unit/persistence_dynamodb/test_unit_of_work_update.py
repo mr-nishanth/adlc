@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import ChangeConflictError
-from ai_code_change_agent.persistence.dynamodb import DynamoUnitOfWork, Key, Table
+from adlc.domain.changes.errors import ChangeConflictError
+from adlc.persistence.dynamodb import DynamoUnitOfWork, Key, Table
 
 KEY = Key("REPO#1", "PV#000001")
 DRAFT: dict[str, Any] = {"PK": KEY.pk, "SK": KEY.sk, "content_json": "{}"}

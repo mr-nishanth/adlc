@@ -10,9 +10,9 @@ import pytest
 from scripts.deploy_webhook_lambda_floci import DeployError
 from scripts.jira_webhook_simulator import cli
 
-from ai_code_change_agent.application.webhooks.payload import envelope_event, issue_ref
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.persistence.dynamodb.errors import PersistenceError
+from adlc.application.webhooks.payload import envelope_event, issue_ref
+from adlc.core.config import Settings
+from adlc.persistence.dynamodb.errors import PersistenceError
 from tests.support import jira
 from tests.support.mappings import FakeMappings
 

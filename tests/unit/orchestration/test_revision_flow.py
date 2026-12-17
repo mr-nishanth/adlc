@@ -13,29 +13,29 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.agents.coding.prompts import implementation_task, planning_task
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.agents.coding.configuration import StoryContext
+from adlc.agents.coding.prompts import implementation_task, planning_task
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
     DeliveryRequest,
 )
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.jira.errors import (
     JiraAuthenticationError,
     JiraIssueNotFoundError,
     JiraPermissionError,
     JiraServiceUnavailableError,
 )
-from ai_code_change_agent.application.jira.models import JiraIssue
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError, JobRetryableError
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.revisions import Revision, RevisionStatus
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.orchestration.dead_jobs import AttemptRecovery
-from ai_code_change_agent.orchestration.revision import REVISE, ReviseHandler
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
+from adlc.application.jira.models import JiraIssue
+from adlc.application.jobs.queue import Job, JobFailedError, JobRetryableError
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.revisions import Revision, RevisionStatus
+from adlc.domain.changes.states import AttemptStatus
+from adlc.orchestration.dead_jobs import AttemptRecovery
+from adlc.orchestration.revision import REVISE, ReviseHandler
+from adlc.orchestration.steps import CodeChangeSteps
 from tests.support.revisions import (
     ALLOWED,
     ASSIGNEE,
@@ -619,8 +619,8 @@ async def test_a_stale_parent_is_refused_before_any_model_run(tmp_path: Path) ->
 async def test_start_attempt_refuses_a_parent_that_is_not_the_newest_delivery(
     tmp_path: Path,
 ) -> None:
-    from ai_code_change_agent.domain.changes.errors import ChangeValidationError
-    from ai_code_change_agent.domain.changes.revisions import RevisionLink
+    from adlc.domain.changes.errors import ChangeValidationError
+    from adlc.domain.changes.revisions import RevisionLink
 
     ctx = await delivered(tmp_path)
     await ctx.revise("20001")
@@ -692,9 +692,9 @@ async def test_a_blocked_revision_leaves_the_pull_request_untouched_and_spends_n
     """Validation of the revision collected no test (pytest exit 5): the attempt ends BLOCKED
     with the reason code, no repair cycle, nothing pushed, and the revision is reported failed
     with the BLOCKED wording, never as a verdict on the change."""
-    from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HEADLINE
-    from ai_code_change_agent.application.workspaces.models import LAUNCHER_PATH
-    from ai_code_change_agent.execution.docker.process import ProcessResult
+    from adlc.application.jira.comment_lines import BLOCKED_HEADLINE
+    from adlc.application.workspaces.models import LAUNCHER_PATH
+    from adlc.execution.docker.process import ProcessResult
 
     ctx = await delivered(tmp_path, max_repairs=2)
     runs = len(ctx.agent.feedback)
@@ -726,10 +726,10 @@ async def test_a_revision_never_pushes_a_report_that_did_not_pass(tmp_path: Path
     """Defence in depth: even a manifest that names a BLOCKED report, approved by a person, is
     refused before any GitHub write (a revision builds no pull request body, so the publish
     step checks the report itself)."""
-    from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-    from ai_code_change_agent.application.artifacts.models import ArtifactKind
-    from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
-    from ai_code_change_agent.validation.schemas import Decision, ValidationReport
+    from adlc.application.artifacts.hashing import load_verified, store_model
+    from adlc.application.artifacts.models import ArtifactKind
+    from adlc.application.delivery.manifest import DeliveryManifest
+    from adlc.validation.schemas import Decision, ValidationReport
 
     ctx, revision, second = await paused_at_final(tmp_path)
     scope = CodeChangeSteps._scope(second)
@@ -768,10 +768,10 @@ async def test_a_revision_whose_report_lacks_verified_evidence_is_never_pushed(
     """The shared delivery eligibility rule also guards revisions: a PASSED report of the
     revision attempt without verified platform test evidence (an older worker's report) is
     refused before any GitHub write, even with a person's FINAL approval."""
-    from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-    from ai_code_change_agent.application.artifacts.models import ArtifactKind
-    from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
-    from ai_code_change_agent.validation.schemas import ValidationReport
+    from adlc.application.artifacts.hashing import load_verified, store_model
+    from adlc.application.artifacts.models import ArtifactKind
+    from adlc.application.delivery.manifest import DeliveryManifest
+    from adlc.validation.schemas import ValidationReport
 
     ctx, revision, second = await paused_at_final(tmp_path)
     scope = CodeChangeSteps._scope(second)

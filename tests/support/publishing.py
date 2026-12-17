@@ -8,17 +8,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.git_providers.baseline import MAX_SNAPSHOT_FILE_BYTES
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.git_providers.baseline import MAX_SNAPSHOT_FILE_BYTES
+from adlc.application.git_providers.delivery import (
     BaselineEntry,
     DeliveryReceipt,
     DeliveryRequest,
     DeliveryTarget,
     PullRequestSpec,
 )
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.application.workspaces.paths import tree_hash
-from ai_code_change_agent.integrations.github.publisher import CommitIdentity, GitHubPublisher
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.application.workspaces.paths import tree_hash
+from adlc.integrations.github.publisher import CommitIdentity, GitHubPublisher
 from tests.support.fake_github import FakeGitHub, later_policy
 from tests.support.github_repos import blob_bytes, reader_rig
 

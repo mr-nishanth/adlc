@@ -5,10 +5,10 @@ import asyncio
 
 import pytest
 
-from ai_code_change_agent.application.jira import reports
-from ai_code_change_agent.application.jira.reports import DurableJiraReporter, ReportState
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.jira_report_store import DynamoJiraReportStore
+from adlc.application.jira import reports
+from adlc.application.jira.reports import DurableJiraReporter, ReportState
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.jira_report_store import DynamoJiraReportStore
 from tests.support.jira_reports import Clock, CommentJira
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]

@@ -1,6 +1,6 @@
 # Configuration (environment contract)
 
-Settings are defined in `src/ai_code_change_agent/core/config.py` (Pydantic Settings) and read from the process environment or `.env`. Every field is read from one variable: its name in upper case, except the AWS region and endpoint, `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL` ([AWS services](#aws-services-dynamodb-sqs-s3)). Private attributes (`_reference_hosts`, `_reference_secondary_hosts`) are not settings.
+Settings are defined in `src/adlc/core/config.py` (Pydantic Settings) and read from the process environment or `.env`. Every field is read from one variable: its name in upper case, except the AWS region and endpoint, `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL` ([AWS services](#aws-services-dynamodb-sqs-s3)). Private attributes (`_reference_hosts`, `_reference_secondary_hosts`) are not settings.
 
 [`.env.example`](../.env.example) holds only what you must set or realistically change; this page lists every variable. The ones in the example come first, under [Settings you set](#settings-you-set); the rest are under [Advanced: the default is fine](#advanced-the-default-is-fine) (the example's `JIRA_OPTIONS_FIELD` is under [Jira REST](#jira-rest) there). `tests/unit/test_settings_docs.py` fails when an example key is not a setting, a setting is missing here, a required key is missing from the example, or the secret flags are wrong.
 

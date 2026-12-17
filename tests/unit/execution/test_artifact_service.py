@@ -7,25 +7,25 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan, PlannedChange
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.agents.coding.schemas import ImplementationPlan, PlannedChange
+from adlc.application.artifacts.errors import (
     ArtifactRedactionError,
     ArtifactTooLargeError,
 )
-from ai_code_change_agent.application.artifacts.hashing import (
+from adlc.application.artifacts.hashing import (
     canonical_json,
     load_verified,
     store_model,
 )
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.redaction import find_secrets, redact_text
-from ai_code_change_agent.application.artifacts.service import (
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.redaction import find_secrets, redact_text
+from adlc.application.artifacts.service import (
     REDACT_ON_SECRET,
     STORE_VERBATIM,
     ArtifactService,
     prepare_for_storage,
 )
-from ai_code_change_agent.application.multirepo.models import ContractDoc
+from adlc.application.multirepo.models import ContractDoc
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 
 K = ArtifactKind
@@ -210,7 +210,7 @@ async def test_scanner_failure_fails_closed(
     def boom(_: str) -> tuple[str, int]:
         raise RuntimeError("scanner crashed")
 
-    monkeypatch.setattr("ai_code_change_agent.application.artifacts.service.redact_text", boom)
+    monkeypatch.setattr("adlc.application.artifacts.service.redact_text", boom)
     with pytest.raises(ArtifactRedactionError):
         await service.put(SCOPE, K.VALIDATION_REPORT, b"{}")
     assert await service.list(SCOPE) == []

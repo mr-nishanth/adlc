@@ -12,9 +12,9 @@ import pytest
 from botocore.stub import Stubber  # type: ignore[import-untyped]
 from langgraph.checkpoint.memory import MemorySaver
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.application.webhooks.receive import ReceiveJiraWebhook
-from ai_code_change_agent.composition import (
+from adlc import composition
+from adlc.application.webhooks.receive import ReceiveJiraWebhook
+from adlc.composition import (
     app_table,
     build_artifact_service,
     build_change_service,
@@ -25,11 +25,11 @@ from ai_code_change_agent.composition import (
     require_tables,
     worker_app,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.orchestration.intake import (
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.execution.s3_artifacts import S3ArtifactStore
+from adlc.integrations.aws import AwsClients
+from adlc.orchestration.intake import (
     CHILD,
     INTAKE,
     PARENT_REPORT,
@@ -38,11 +38,11 @@ from ai_code_change_agent.orchestration.intake import (
     IntakeHandler,
     ResumeHandler,
 )
-from ai_code_change_agent.orchestration.revision import REVISE, ReviseHandler
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
-from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
-from ai_code_change_agent.persistence.dynamodb.usage_store import DynamoUsageStore
-from ai_code_change_agent.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
+from adlc.orchestration.revision import REVISE, ReviseHandler
+from adlc.orchestration.steps import CodeChangeSteps
+from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+from adlc.persistence.dynamodb.usage_store import DynamoUsageStore
+from adlc.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
 from tests.support.fake_github import FAKE_PAT
 from tests.support.jira import PROJECT, SECRET
 
@@ -243,14 +243,14 @@ def test_composition_ingress_and_cli_have_no_sql_left() -> None:
     result = subprocess.run(
         [  # noqa: S607
             "git", "grep", "-n", r"Postgres\|SqlAlchemy\|Sql[A-Z]", "--",
-            "src/ai_code_change_agent/composition.py", "src/ai_code_change_agent/ingress",
-            "src/ai_code_change_agent/cli",
+            "src/adlc/composition.py", "src/adlc/ingress",
+            "src/adlc/cli",
         ],
         cwd=ROOT, capture_output=True, text=True, check=False, timeout=30,
     )  # fmt: skip
     assert result.returncode == 1 and result.stdout == "", result.stdout
     for path in ("composition.py", "ingress/intake.py", "ingress/lambda_handler.py"):
-        text = (ROOT / "src" / "ai_code_change_agent" / path).read_text()
+        text = (ROOT / "src" / "adlc" / path).read_text()
         for word in ("sqlalchemy", "DATABASE_URL", "database_url", "create_engine"):
             assert word not in text, (path, word)
 
@@ -368,7 +368,7 @@ async def test_a_failing_workspace_reaper_does_not_abort_worker_startup(
 
 
 def test_the_jira_reader_fetches_the_task_options_field_when_configured() -> None:
-    from ai_code_change_agent.composition import build_jira_reader
+    from adlc.composition import build_jira_reader
 
     jira = {
         "jira_base_url": "https://x.atlassian.net",

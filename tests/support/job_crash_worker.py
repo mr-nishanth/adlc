@@ -14,8 +14,8 @@ from typing import Any
 
 
 def _dynamo(endpoint: str, table: str, queue_url: str) -> Any:
-    from ai_code_change_agent.persistence.dynamodb import Table
-    from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+    from adlc.persistence.dynamodb import Table
+    from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
     from tests.support.dynamo import local_clients
     from tests.support.floci import require_loopback
 

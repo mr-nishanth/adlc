@@ -6,8 +6,8 @@ collection that ended with collection errors still lets a change that repairs th
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation.schemas import CheckStatus, Decision
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation.schemas import CheckStatus, Decision
 from tests.unit.validation.test_engine_evidence import APP, FILES, validate
 from tests.unit.validation.test_engine_fix_wave import collect, ran, records_of, requests, scripted
 

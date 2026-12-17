@@ -13,21 +13,21 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError
-from ai_code_change_agent.application.multirepo.coordinator import (
+from adlc.application.jobs.queue import Job, JobFailedError
+from adlc.application.multirepo.coordinator import (
     Coordinator,
     MultiRepoBlockedError,
     ResolutionRetryableError,
 )
-from ai_code_change_agent.application.multirepo.models import ParentStatus
-from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-from ai_code_change_agent.application.workspaces.errors import BaselineError
-from ai_code_change_agent.domain.changes.multirepo import DeclarationError, declarations_for
-from ai_code_change_agent.domain.repositories.selection import parse_reference
-from ai_code_change_agent.integrations.github.authentication import GitHubTokenAuth
-from ai_code_change_agent.integrations.github.http import request_budget
-from ai_code_change_agent.integrations.github.repositories import GitHubRepositoryClient
-from ai_code_change_agent.orchestration.intake import IntakeHandler
+from adlc.application.multirepo.models import ParentStatus
+from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+from adlc.application.workspaces.errors import BaselineError
+from adlc.domain.changes.multirepo import DeclarationError, declarations_for
+from adlc.domain.repositories.selection import parse_reference
+from adlc.integrations.github.authentication import GitHubTokenAuth
+from adlc.integrations.github.http import request_budget
+from adlc.integrations.github.repositories import GitHubRepositoryClient
+from adlc.orchestration.intake import IntakeHandler
 from tests.support.changes import MemoryChanges
 from tests.support.fake_github import later_policy
 from tests.support.github_owners import TOKEN, Hub, repo

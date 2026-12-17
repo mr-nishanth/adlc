@@ -3,9 +3,9 @@
 from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
 
-from ai_code_change_agent.application.dependencies.ports import LockedPackage
-from ai_code_change_agent.execution.docker.metadata_verifier import WheelVerification
-from ai_code_change_agent.execution.docker.resolver_network import ResolverRoute
+from adlc.application.dependencies.ports import LockedPackage
+from adlc.execution.docker.metadata_verifier import WheelVerification
+from adlc.execution.docker.resolver_network import ResolverRoute
 
 TEST_NETWORK = "aica-test-resolver"
 TEST_PROXY = "http://aica-egress-test:3128"
@@ -34,7 +34,7 @@ class PublishedVerifier:
         return None
 
     def verify(self, packages: Iterable[LockedPackage]) -> tuple[WheelVerification, ...]:
-        from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
+        from adlc.domain.dependencies.policy import DependencyPolicyError
 
         self.calls += 1
         out = []

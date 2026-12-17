@@ -21,8 +21,8 @@ from typing import Any
 from botocore.config import Config  # type: ignore[import-untyped]
 from botocore.exceptions import BotoCoreError, ClientError  # type: ignore[import-untyped]
 
-from ai_code_change_agent.integrations.aws.clients import local_session
-from ai_code_change_agent.persistence.dynamodb import keys
+from adlc.integrations.aws.clients import local_session
+from adlc.persistence.dynamodb import keys
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:  # run as a file: make the scripts package importable

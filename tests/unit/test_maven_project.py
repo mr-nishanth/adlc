@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.maven_project import (
+from adlc.domain.dependencies.maven_project import (
     MAX_POMS,
     MAX_TOTAL_POM_BYTES,
     MavenProject,
     detect_maven_project,
 )
-from ai_code_change_agent.domain.dependencies.paths import MAX_MANIFEST_BYTES as MAX_POM_BYTES
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.paths import MAX_MANIFEST_BYTES as MAX_POM_BYTES
+from adlc.domain.dependencies.policy import (
     DependencyFailureCode,
     DependencyPolicyError,
 )
@@ -214,8 +214,8 @@ def test_a_pom_with_build_extensions_is_refused(tmp_path: Path, build: str, wher
 
 
 def test_java_test_place_has_one_definition() -> None:
-    from ai_code_change_agent.validation.java_checks import TEST_SOURCE
-    from ai_code_change_agent.validation.task_options_rules import is_test_path
+    from adlc.validation.java_checks import TEST_SOURCE
+    from adlc.validation.task_options_rules import is_test_path
 
     for path in ("src/test/java/a/AT.java", "mod/src/test/java/a/AT.java"):
         assert TEST_SOURCE.fullmatch(path) and is_test_path(path)

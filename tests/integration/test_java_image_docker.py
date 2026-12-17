@@ -15,14 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.domain.dependencies.maven_project import (
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.domain.dependencies.maven_project import (
     JAVA_RUNTIME_MAJOR,
     MAVEN_VERSION,
 )
-from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER, MAVEN_BASEDIR
-from ai_code_change_agent.execution.docker.runtime import check_image_present
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.execution.docker.java_toolchain import JAVA_CONTAINER, MAVEN_BASEDIR
+from adlc.execution.docker.runtime import check_image_present
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 
 pytestmark = pytest.mark.docker
 IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")

@@ -1,7 +1,7 @@
 import pytest
 
-from ai_code_change_agent.domain.webhooks.models import IgnoreReason, IssueRef
-from ai_code_change_agent.domain.webhooks.policy import ScopePolicy
+from adlc.domain.webhooks.models import IgnoreReason, IssueRef
+from adlc.domain.webhooks.policy import ScopePolicy
 
 POLICY = ScopePolicy(
     supported_event="evt:created",

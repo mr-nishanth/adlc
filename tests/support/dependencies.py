@@ -4,15 +4,15 @@ parsing is the production `_discover`."""
 import heapq
 from collections.abc import Mapping
 
-from ai_code_change_agent.domain.dependencies.inventory import DirEntry
-from ai_code_change_agent.domain.dependencies.manifests import (
+from adlc.domain.dependencies.inventory import DirEntry
+from adlc.domain.dependencies.manifests import (
     MAX_MANIFEST_BYTES,
     MAX_TOTAL_MANIFEST_BYTES,
     ManifestDiscoveryResult,
     _discover,
 )
-from ai_code_change_agent.domain.dependencies.paths import validate_manifest_relpath
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.paths import validate_manifest_relpath
+from adlc.domain.dependencies.policy import (
     DependencyFailureCode,
     DependencyPolicyError,
     TargetEnvironment,

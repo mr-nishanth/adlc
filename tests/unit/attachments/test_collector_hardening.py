@@ -13,31 +13,31 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.agents.coding.agent import task_message
-from ai_code_change_agent.agents.coding.configuration import (
+from adlc.agents.coding.agent import task_message
+from adlc.agents.coding.configuration import (
     StoryAttachment,
     StoryAttachmentNote,
     StoryContext,
 )
-from ai_code_change_agent.agents.coding.prompts import planning_task
-from ai_code_change_agent.application.artifacts.errors import ArtifactNotFoundError
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.attachments.collector import (
+from adlc.agents.coding.prompts import planning_task
+from adlc.application.artifacts.errors import ArtifactNotFoundError
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.attachments.collector import (
     MODEL_REJECTED,
     AttachmentBundle,
     AttachmentCollector,
 )
-from ai_code_change_agent.application.attachments.report import attachment_report_section
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.attachments.report import attachment_report_section
+from adlc.application.jira.errors import (
     JiraIssueNotFoundError,
     JiraPermissionError,
     JiraRateLimitError,
     JiraServiceUnavailableError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
-from ai_code_change_agent.domain import attachments as rules
+from adlc.application.jira.models import JiraAttachment, JiraIssue
+from adlc.domain import attachments as rules
 from tests.support import attachment_files as files
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 

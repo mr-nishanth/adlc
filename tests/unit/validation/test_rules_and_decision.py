@@ -6,16 +6,16 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import PlannedChange
-from ai_code_change_agent.application.artifacts.redaction import find_secrets, redact_text
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.validation import rules
-from ai_code_change_agent.validation.decision import commands_check, decide, required_tests
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.git_inspector import changed_paths, changeset, changeset_sha256
-from ai_code_change_agent.validation.schemas import (
+from adlc.agents.coding.schemas import PlannedChange
+from adlc.application.artifacts.redaction import find_secrets, redact_text
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution.docker.process import ProcessResult
+from adlc.validation import rules
+from adlc.validation.decision import commands_check, decide, required_tests
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.git_inspector import changed_paths, changeset, changeset_sha256
+from adlc.validation.schemas import (
     ChangesetDocument,
     CheckKind,
     CheckStatus,
@@ -116,7 +116,7 @@ def test_required_tests_and_commands_decide_eligibility() -> None:
 
 
 def test_changeset_extraction_and_document_round_trip() -> None:
-    from ai_code_change_agent.application.workspaces.models import TreeEntry, TreeManifest
+    from adlc.application.workspaces.models import TreeEntry, TreeManifest
     from tests.support.workflow import sha
 
     base = TreeManifest((TreeEntry("a", 1, sha(b"a")), TreeEntry("b", 1, sha(b"b"))))
@@ -324,8 +324,8 @@ async def test_the_engine_refuses_a_profile_without_a_test_command(tmp_path: Pat
 
 
 def test_the_blocking_reason_is_the_first_mandatory_blocked_or_skipped_code() -> None:
-    from ai_code_change_agent.validation.decision import blocking_reason
-    from ai_code_change_agent.validation.schemas import CheckRecord
+    from adlc.validation.decision import blocking_reason
+    from adlc.validation.schemas import CheckRecord
 
     def check(
         kind: CheckKind, status: CheckStatus, code: str | None, mandatory: bool = True

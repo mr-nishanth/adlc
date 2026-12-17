@@ -10,15 +10,15 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from ai_code_change_agent.application.costs.pricing import PriceTable, TokenUsage
-from ai_code_change_agent.application.costs.report import (
+from adlc.application.costs.pricing import PriceTable, TokenUsage
+from adlc.application.costs.report import (
     CostRow,
     session_summary,
     task_report,
     totals,
 )
-from ai_code_change_agent.application.costs.service import CostReporter
-from ai_code_change_agent.application.costs.usage import (
+from adlc.application.costs.service import CostReporter
+from adlc.application.costs.usage import (
     LlmCallRecord,
     UsageCallbackHandler,
     UsageTracker,
@@ -382,7 +382,7 @@ async def test_paused_attempts_are_not_reported_until_they_finish() -> None:
 
 
 def test_bedrock_usage_and_ids_are_understood() -> None:
-    from ai_code_change_agent.application.costs.pricing import bedrock_base_model
+    from adlc.application.costs.pricing import bedrock_base_model
 
     # langchain-aws: usage_metadata input_tokens = uncached + cache read + cache write
     msg = AIMessage(
@@ -410,7 +410,7 @@ async def test_searches_are_charged_to_the_phase_cost_guard_and_stop_further_cal
     from decimal import Decimal
     from types import SimpleNamespace
 
-    from ai_code_change_agent.application.costs.usage import BudgetExceededError, BudgetGuard
+    from adlc.application.costs.usage import BudgetExceededError, BudgetGuard
 
     a = uuid.uuid4()
     thread = f"attempt:{a}:planning:x"
@@ -447,7 +447,7 @@ def _error_response(status: int) -> LLMResult:
 
 
 async def test_a_failed_call_without_streamed_usage_is_unknown_and_adds_nothing_known() -> None:
-    from ai_code_change_agent.application.costs.usage import BudgetGuard
+    from adlc.application.costs.usage import BudgetGuard
 
     store, session, attempt = MemoryStore(), uuid.uuid4(), uuid.uuid4()
     guard = BudgetGuard(PriceTable(), D("1"))

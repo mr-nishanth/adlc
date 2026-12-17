@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HINTS, blocked_notice
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS
-from ai_code_change_agent.application.workspaces.errors import WorkspaceError
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.java_checks import names_changed_file
-from ai_code_change_agent.validation.schemas import CheckStatus, Decision
+from adlc.application.jira.comment_lines import BLOCKED_HINTS, blocked_notice
+from adlc.application.jira.task_options import NO_OPTIONS
+from adlc.application.workspaces.errors import WorkspaceError
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.java_checks import names_changed_file
+from adlc.validation.schemas import CheckStatus, Decision
 from tests.unit.validation.test_java_checks import (
     COMPILE_ERROR,
     GOOD,
@@ -343,8 +343,8 @@ def test_the_new_reason_codes_have_a_hint() -> None:
     ],
 )
 def test_every_release_word_of_preparation_is_a_release_word_of_validation(line: str) -> None:
-    from ai_code_change_agent.execution.docker.maven_dependencies import classify_maven_failure
-    from ai_code_change_agent.validation.java_checks import RELEASE_MARKERS
+    from adlc.execution.docker.maven_dependencies import classify_maven_failure
+    from adlc.validation.java_checks import RELEASE_MARKERS
 
     assert RELEASE_MARKERS.search(line)
     assert classify_maven_failure(line.encode()) == (

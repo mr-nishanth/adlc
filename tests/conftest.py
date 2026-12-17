@@ -3,7 +3,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ai_code_change_agent.core.config import Settings
+from adlc.core.config import Settings
 
 _AMBIENT_AWS = (
     "AWS_ACCESS_KEY_ID",

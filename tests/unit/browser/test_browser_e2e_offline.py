@@ -18,19 +18,19 @@ from typing import Any
 import httpx2
 import pytest
 
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.browser.credentials import CredentialStore, load_credentials
-from ai_code_change_agent.application.browser.evidence import (
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.configuration import StoryContext
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.browser.credentials import CredentialStore, load_credentials
+from adlc.application.browser.evidence import (
     BrowserEvidenceContext,
     BrowserEvidenceSink,
 )
-from ai_code_change_agent.application.browser.ports import BrowserPort, BrowserToolError
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.execution.browser.adapter import SessionPort
+from adlc.application.browser.ports import BrowserPort, BrowserToolError
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.domain.changes.states import AttemptStatus
+from adlc.execution.browser.adapter import SessionPort
 from tests.support.attachment_files import png
 from tests.support.browser_e2e import b64, credentials_file
 from tests.support.models import anthropic_over_fake_http

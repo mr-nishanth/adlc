@@ -15,15 +15,15 @@ from langchain_core.messages.utils import count_tokens_approximately
 from langchain_core.tools import tool
 from pydantic import SecretStr
 
-from ai_code_change_agent.agents.coding import token_estimate
-from ai_code_change_agent.agents.coding.agent import CodingAgent, task_message
-from ai_code_change_agent.agents.coding.configuration import AgentPhase, StoryAttachment
-from ai_code_change_agent.agents.coding.token_estimate import (
+from adlc.agents.coding import token_estimate
+from adlc.agents.coding.agent import CodingAgent, task_message
+from adlc.agents.coding.configuration import AgentPhase, StoryAttachment
+from adlc.agents.coding.token_estimate import (
     count_tokens,
     count_tokens_without_attachments,
     summarization_token_counter,
 )
-from ai_code_change_agent.domain import attachments as rules
+from adlc.domain import attachments as rules
 from tests.support import attachment_files as files
 from tests.support.models import ScriptedChatModel
 from tests.unit.agents.test_coding_agent import sandbox

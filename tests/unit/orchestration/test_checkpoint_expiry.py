@@ -8,16 +8,16 @@ from typing import Any
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus, can_transition
-from ai_code_change_agent.orchestration.intake import ResumeHandler
-from ai_code_change_agent.orchestration.langgraph.graph import build_graph
-from ai_code_change_agent.orchestration.langgraph.runner import (
+from adlc.application.jobs.queue import Job, JobFailedError
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus, can_transition
+from adlc.orchestration.intake import ResumeHandler
+from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.runner import (
     CheckpointExpiredError,
     WorkflowRunner,
 )
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
+from adlc.orchestration.steps import CodeChangeSteps
 from tests.support.changes import MemoryChanges
 from tests.support.workflow import Rig, make_rig
 

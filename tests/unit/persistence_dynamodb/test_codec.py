@@ -7,8 +7,8 @@ from enum import Enum
 
 import pytest
 
-from ai_code_change_agent.persistence.dynamodb import codec
-from ai_code_change_agent.persistence.dynamodb.errors import (
+from adlc.persistence.dynamodb import codec
+from adlc.persistence.dynamodb.errors import (
     CorruptItemError,
     DocumentTooLargeError,
     PersistenceError,

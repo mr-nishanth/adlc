@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 from langchain_core.messages import BaseMessage
 
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.configuration import StoryAttachment
-from ai_code_change_agent.domain import attachments as rules
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.configuration import StoryAttachment
+from adlc.domain import attachments as rules
 from tests.support import attachment_files as files
 from tests.support.models import ScriptedChatModel, call, final
 from tests.support.workflow import PLAN

@@ -34,9 +34,9 @@ from botocore.config import Config  # type: ignore[import-untyped]
 from botocore.exceptions import BotoCoreError, ClientError  # type: ignore[import-untyped]
 from pydantic import ValidationError
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.integrations.aws.clients import local_session
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.integrations.aws.clients import local_session
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:  # run as a file: make the scripts package importable
@@ -50,7 +50,7 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 REGION = "us-east-1"
 ACCOUNT_ID = "000000000000"  # Floci's account
 RUNTIME = "python3.12"
-HANDLER = "ai_code_change_agent.ingress.lambda_handler.lambda_handler"
+HANDLER = "adlc.ingress.lambda_handler.lambda_handler"
 MEMORY_MB = 256
 TIMEOUT_SECONDS = 10
 ROUTE_PATH = "/webhooks/jira"

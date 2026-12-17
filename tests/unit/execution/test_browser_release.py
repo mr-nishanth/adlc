@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.composition import build_browser_provider, require_browser_image
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.execution.browser import protocol
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc import composition
+from adlc.composition import build_browser_provider, require_browser_image
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.execution.browser import protocol
+from adlc.execution.docker.release_manifest import (
     BrowserReleaseManifest,
     ManifestError,
     load_browser_release_manifest,

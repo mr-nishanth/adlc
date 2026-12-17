@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from scripts import execution_release_candidate as cand
 
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc.execution.docker.release_manifest import (
     BrowserReleaseManifest,
     ReleaseManifest,
 )
@@ -178,7 +178,7 @@ NODE_REF = f"ghcr.io/example-org/acca-execution-node@{DIGEST}"
 
 
 def test_a_pulled_node_image_becomes_the_node_manifest(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker.release_manifest import NodeReleaseManifest
+    from adlc.execution.docker.release_manifest import NodeReleaseManifest
 
     data = cand.build_candidate(NODE_REF, ENV, run=docker(digests=[NODE_REF]), profile="node")
     manifest = NodeReleaseManifest.model_validate(data)
@@ -202,7 +202,7 @@ JAVA_REF = f"ghcr.io/example-org/acca-execution-java@{DIGEST}"
 
 
 def test_a_pulled_java_image_becomes_the_java_manifest(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker.release_manifest import JavaReleaseManifest
+    from adlc.execution.docker.release_manifest import JavaReleaseManifest
 
     data = cand.build_candidate(JAVA_REF, ENV, run=docker(digests=[JAVA_REF]), profile="java")
     manifest = JavaReleaseManifest.model_validate(data)

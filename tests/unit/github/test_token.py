@@ -11,30 +11,30 @@ from typing import Any
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.agents.coding.prompts import planning_task
-from ai_code_change_agent.application.artifacts.redaction import redact_text
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
-from ai_code_change_agent.application.jira.story import story_of
-from ai_code_change_agent.cli.github import run_github
-from ai_code_change_agent.composition import build_github_auth
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.logging import (
+from adlc.agents.coding.configuration import StoryContext
+from adlc.agents.coding.prompts import planning_task
+from adlc.application.artifacts.redaction import redact_text
+from adlc.application.git_providers.ports import RepositoryAccessError
+from adlc.application.jira.story import story_of
+from adlc.cli.github import run_github
+from adlc.composition import build_github_auth
+from adlc.core.config import Settings
+from adlc.core.logging import (
     REDACTED,
     configure_logging,
     get_logger,
     redact_sensitive,
 )
-from ai_code_change_agent.execution.browser.session import SubprocessSpawner
-from ai_code_change_agent.execution.docker.process import SubprocessRunner, docker_client_env
-from ai_code_change_agent.execution.docker.sandbox import _run_capped
-from ai_code_change_agent.integrations.github.authentication import (
+from adlc.execution.browser.session import SubprocessSpawner
+from adlc.execution.docker.process import SubprocessRunner, docker_client_env
+from adlc.execution.docker.sandbox import _run_capped
+from adlc.integrations.github.authentication import (
     GitHubAuthError,
     GitHubTokenAuth,
 )
-from ai_code_change_agent.integrations.github.repositories import GitHubRepositoryClient
-from ai_code_change_agent.integrations.github.verify import Identity, RepositoryAccess
-from ai_code_change_agent.integrations.jira.mapper import map_issue
+from adlc.integrations.github.repositories import GitHubRepositoryClient
+from adlc.integrations.github.verify import Identity, RepositoryAccess
+from adlc.integrations.jira.mapper import map_issue
 from tests.support.fake_github import later_policy
 from tests.support.github_owners import Hub, repo
 

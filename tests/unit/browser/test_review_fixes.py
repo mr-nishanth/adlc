@@ -14,31 +14,31 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding import browser_tools as bt
-from ai_code_change_agent.application.artifacts.models import (
+from adlc.agents.coding import browser_tools as bt
+from adlc.application.artifacts.models import (
     ArtifactKind,
     ArtifactScope,
 )
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.browser.credentials import (
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.browser.credentials import (
     DEFAULT_PORTS,
     Credential,
     CredentialError,
     CredentialStore,
     load_credentials,
 )
-from ai_code_change_agent.application.browser.evidence import (
+from adlc.application.browser.evidence import (
     BrowserEvidenceContext,
     BrowserEvidenceSink,
     EvidenceStoreError,
     ScreenshotInvalidError,
     validate_screenshot_b64,
 )
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.execution.browser.session import BrowserCommandError
-from ai_code_change_agent.execution.docker import browser_proxy
-from ai_code_change_agent.execution.docker.browser_proxy import BrowserProxy, parse_request
+from adlc.application.browser.ports import BrowserToolError
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.execution.browser.session import BrowserCommandError
+from adlc.execution.docker import browser_proxy
+from adlc.execution.docker.browser_proxy import BrowserProxy, parse_request
 from tests.support import attachment_files as files
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 from tests.unit.browser.test_agent_tools import FakePort, good_capture, make_open, run

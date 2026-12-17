@@ -8,7 +8,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.application.workspaces.models import MAX_FRAME_BYTES
+from adlc.application.workspaces.models import MAX_FRAME_BYTES
 from tests.support.result_frames import id_hashes, launcher_module, run_launcher
 from tests.unit.validation.test_launcher_v2 import raw_frame
 

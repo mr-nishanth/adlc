@@ -2,7 +2,7 @@
 
 Last re-checked against commit `cf07578`. Code is the source of truth. **UNVERIFIED** marks statements the repository cannot prove. Sections 5.4, 6.2, 6.3, 7.4, 7.6, the sandbox settings table, and findings F1 and F4–F6 were checked against that tree by symbol. Older `path:line` citations elsewhere in this document were not all re-walked and may have drifted. The webhook ingress (sections 1, 2.1, 3.1, 12.1, 14 and findings F8, F9, F11) was updated for the native Lambda handler on branch `feature/native-lambda-webhook-ingress` (FastAPI removed in `bafddb6`; ADR-016) and is cited by symbol.
 
-**Citation convention:** `path:line` references without a top-level directory are relative to `src/ai_code_change_agent/` (for example `composition.py` is `src/ai_code_change_agent/composition.py`). References starting with `infra/`, `docker/`, `config/`, `scripts/` or `pyproject.toml` are relative to the repository root. Prefer the symbol named in the sentence when a line number and the file disagree.
+**Citation convention:** `path:line` references without a top-level directory are relative to `src/adlc/` (for example `composition.py` is `src/adlc/composition.py`). References starting with `infra/`, `docker/`, `config/`, `scripts/` or `pyproject.toml` are relative to the repository root. Prefer the symbol named in the sentence when a line number and the file disagree.
 
 Companion documents: [HLD.md](HLD.md) (conceptual view), [../ARCHITECTURE.md](../ARCHITECTURE.md), [../aws/DYNAMODB-DATA-MODEL.md](../aws/DYNAMODB-DATA-MODEL.md), [../CONFIGURATION.md](../CONFIGURATION.md), [../SECURITY.md](../SECURITY.md).
 
@@ -30,7 +30,7 @@ Companion documents: [HLD.md](HLD.md) (conceptual view), [../ARCHITECTURE.md](..
 ### 1.1 Package tree
 
 ```
-src/ai_code_change_agent/
+src/adlc/
   composition.py          composition root: wires adapters to ports for the worker and CLI
   ingress/
     lambda_handler.py     Lambda entry point: HTTP API payload 2.0 event -> ReceiveJiraWebhook -> response
@@ -106,7 +106,7 @@ Main package responsibilities:
 
 | Entry point | Process | Evidence |
 |---|---|---|
-| `ai_code_change_agent.ingress.lambda_handler.lambda_handler` | Webhook Lambda (behind the API Gateway HTTP API) | `ingress/lambda_handler.py`; `infra/terraform/webhook-ingress/main.tf` (`handler`) |
+| `adlc.ingress.lambda_handler.lambda_handler` | Webhook Lambda (behind the API Gateway HTTP API) | `ingress/lambda_handler.py`; `infra/terraform/webhook-ingress/main.tf` (`handler`) |
 | `scripts/build_lambda_package.py` | Builds the reproducible Lambda ZIP (dependency group `webhook-lambda` plus the handler's module closure); `make lambda-build` | `scripts/build_lambda_package.py`; `pyproject.toml` `[dependency-groups] webhook-lambda` |
 | `ai-code-change` console script (`cli.main:main`) | CLI; subcommand `worker` runs the worker (`make worker-start` runs it in the background) | `pyproject.toml:25-26`; `cli/operations.py:41-42, 104-126` |
 | `scripts/verify_research_agent.py` | Manual live check; makes real model calls | `scripts/verify_research_agent.py:1-13` |

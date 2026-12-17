@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.execution.browser import protocol, runner
-from ai_code_change_agent.execution.browser.runner import PlaywrightDriver, RunnerError
+from adlc.execution.browser import protocol, runner
+from adlc.execution.browser.runner import PlaywrightDriver, RunnerError
 
 
 class _PlaywrightError(Exception):

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ai_code_change_agent.acceptance.catalog import CATALOG
-from ai_code_change_agent.acceptance.model import CommandResult, GateStatus
-from ai_code_change_agent.acceptance.score import (
+from adlc.acceptance.catalog import CATALOG
+from adlc.acceptance.model import CommandResult, GateStatus
+from adlc.acceptance.score import (
     parse_junit,
     score_commands,
     score_coverage,

@@ -8,8 +8,8 @@ import signal
 import sys
 import time
 
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.resolver_network import ResolverEgress
 
 
 async def main(image: str, network: str) -> None:

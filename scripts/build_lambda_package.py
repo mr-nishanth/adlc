@@ -7,7 +7,7 @@ The ZIP holds two roots and nothing else:
 
 * the `webhook-lambda` dependency group, exported hash-locked from uv.lock and installed as
   manylinux2014 CPython 3.12 wheels for the target architecture (no sdists, no resolution);
-* the `ai_code_change_agent` modules that `import ai_code_change_agent.ingress.lambda_handler`
+* the `adlc` modules that `import adlc.ingress.lambda_handler`
   actually loads (plus every parent package `__init__.py`), copied from src/.
 
 Bytecode, `__pycache__` and console scripts (`bin/`, whose shebangs name the local venv) are left
@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-APP_PACKAGE = "ai_code_change_agent"
+APP_PACKAGE = "adlc"
 HANDLER_MODULE = f"{APP_PACKAGE}.ingress.lambda_handler"
 DEPENDENCY_GROUP = "webhook-lambda"
 PYTHON_VERSION = "3.12"

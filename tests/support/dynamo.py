@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.persistence.dynamodb import Table
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.persistence.dynamodb import Table
 from tests.support.floci import FLOCI_ENDPOINT, floci_reachable, unique_name
 
 SCHEMA_DIR = Path(__file__).resolve().parents[2] / "infra" / "floci" / "schema"

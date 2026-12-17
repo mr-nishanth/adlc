@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.persistence.dynamodb.access_policy import approval_delete_statements
+from adlc.core.config import Settings
+from adlc.persistence.dynamodb.access_policy import approval_delete_statements
 
 REPO = Path(__file__).resolve().parents[2]
 STACK = REPO / "infra" / "terraform" / "aws"

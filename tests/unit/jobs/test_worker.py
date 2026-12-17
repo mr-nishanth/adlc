@@ -9,21 +9,21 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.application.jira.errors import JiraRateLimitError
-from ai_code_change_agent.application.jobs.queue import (
+from adlc.application.jira.errors import JiraRateLimitError
+from adlc.application.jobs.queue import (
     Job,
     JobFailedError,
     JobRetryableError,
     JobStatus,
 )
-from ai_code_change_agent.application.jobs.worker import Worker, backoff_seconds
-from ai_code_change_agent.core.logging import (
+from adlc.application.jobs.worker import Worker, backoff_seconds
+from adlc.core.logging import (
     REDACTED,
     bind_log_context,
     configure_logging,
     get_logger,
 )
-from ai_code_change_agent.domain.webhooks.models import PersistenceError
+from adlc.domain.webhooks.models import PersistenceError
 
 
 class MemoryQueue:

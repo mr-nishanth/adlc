@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import (
+from adlc.application.workspaces.models import (
     ApprovedCommand,
     CommandStatus,
     ResultCapture,
 )
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind
-from ai_code_change_agent.execution.docker.process import ProcessResult, SubprocessRunner
-from ai_code_change_agent.validation.test_evidence import FRAME_TAIL_BYTES, LAUNCHER_PATH
+from adlc.domain.repositories.command_policy import CommandKind
+from adlc.execution.docker.process import ProcessResult, SubprocessRunner
+from adlc.validation.test_evidence import FRAME_TAIL_BYTES, LAUNCHER_PATH
 from tests.support.result_frames import NONCE
 from tests.unit.execution.fakes import IMAGE, FakeRunner, created
 

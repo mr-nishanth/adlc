@@ -6,21 +6,21 @@ from typing import Any
 
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.application.artifacts.hashing import canonical_json, load_verified
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
-from ai_code_change_agent.application.artifacts.service import prepare_for_storage
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.dependencies.inventory import (
+from adlc.application.artifacts.hashing import canonical_json, load_verified
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.artifacts.redaction import find_secrets
+from adlc.application.artifacts.service import prepare_for_storage
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.dependencies.inventory import (
     InventoryNotice,
     ManifestRecord,
     RepositoryInventory,
 )
-from ai_code_change_agent.domain.dependencies.manifests import (
+from adlc.domain.dependencies.manifests import (
     ManifestDiscoveryResult,
 )
-from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
-from ai_code_change_agent.orchestration.steps import (
+from adlc.execution.docker.dependencies import DockerDependencyPreparer
+from adlc.orchestration.steps import (
     MAX_STORED_INVENTORY_CHARS,
     CodeChangeSteps,
     RepositoryDependenciesDoc,

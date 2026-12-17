@@ -5,9 +5,9 @@ import time
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation import source_coverage
-from ai_code_change_agent.validation.schemas import CheckRecord, CheckStatus
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation import source_coverage
+from adlc.validation.schemas import CheckRecord, CheckStatus
 
 B, P, SK = CheckStatus.BLOCKED, CheckStatus.PASSED, CheckStatus.SKIPPED
 TEST = "tests/test_a.py"
