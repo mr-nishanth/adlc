@@ -492,12 +492,24 @@ class SandboxManager:
         try:
             result = await self._runner.run(argv, deadline=60, max_output=65_536)
         except OSError as exc:
+            _log.warning(
+                "sandbox_docker_unavailable", container=name, error_type=type(exc).__name__
+            )
             raise e.WorkspaceRuntimeError("docker_unavailable") from exc
         if result.exit_code != 0:
+            # the exit code only: docker's stderr can hold paths and is never logged
+            _log.warning(
+                "sandbox_start_failed",
+                container=name,
+                reason="docker_run_failed",
+                exit_code=result.exit_code,
+                timed_out=result.timed_out,
+            )
             await self.stop_named(name)
             raise e.WorkspaceRuntimeError("sandbox_start_failed")
         keeper = await self._keeper(name)
         if keeper is None:  # without it, background processes could not be cleaned up safely
+            _log.warning("sandbox_start_failed", container=name, reason="keeper_missing")
             await self.stop_named(name)
             raise e.WorkspaceRuntimeError("sandbox_start_failed")
         return DockerSandbox(

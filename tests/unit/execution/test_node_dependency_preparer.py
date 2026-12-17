@@ -39,10 +39,17 @@ FILES = NodeProjectFiles(b'{"name":"x"}', LOCK)
 
 
 class FakeDocker:
-    def __init__(self, *, rewrite_lock: bool = False, fail: bytes | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        rewrite_lock: bool = False,
+        fail: bytes | None = None,
+        fail_times: int | None = None,
+    ) -> None:
         self.calls: list[list[str]] = []
         self.rewrite_lock = rewrite_lock
         self.fail = fail
+        self.fail_times = fail_times  # fail only the first N installs (None: every one)
 
     async def run(self, argv: Sequence[str], *, deadline: float, max_output: int) -> ProcessResult:
         argv = list(argv)
@@ -56,7 +63,9 @@ class FakeDocker:
                 exit_code=0, stdout=b"", stderr=b"", truncated=False, timed_out=False
             )
         self.calls.append(argv)
-        if self.fail is not None:
+        if self.fail is not None and (
+            self.fail_times is None or len(self.calls) <= self.fail_times
+        ):
             return ProcessResult(
                 exit_code=1, stdout=b"", stderr=self.fail, truncated=False, timed_out=False
             )
@@ -141,6 +150,11 @@ async def test_a_tampered_cached_tree_is_rebuilt(tmp_path: Path) -> None:
         (b"npm error code E404", ("dependency_metadata_unavailable", "registry_not_found")),
         (b"tunneling socket could not be established, statusCode=403", ("dependency_network_error", "proxy_denied")),
         (b"npm error code ECONNRESET", ("dependency_network_error", "connection_reset")),
+        (b"npm error code ETIMEDOUT", ("dependency_network_error", "timeout")),
+        (b"npm error code ENOTFOUND", ("dependency_network_error", "name_resolution")),
+        (b"npm error code ECONNREFUSED", ("dependency_network_error", "connection_refused")),
+        (b"npm error code EACCES", ("dependency_preparation_failed", "permission_denied")),
+        (b"npm error code E404 ... ECONNRESET on retry", ("dependency_metadata_unavailable", "registry_not_found")),
         (b"npm error `npm ci` can only install packages when your package.json and package-lock.json", ("dependency_manifest_invalid", "lock_out_of_sync")),
         (b"something else", None),
     ],
@@ -155,6 +169,44 @@ async def test_a_failed_npm_ci_reports_a_fixed_code_never_its_output(tmp_path: P
         await preparer(tmp_path, docker).prepare((project_request(FILES),))
     assert caught.value.code == "dependency_hash_mismatch"
     assert "secret" not in (caught.value.detail or "")
+
+
+@pytest.fixture
+def no_retry_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("adlc.execution.docker.node_dependencies._CI_RETRY_DELAY_S", 0)
+
+
+@pytest.mark.usefixtures("no_retry_wait")
+async def test_a_network_reset_during_npm_ci_is_retried_and_the_install_succeeds(
+    tmp_path: Path,
+) -> None:
+    docker = FakeDocker(fail=b"npm error code ECONNRESET", fail_times=2)
+    bundle = await preparer(tmp_path, docker).prepare((project_request(FILES),))
+    assert bundle is not None
+    assert len(docker.calls) == 3
+
+
+@pytest.mark.usefixtures("no_retry_wait")
+async def test_a_network_reset_that_never_clears_ends_after_three_installs(tmp_path: Path) -> None:
+    docker = FakeDocker(fail=b"npm error code ECONNRESET")
+    with pytest.raises(DependencyPolicyError) as caught:
+        await preparer(tmp_path, docker).prepare((project_request(FILES),))
+    assert caught.value.code == "dependency_network_error"
+    assert len(docker.calls) == 3
+
+
+@pytest.mark.usefixtures("no_retry_wait")
+@pytest.mark.parametrize(
+    "output",
+    [b"npm error code E404", b"npm error code EINTEGRITY", b"statusCode=403 tunneling socket could not be established"],
+)  # fmt: skip
+async def test_a_failure_that_is_not_a_network_drop_is_not_retried(
+    tmp_path: Path, output: bytes
+) -> None:
+    docker = FakeDocker(fail=output)
+    with pytest.raises(DependencyPolicyError):
+        await preparer(tmp_path, docker).prepare((project_request(FILES),))
+    assert len(docker.calls) == 1
 
 
 def _tree(root: Path) -> Path:
