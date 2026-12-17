@@ -5,12 +5,12 @@ import stat
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from ai_code_change_agent.application.workspaces.errors import (
+from adlc.application.workspaces.errors import (
     UnsupportedEntryError,
     WorkspaceLimitError,
 )
-from ai_code_change_agent.application.workspaces.models import BaselineFile
-from ai_code_change_agent.execution.fs import read_file
+from adlc.application.workspaces.models import BaselineFile
+from adlc.execution.fs import read_file
 
 
 class DirectoryBaseline:

@@ -10,16 +10,16 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
-from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HEADLINE, BLOCKED_HINTS
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
-from ai_code_change_agent.validation.schemas import CheckKind, ValidationReport
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.artifacts.hashing import load_verified, store_model
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.delivery.manifest import DeliveryManifest
+from adlc.application.jira.comment_lines import BLOCKED_HEADLINE, BLOCKED_HINTS
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.execution.docker.process import ProcessResult
+from adlc.orchestration.steps import CodeChangeSteps
+from adlc.validation.schemas import CheckKind, ValidationReport
 from tests.support.result_frames import OTHER_NONCE, captured, focus, frame, honest
 from tests.support.workflow import FILES, GOOD, Rig, StubReader, make_rig
 from tests.unit.execution.fakes import runs_tests

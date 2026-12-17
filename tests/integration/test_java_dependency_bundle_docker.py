@@ -16,12 +16,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.maven import MavenDependencyToolchain
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER
-from ai_code_change_agent.execution.docker.maven_dependencies import MavenDependencyPreparer
-from ai_code_change_agent.execution.docker.process import ProcessResult, SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress, egress_hosts
+from adlc.application.dependencies.maven import MavenDependencyToolchain
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.java_toolchain import JAVA_CONTAINER
+from adlc.execution.docker.maven_dependencies import MavenDependencyPreparer
+from adlc.execution.docker.process import ProcessResult, SubprocessRunner
+from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 from tests.integration.test_node_dependency_bundle_docker import RecordingEgress
 
 pytestmark = pytest.mark.docker

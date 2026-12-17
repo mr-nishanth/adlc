@@ -7,11 +7,11 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
-from ai_code_change_agent.composition import build_github_auth
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.github.authentication import GitHubTokenAuth
-from ai_code_change_agent.integrations.github.repositories import GitHubRepositoryClient
+from adlc.application.git_providers.ports import RepositoryAccessError
+from adlc.composition import build_github_auth
+from adlc.core.config import Settings
+from adlc.integrations.github.authentication import GitHubTokenAuth
+from adlc.integrations.github.repositories import GitHubRepositoryClient
 from tests.support.fake_github import later_policy
 from tests.support.github_owners import TOKEN, repo
 

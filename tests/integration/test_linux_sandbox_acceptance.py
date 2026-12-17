@@ -22,17 +22,17 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import CommandStatus, WorkspaceHandle
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
-from ai_code_change_agent.execution.docker.image_identity import image_identity_state
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.runtime import (
+from adlc.application.workspaces.models import CommandStatus, WorkspaceHandle
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.execution.docker.dependencies import DockerDependencyPreparer
+from adlc.execution.docker.image_identity import image_identity_state
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.runtime import (
     ContainerLimits,
     DockerWorkspaceRuntime,
     workspace_root_label,
 )
-from ai_code_change_agent.execution.docker.sandbox import (
+from adlc.execution.docker.sandbox import (
     DockerSandbox,
     SandboxLimits,
     SandboxManager,

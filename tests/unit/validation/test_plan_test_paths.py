@@ -2,12 +2,12 @@
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.application.workspaces.paths import plan_test_path
-from ai_code_change_agent.orchestration.steps import complete_plan_scope
-from ai_code_change_agent.validation import rules
-from ai_code_change_agent.validation.schemas import CheckStatus
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.application.workspaces.paths import plan_test_path
+from adlc.orchestration.steps import complete_plan_scope
+from adlc.validation import rules
+from adlc.validation.schemas import CheckStatus
 
 KAN57 = [
     "tests/test_converters.py: known values (0C->32F, 100C->212F)",

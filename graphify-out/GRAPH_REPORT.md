@@ -1,7 +1,7 @@
 # Graph Report - ai-code-change-agent
 
 ## Corpus Check
-- 789 files · ~730,700 words
+- 789 files · ~730,689 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 
@@ -426,15 +426,15 @@
 
 ## Surprising Connections (you probably didn't know these)
 - `Decision` --references--> `CodingAgent`  [INFERRED]
-  docs/decisions/ADR-012-llm-usage-and-cost-ledger.md → src/ai_code_change_agent/agents/coding/agent.py
+  docs/decisions/ADR-012-llm-usage-and-cost-ledger.md → src/adlc/agents/coding/agent.py
 - `Browser tools in the agent (S2138 slice 3, security close-out)` --references--> `browser_open()`  [INFERRED]
-  docs/SECURITY.md → src/ai_code_change_agent/agents/coding/browser_tools.py
+  docs/SECURITY.md → src/adlc/agents/coding/browser_tools.py
 - `Optional: investigate a website the issue names` --references--> `browser_login()`  [INFERRED]
-  docs/PROJECT-FLOW.md → src/ai_code_change_agent/agents/coding/browser_tools.py
+  docs/PROJECT-FLOW.md → src/adlc/agents/coding/browser_tools.py
 - `20. Combined Python + browser boundary review (policy changes)` --references--> `browser_login()`  [INFERRED]
-  docs/S2138-DYNAMIC-BROWSER-ARCHITECTURE.md → src/ai_code_change_agent/agents/coding/browser_tools.py
+  docs/S2138-DYNAMIC-BROWSER-ARCHITECTURE.md → src/adlc/agents/coding/browser_tools.py
 - `8. Security architecture` --references--> `search_docs()`  [INFERRED]
-  docs/architecture/HLD.md → src/ai_code_change_agent/agents/coding/tools.py
+  docs/architecture/HLD.md → src/adlc/agents/coding/tools.py
 
 ## Import Cycles
 - None detected.

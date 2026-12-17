@@ -13,17 +13,17 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import JobClaim, JobStatus, claimed
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle, WorkspaceSpec
-from ai_code_change_agent.application.workspaces.reaper import (
+from adlc.application.jobs.queue import JobClaim, JobStatus, claimed
+from adlc.application.workspaces.models import WorkspaceHandle, WorkspaceSpec
+from adlc.application.workspaces.reaper import (
     ReapPolicy,
     ServiceAttemptStatus,
     StoreOwnershipReader,
 )
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.persistence.dynamodb import Table
-from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.persistence.dynamodb import Table
+from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
 from tests.integration.floci.test_change_store_dynamo import seed_request, service
 from tests.support.dynamo import JobQueues
 from tests.unit.execution.fakes import IMAGE, FakeRunner, ListBaseline

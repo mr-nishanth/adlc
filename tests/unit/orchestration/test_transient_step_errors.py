@@ -17,36 +17,36 @@ from botocore.exceptions import (  # type: ignore[import-untyped]
     ReadTimeoutError,
 )
 
-from ai_code_change_agent.agents.coding.agent import AgentRunError
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.agents.coding.agent import AgentRunError
+from adlc.application.artifacts.errors import (
     ArtifactNotFoundError,
     ArtifactStorageError,
 )
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.errors import ArtifactIntegrityError
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.errors import ArtifactIntegrityError
+from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
     DeliveryRequest,
 )
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.jira.errors import (
     JiraAuthenticationError,
     JiraRateLimitError,
     JiraServiceUnavailableError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.application.jobs.queue import Job
-from ai_code_change_agent.application.workspaces.errors import BaselineError
-from ai_code_change_agent.domain.changes.models import CodeChangeAttempt
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.webhooks.models import PersistenceError
-from ai_code_change_agent.execution.s3_artifacts import S3StorageError, _mapped
-from ai_code_change_agent.integrations.aws.s3 import _unavailable
-from ai_code_change_agent.orchestration.dead_jobs import DEAD_JOB_CODE
-from ai_code_change_agent.orchestration.steps import TransientStepError, _minimal_failure_text
-from ai_code_change_agent.orchestration.transient import transient_cause
-from ai_code_change_agent.persistence.dynamodb.errors import (
+from adlc.application.jobs.queue import Job
+from adlc.application.workspaces.errors import BaselineError
+from adlc.domain.changes.models import CodeChangeAttempt
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.webhooks.models import PersistenceError
+from adlc.execution.s3_artifacts import S3StorageError, _mapped
+from adlc.integrations.aws.s3 import _unavailable
+from adlc.orchestration.dead_jobs import DEAD_JOB_CODE
+from adlc.orchestration.steps import TransientStepError, _minimal_failure_text
+from adlc.orchestration.transient import transient_cause
+from adlc.persistence.dynamodb.errors import (
     classify,
     terminal_error,
     transport_error,

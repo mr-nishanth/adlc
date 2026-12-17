@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.manifests import (
+from adlc.domain.dependencies.manifests import (
     MAX_INCLUDE_DEPTH,
     discover_repository_dependencies,
     merge_dependency_requests,
 )
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.policy import (
     DependencyPolicyError,
     DependencyRequest,
     TargetEnvironment,
@@ -591,7 +591,7 @@ def test_discover_dependencies_from_files_and_merge(tmp_path: Path) -> None:
 
 
 def test_in_memory_mapping_reader_limits_utf8_and_missing_include() -> None:
-    from ai_code_change_agent.domain.dependencies.manifests import MAX_MANIFEST_BYTES
+    from adlc.domain.dependencies.manifests import MAX_MANIFEST_BYTES
 
     with pytest.raises(DependencyPolicyError, match="dependency_manifest_invalid"):
         discover_dependencies_from_files({"requirements.txt": b"\xff\xfe"})

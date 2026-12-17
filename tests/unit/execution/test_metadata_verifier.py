@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.ports import LockedPackage
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.metadata_verifier import (
+from adlc.application.dependencies.ports import LockedPackage
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.metadata_verifier import (
     MetadataVerifier,
     published_hashes,
 )
@@ -131,7 +131,7 @@ def _transport(size: int, status: int = 200):  # type: ignore[no-untyped-def]
 
 @pytest.mark.parametrize("size", [0, 1023, 1024])
 def test_index_pages_up_to_the_cap_are_read_whole(size: int) -> None:
-    from ai_code_change_agent.execution.docker.metadata_verifier import _https_fetch
+    from adlc.execution.docker.metadata_verifier import _https_fetch
 
     status, ctype, body = _https_fetch(
         "https://pypi.org/simple/x/", max_bytes=1024, transport=_transport(size)
@@ -140,14 +140,14 @@ def test_index_pages_up_to_the_cap_are_read_whole(size: int) -> None:
 
 
 def test_an_index_page_over_the_cap_fails_closed() -> None:
-    from ai_code_change_agent.execution.docker.metadata_verifier import _https_fetch
+    from adlc.execution.docker.metadata_verifier import _https_fetch
 
     with pytest.raises(DependencyPolicyError, match="dependency_metadata_unavailable"):
         _https_fetch("https://pypi.org/simple/x/", max_bytes=1024, transport=_transport(1025))
 
 
 def test_the_production_cap_fits_the_largest_known_pypi_page() -> None:
-    from ai_code_change_agent.execution.docker import metadata_verifier
+    from adlc.execution.docker import metadata_verifier
 
     assert metadata_verifier._MAX_BYTES == 64 * 1024 * 1024  # pydantic-core: ~10 MB (2026-11)
 
@@ -155,7 +155,7 @@ def test_the_production_cap_fits_the_largest_known_pypi_page() -> None:
 def test_a_redirect_from_the_index_is_never_followed() -> None:
     import httpx
 
-    from ai_code_change_agent.execution.docker.metadata_verifier import _https_fetch
+    from adlc.execution.docker.metadata_verifier import _https_fetch
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(302, headers={"location": "https://evil.example/simple/x/"})

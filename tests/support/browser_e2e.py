@@ -26,20 +26,20 @@ from typing import Any
 import pytest
 from langchain_core.callbacks import AsyncCallbackHandler
 
-from ai_code_change_agent.agents.coding.browser_tools import build_browser_tools
-from ai_code_change_agent.application.artifacts.models import (
+from adlc.agents.coding.browser_tools import build_browser_tools
+from adlc.application.artifacts.models import (
     ArtifactKind,
     ArtifactMeta,
     ArtifactScope,
 )
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.browser.credentials import CredentialStore, load_credentials
-from ai_code_change_agent.application.browser.ports import BrowserPort
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.execution.browser import protocol
-from ai_code_change_agent.execution.browser.adapter import DockerBrowserProvider
-from ai_code_change_agent.execution.browser.session import BrowserLimits, BrowserSession
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.browser.credentials import CredentialStore, load_credentials
+from adlc.application.browser.ports import BrowserPort
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.execution.browser import protocol
+from adlc.execution.browser.adapter import DockerBrowserProvider
+from adlc.execution.browser.session import BrowserLimits, BrowserSession
+from adlc.execution.docker.process import SubprocessRunner
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 
 # BROWSER_IMAGE selects the image under test (the acceptance run sets it to the exact digest)

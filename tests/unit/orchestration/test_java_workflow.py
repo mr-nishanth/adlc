@@ -8,21 +8,21 @@ from typing import Any, cast
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.dependencies.maven import MavenDependencyToolchain
-from ai_code_change_agent.application.dependencies.ports import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.dependencies.maven import MavenDependencyToolchain
+from adlc.application.dependencies.ports import (
     DependencyBundle,
     MavenProjectFiles,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.dependencies.policy import DependencyRequest
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.templates import java_profile_document
-from ai_code_change_agent.execution.docker.java_toolchain import JAVA_CONTAINER
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.orchestration.steps import _java_unsupported_lines
-from ai_code_change_agent.validation.engine import ValidationEngine
-from ai_code_change_agent.validation.java_checks import JAVA_CHECKS
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.dependencies.policy import DependencyRequest
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.templates import java_profile_document
+from adlc.execution.docker.java_toolchain import JAVA_CONTAINER
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.orchestration.steps import _java_unsupported_lines
+from adlc.validation.engine import ValidationEngine
+from adlc.validation.java_checks import JAVA_CHECKS
 from tests.support.workflow import Rig, StubReader, make_rig
 from tests.unit.execution.fakes import IMAGE, NOW
 from tests.unit.orchestration.test_task_options_workflow import OptionsJira, run

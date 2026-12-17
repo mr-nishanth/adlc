@@ -1,6 +1,6 @@
 import pytest
 
-from ai_code_change_agent.domain.repositories.command_policy import (
+from adlc.domain.repositories.command_policy import (
     ALLOWED_ENV_NAMES,
     DEFAULT_TOOLCHAINS,
     CommandKind,

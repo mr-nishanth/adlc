@@ -10,20 +10,20 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.git_providers.baseline import (
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.git_providers.baseline import (
     MAX_SNAPSHOT_FILE_BYTES,
     OPAQUE_PATH_TOUCHED,
 )
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.git_providers.delivery import (
     BaselineEntry,
     DeliveryRequest,
     DeliveryTarget,
     PullRequestSpec,
 )
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.integrations.github.publisher import GitHubPublisher
-from ai_code_change_agent.orchestration.transient import transient_cause
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.integrations.github.publisher import GitHubPublisher
+from adlc.orchestration.transient import transient_cause
 from tests.support.fake_github import FAKE_PAT, Fault, later_policy, pat_auth
 from tests.support.github_repos import FILES
 from tests.support.publishing import IDENTITY, publish_rig

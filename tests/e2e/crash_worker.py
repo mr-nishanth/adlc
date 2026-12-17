@@ -18,7 +18,7 @@ from typing import Any
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
 
-from ai_code_change_agent.composition import worker_app
+from adlc.composition import worker_app
 from tests.e2e.world import build_world, install, make_settings
 from tests.support.models import ScriptedChatModel
 

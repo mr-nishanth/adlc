@@ -9,29 +9,29 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.browser_tools import build_browser_tools
-from ai_code_change_agent.agents.coding.prompts import implementation_task, planning_task
-from ai_code_change_agent.agents.coding.tools import build_reference_tool, build_search_tool
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.errors import ArtifactIntegrityError
-from ai_code_change_agent.application.git_providers.baseline import (
+from adlc.agents.coding.browser_tools import build_browser_tools
+from adlc.agents.coding.prompts import implementation_task, planning_task
+from adlc.agents.coding.tools import build_reference_tool, build_search_tool
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.errors import ArtifactIntegrityError
+from adlc.application.git_providers.baseline import (
     ProviderRepository,
     VerifiedBaseline,
 )
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
     DeliveryRequest,
     DeliveryTarget,
 )
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
-from ai_code_change_agent.application.jira.models import JiraIssue, JiraRichText
-from ai_code_change_agent.application.workspaces.errors import BaselineError
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.repositories.templates import BUILTIN_PROFILE_KEY
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps, TransientStepError
-from ai_code_change_agent.orchestration.transient import transient_cause
+from adlc.application.git_providers.ports import RepositoryAccessError
+from adlc.application.jira.models import JiraIssue, JiraRichText
+from adlc.application.workspaces.errors import BaselineError
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.repositories.templates import BUILTIN_PROFILE_KEY
+from adlc.orchestration.steps import CodeChangeSteps, TransientStepError
+from adlc.orchestration.transient import transient_cause
 from tests.support import workflow
 from tests.support.workflow import TARGET, FakeJira, StubReader, make_rig
 
@@ -255,8 +255,8 @@ def test_only_rate_limits_and_outages_of_the_git_host_are_retried(
 
 
 async def test_a_target_that_is_not_the_attempts_repository_is_refused() -> None:
-    from ai_code_change_agent.application.git_providers.baseline import BaselineReaders
-    from ai_code_change_agent.application.workspaces.target_baseline import (
+    from adlc.application.git_providers.baseline import BaselineReaders
+    from adlc.application.workspaces.target_baseline import (
         TargetBaselineProvider,
     )
 
@@ -304,9 +304,9 @@ async def test_a_failure_after_the_branch_was_pushed_names_the_branch(
 async def test_a_branch_pushed_by_an_earlier_delivery_run_is_still_named(tmp_path: Path) -> None:
     """An earlier run pushed the branch and failed transiently; the later run failed before it
     reached the ref (branch=None): the report must name the branch of the earlier result."""
-    from ai_code_change_agent.application.artifacts.hashing import canonical_json
-    from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-    from ai_code_change_agent.orchestration.steps import DeliveryResultDoc
+    from adlc.application.artifacts.hashing import canonical_json
+    from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+    from adlc.orchestration.steps import DeliveryResultDoc
 
     rig = await make_rig(tmp_path, approval_mode="automatic")
     att = await rig.deps.changes.get_attempt(rig.attempt_id)

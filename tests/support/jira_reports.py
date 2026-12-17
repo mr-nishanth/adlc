@@ -11,9 +11,9 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
-from ai_code_change_agent.application.jira.reports import ReportClaim, ReportRecord, ReportState
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator
-from ai_code_change_agent.integrations.jira.reporting import JiraOutcomeReporter
+from adlc.application.jira.reports import ReportClaim, ReportRecord, ReportState
+from adlc.integrations.jira.authentication import BasicAuthenticator
+from adlc.integrations.jira.reporting import JiraOutcomeReporter
 
 BASE = "https://tenant.atlassian.net"
 BOT = "acc-reporting-bot"  # the reporting account (/myself); comments carry it as author

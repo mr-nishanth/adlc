@@ -16,10 +16,10 @@ from langchain_aws import ChatBedrockConverse
 from langchain_core.messages import HumanMessage
 from pydantic import SecretStr
 
-from ai_code_change_agent.agents.coding.agent import task_message
-from ai_code_change_agent.agents.coding.configuration import StoryAttachment
-from ai_code_change_agent.application.attachments.collector import model_supports_attachments
-from ai_code_change_agent.domain import attachments as rules
+from adlc.agents.coding.agent import task_message
+from adlc.agents.coding.configuration import StoryAttachment
+from adlc.application.attachments.collector import model_supports_attachments
+from adlc.domain import attachments as rules
 from tests.support import attachment_files as files
 
 IMAGES = [

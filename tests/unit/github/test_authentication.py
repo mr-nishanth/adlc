@@ -6,9 +6,9 @@ import pickle
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from ai_code_change_agent.composition import build_github_auth
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.github.authentication import (
+from adlc.composition import build_github_auth
+from adlc.core.config import Settings
+from adlc.integrations.github.authentication import (
     HEADERS,
     GitHubAuthError,
     GitHubTokenAuth,

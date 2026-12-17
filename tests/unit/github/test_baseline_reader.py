@@ -16,16 +16,16 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.application.git_providers.baseline import (
+from adlc.application.git_providers.baseline import (
     MAX_SNAPSHOT_FILE_BYTES,
     MAX_SNAPSHOT_FILES,
     MAX_SNAPSHOT_TOTAL_BYTES,
     opaque_conflict,
     opaque_reason,
 )
-from ai_code_change_agent.application.workspaces.errors import BaselineError
-from ai_code_change_agent.application.workspaces.paths import tree_hash
-from ai_code_change_agent.integrations.github import baseline as reader_module
+from adlc.application.workspaces.errors import BaselineError
+from adlc.application.workspaces.paths import tree_hash
+from adlc.integrations.github import baseline as reader_module
 from tests.support.fake_github import FAKE_PAT, Fault
 from tests.support.github_repos import FILES, IDENTITY, ReaderRig, blob_bytes, git, reader_rig
 

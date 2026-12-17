@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation.test_evidence import BaselineTests, extract_frame
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation.test_evidence import BaselineTests, extract_frame
 from tests.support.result_frames import NONCE, frame, id_hashes
 from tests.unit.validation.test_result_capture_fix_wave2 import (
     SELECTION,

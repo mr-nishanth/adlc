@@ -8,18 +8,18 @@ from decimal import Decimal
 import pytest
 from botocore.stub import Stubber  # type: ignore[import-untyped]
 
-from ai_code_change_agent.application.costs.pricing import TokenUsage
-from ai_code_change_agent.application.costs.usage import LlmCallRecord
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.persistence.dynamodb import (
+from adlc.application.costs.pricing import TokenUsage
+from adlc.application.costs.usage import LlmCallRecord
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.persistence.dynamodb import (
     CorruptItemError,
     PersistenceError,
     RetryPolicy,
     Table,
     keys,
 )
-from ai_code_change_agent.persistence.dynamodb.usage_store import _record, usage_item
+from adlc.persistence.dynamodb.usage_store import _record, usage_item
 
 NOW = datetime(2026, 11, 27, 9, 29, 17, 162000, tzinfo=UTC)
 

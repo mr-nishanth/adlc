@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.errors import (
+from adlc.application.workspaces.errors import (
     UnsafePathError,
     WorkspaceRuntimeError,
 )
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.sandbox import (
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.sandbox import (
     DockerSandbox,
     SandboxLimits,
     SandboxManager,

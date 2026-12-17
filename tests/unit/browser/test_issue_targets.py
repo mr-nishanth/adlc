@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import pytest
 
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.application.jira.story import story_of
-from ai_code_change_agent.domain.browser.targets import Outcome, extract_targets
-from ai_code_change_agent.integrations.jira.issues import BASE_FIELDS
-from ai_code_change_agent.integrations.jira.mapper import map_issue
-from ai_code_change_agent.orchestration.browser import browser_for_phase, with_browser_targets
+from adlc.agents.coding.configuration import StoryContext
+from adlc.application.jira.story import story_of
+from adlc.domain.browser.targets import Outcome, extract_targets
+from adlc.integrations.jira.issues import BASE_FIELDS
+from adlc.integrations.jira.mapper import map_issue
+from adlc.orchestration.browser import browser_for_phase, with_browser_targets
 from tests.unit.browser.test_workflow_browser import FakeProvider
 
 

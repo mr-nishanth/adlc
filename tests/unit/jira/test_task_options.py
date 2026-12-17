@@ -2,8 +2,8 @@
 
 import pytest
 
-from ai_code_change_agent.application.jira.models import JiraCustomField, JiraIssue, JiraRichText
-from ai_code_change_agent.application.jira.task_options import (
+from adlc.application.jira.models import JiraCustomField, JiraIssue, JiraRichText
+from adlc.application.jira.task_options import (
     NO_OPTIONS,
     TASK_OPTION_UNRECOGNISED,
     TASK_OPTIONS_FIELD,
@@ -11,8 +11,8 @@ from ai_code_change_agent.application.jira.task_options import (
     TaskOptions,
     parse_task_options,
 )
-from ai_code_change_agent.domain.changes.models import TaskOption
-from ai_code_change_agent.integrations.jira.mapper import map_issue
+from adlc.domain.changes.models import TaskOption
+from adlc.integrations.jira.mapper import map_issue
 
 FIELD_ID = "customfield_10099"
 

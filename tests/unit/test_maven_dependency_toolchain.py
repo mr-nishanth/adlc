@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.maven import (
+from adlc.application.dependencies.maven import (
     MAVEN_PROJECT_REQUEST,
     MavenDependencyToolchain,
     decode_inputs,
     encode_inputs,
     project_digest,
 )
-from ai_code_change_agent.application.dependencies.ports import DependencyBundle, MavenProjectFiles
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
-from ai_code_change_agent.orchestration.steps import RepositoryDependenciesDoc
+from adlc.application.dependencies.ports import DependencyBundle, MavenProjectFiles
+from adlc.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
+from adlc.orchestration.steps import RepositoryDependenciesDoc
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "java"
 REPOSITORY = "https://repo.maven.apache.org/maven2"

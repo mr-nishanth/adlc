@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.core.config import Settings
+from adlc.domain.dependencies.policy import (
     DependencyPolicyError,
     DependencyRequest,
     validate_requests,
 )
-from ai_code_change_agent.execution.docker.dependencies import (
+from adlc.execution.docker.dependencies import (
     CA_FILE_INVALID,
     DEPENDENCY_NETWORK_ERROR,
     EGRESS_DENIED_DETAIL,
@@ -27,7 +27,7 @@ from ai_code_change_agent.execution.docker.dependencies import (
     classify_resolver_failure,
     corporate_ca_certificates,
 )
-from ai_code_change_agent.execution.docker.process import ProcessResult
+from adlc.execution.docker.process import ProcessResult
 from tests.support.dependency_fakes import PublishedVerifier, StaticEgress
 
 IMAGE = "ai-code-change-agent/execution-python:0.3.0"

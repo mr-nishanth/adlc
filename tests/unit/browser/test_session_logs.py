@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.agents.coding.configuration import StoryBrowserTarget, StoryContext
-from ai_code_change_agent.orchestration.browser import browser_for_phase
+from adlc.agents.coding.configuration import StoryBrowserTarget, StoryContext
+from adlc.orchestration.browser import browser_for_phase
 from tests.unit.browser.test_workflow_browser import FakeProvider
 
 STORY = StoryContext("S-1", "s", None, (), "r", "c" * 40)

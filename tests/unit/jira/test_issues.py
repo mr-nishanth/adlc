@@ -4,12 +4,12 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.jira.errors import (
     JiraInvalidIssueReferenceError,
     JiraIssueNotFoundError,
     JiraResponseError,
 )
-from ai_code_change_agent.integrations.jira.issues import JiraCloudIssueReader
+from adlc.integrations.jira.issues import JiraCloudIssueReader
 from tests.support.jira_rest import (
     comment_payload,
     comments_page,

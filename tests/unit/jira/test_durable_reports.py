@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.application.jira import reports
-from ai_code_change_agent.application.jira.reports import (
+from adlc.application.jira import reports
+from adlc.application.jira.reports import (
     DurableJiraReporter,
     ReportState,
     marker,

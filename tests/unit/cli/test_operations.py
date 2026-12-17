@@ -17,22 +17,22 @@ from typing import Any
 import pytest
 import structlog
 
-from ai_code_change_agent.application.costs.pricing import PriceTable
-from ai_code_change_agent.application.costs.report import CostRow
-from ai_code_change_agent.application.costs.service import CostReporter
-from ai_code_change_agent.application.multirepo.coordinator import MultiRepoBlockedError
-from ai_code_change_agent.cli import main as cli_main
-from ai_code_change_agent.cli import operations
-from ai_code_change_agent.cli import operations as cli_operations
-from ai_code_change_agent.cli.stores import CliStores
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.logging import REDACTED, get_logger
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.webhooks.models import PersistenceError
-from ai_code_change_agent.execution.s3_artifacts import S3ArtifactStore
-from ai_code_change_agent.orchestration.intake import RESUME
-from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
-from ai_code_change_agent.persistence.dynamodb.usage_store import DynamoUsageStore
+from adlc.application.costs.pricing import PriceTable
+from adlc.application.costs.report import CostRow
+from adlc.application.costs.service import CostReporter
+from adlc.application.multirepo.coordinator import MultiRepoBlockedError
+from adlc.cli import main as cli_main
+from adlc.cli import operations
+from adlc.cli import operations as cli_operations
+from adlc.cli.stores import CliStores
+from adlc.core.config import Settings
+from adlc.core.logging import REDACTED, get_logger
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.webhooks.models import PersistenceError
+from adlc.execution.s3_artifacts import S3ArtifactStore
+from adlc.orchestration.intake import RESUME
+from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+from adlc.persistence.dynamodb.usage_store import DynamoUsageStore
 
 CLI_SRC = Path(operations.__file__).parent
 
@@ -259,7 +259,7 @@ def test_approve_takes_no_reason(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_a_refused_decision_enqueues_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    from ai_code_change_agent.domain.changes.errors import StaleApprovalError
+    from adlc.domain.changes.errors import StaleApprovalError
 
     stores = FakeStores(FakeChanges(StaleApprovalError("artifact_changed")))
     use(monkeypatch, stores)
@@ -404,7 +404,7 @@ def test_sigint_and_sigterm_stop_the_worker_and_a_second_signal_forces_it(
         def start(self) -> None:
             pass
 
-    monkeypatch.setattr("ai_code_change_agent.cli.operations.threading.Timer", Timer)
+    monkeypatch.setattr("adlc.cli.operations.threading.Timer", Timer)
 
     class Worker:
         async def run(self, stop: asyncio.Event, force: asyncio.Event) -> None:
@@ -479,7 +479,7 @@ def test_the_session_cost_summary_runs_before_the_worker_executor_shuts_down(
         yield SimpleNamespace(worker=Worker(), costs=costs)
 
     monkeypatch.setattr(operations, "worker_app", worker_app)
-    with caplog.at_level(logging.WARNING, logger="ai_code_change_agent.application.costs.service"):
+    with caplog.at_level(logging.WARNING, logger="adlc.application.costs.service"):
         asyncio.run(operations._worker(once=False))
     assert query.calls == 1
     assert written and "EXECUTION SESSION COST SUMMARY" in written[0]
@@ -504,8 +504,8 @@ def test_a_third_signal_or_the_deadline_exits_the_process_at_once(
         def start(self) -> None:
             pass
 
-    monkeypatch.setattr("ai_code_change_agent.cli.operations.threading.Timer", Timer)
-    monkeypatch.setattr("ai_code_change_agent.cli.operations.os._exit", exits.append)
+    monkeypatch.setattr("adlc.cli.operations.threading.Timer", Timer)
+    monkeypatch.setattr("adlc.cli.operations.os._exit", exits.append)
     stop, force = asyncio.Event(), asyncio.Event()
     signals = operations._Signals(stop, force)
     signals.received(signal.SIGTERM)

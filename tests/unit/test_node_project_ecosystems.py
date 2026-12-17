@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.node_project import NodeProject, detect_node_project
+from adlc.domain.dependencies.node_project import NodeProject, detect_node_project
 
 LOCK = {"lockfileVersion": 3, "packages": {}}
 

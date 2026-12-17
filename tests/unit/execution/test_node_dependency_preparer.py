@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.node import project_request
-from ai_code_change_agent.application.dependencies.ports import NodeProjectFiles
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.node_dependencies import (
+from adlc.application.dependencies.node import project_request
+from adlc.application.dependencies.ports import NodeProjectFiles
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.node_dependencies import (
     NodeDependencyPreparer,
     _tree_digest,
     classify_npm_failure,
 )
-from ai_code_change_agent.execution.docker.process import ProcessResult
+from adlc.execution.docker.process import ProcessResult
 from tests.support.dependency_fakes import StaticEgress
 from tests.unit.execution.test_dependency_preparer import mounts
 

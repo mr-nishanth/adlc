@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.errors import WorkspaceRuntimeError
-from ai_code_change_agent.execution.docker.dependency_mount import dependency_args
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.application.workspaces.errors import WorkspaceRuntimeError
+from adlc.execution.docker.dependency_mount import dependency_args
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 from tests.unit.execution.fakes import FILES, ListBaseline, make_runtime, spec
 
 

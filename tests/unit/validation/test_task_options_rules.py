@@ -2,9 +2,9 @@
 
 import pytest
 
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation.task_options_rules import (
+from adlc.application.jira.task_options import NO_OPTIONS
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation.task_options_rules import (
     TaskOptionViolation,
     changeset_violations,
     is_test_path,

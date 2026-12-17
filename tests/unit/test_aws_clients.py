@@ -10,10 +10,10 @@ import pytest
 from botocore.awsrequest import AWSResponse  # type: ignore[import-untyped]
 from botocore.stub import Stubber  # type: ignore[import-untyped]
 
-from ai_code_change_agent.application.jobs.worker import HEARTBEAT_MARGIN_SECONDS
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.integrations.aws.clients import (
+from adlc.application.jobs.worker import HEARTBEAT_MARGIN_SECONDS
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.integrations.aws.clients import (
     CONNECT_TIMEOUT_SECONDS,
     HEARTBEAT_CONNECT_TIMEOUT_SECONDS,
     HEARTBEAT_READ_TIMEOUT_SECONDS,
@@ -129,7 +129,7 @@ def test_deployed_clients_use_real_aws_and_ignore_ambient_endpoints(
 
 
 def test_sts_uses_the_configured_endpoint_and_only_an_arn_is_a_caller() -> None:
-    from ai_code_change_agent.integrations.aws.identity import CallerIdentityError, caller_arn
+    from adlc.integrations.aws.identity import CallerIdentityError, caller_arn
 
     aws = AwsClients(local_settings())
     assert aws.sts.meta.endpoint_url == LOCAL

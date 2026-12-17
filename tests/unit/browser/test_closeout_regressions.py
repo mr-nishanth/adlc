@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.execution.browser import session
-from ai_code_change_agent.execution.docker import browser_proxy as proxy
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.execution.browser import session
+from adlc.execution.docker import browser_proxy as proxy
 from tests.unit.browser.test_agent_tools import PAGE, SITE, FakePort, make, make_open, run
 from tests.unit.browser.test_session import GATEWAY, Docker, Spawner, _open_and_close, _value
 
@@ -115,7 +115,7 @@ async def test_session_ids_are_96_bits_and_tmpfs_is_nodev() -> None:
 
 
 async def test_deeply_nested_runner_output_is_an_invalid_response_not_a_crash() -> None:
-    from ai_code_change_agent.execution.browser.session import BrowserSessionError
+    from adlc.execution.browser.session import BrowserSessionError
 
     nest = b"[" * 20000 + b"]" * 20000 + b"\n"
     from tests.unit.browser.test_session import Duplex
@@ -206,7 +206,7 @@ async def test_a_command_that_moves_the_page_off_the_site_returns_no_page_conten
 def test_the_deny_cidr_setting_is_validated() -> None:
     from pydantic import ValidationError
 
-    from ai_code_change_agent.core.config import Settings
+    from adlc.core.config import Settings
 
     ok = Settings(_env_file=None, browser_deny_cidrs="10.5.0.0/16, 192.168.1.7")
     assert ok.browser_deny_cidrs == frozenset({"10.5.0.0/16", "192.168.1.7/32"})
@@ -283,7 +283,7 @@ async def test_a_failed_refresh_never_shrinks_the_known_host_addresses() -> None
 
 
 async def test_a_network_listing_failure_fails_the_session_closed() -> None:
-    from ai_code_change_agent.execution.browser.session import BrowserSessionError
+    from adlc.execution.browser.session import BrowserSessionError
 
     docker = Docker(rules=[("network ls -q", 1)])
     with pytest.raises(BrowserSessionError) as exc:
@@ -318,7 +318,7 @@ async def test_the_displayed_url_never_carries_a_fragment_token() -> None:
 
 
 async def test_more_than_the_inspect_chunk_of_networks_is_covered_and_a_huge_count_fails() -> None:
-    from ai_code_change_agent.execution.browser.session import BrowserSessionError
+    from adlc.execution.browser.session import BrowserSessionError
 
     ids = "\n".join(f"n{i}" for i in range(250))
     docker = Docker(nets=ids)
@@ -364,7 +364,7 @@ async def test_control_names_are_matched_as_whole_words_not_word_parts(name: str
 @pytest.mark.parametrize("path", ["/docs/cancellation-policy", "/products/removable-storage",
                                   "/account/disabled-features"])  # fmt: skip
 async def test_a_longer_word_in_a_path_is_not_a_state_change(path: str) -> None:
-    from ai_code_change_agent.execution.browser import runner
+    from adlc.execution.browser import runner
 
     url = "http://intranet.corp:8080" + path
     assert not runner._changes_state(url)
@@ -373,8 +373,8 @@ async def test_a_longer_word_in_a_path_is_not_a_state_change(path: str) -> None:
 
 
 async def test_the_runner_and_the_agent_tools_judge_the_same_path_words() -> None:
-    from ai_code_change_agent.agents.coding.browser_tools import _sensitive_path
-    from ai_code_change_agent.execution.browser import runner
+    from adlc.agents.coding.browser_tools import _sensitive_path
+    from adlc.execution.browser import runner
 
     for word in sorted(runner._STATE_CHANGING_WORDS):
         path = f"/account/{word}"
@@ -387,8 +387,8 @@ async def test_the_runner_and_the_agent_tools_judge_the_same_path_words() -> Non
 def test_the_agent_tools_path_words_are_exactly_the_runners() -> None:
     import re
 
-    from ai_code_change_agent.agents.coding.browser_tools import _SENSITIVE_PATH
-    from ai_code_change_agent.execution.browser import runner
+    from adlc.agents.coding.browser_tools import _SENSITIVE_PATH
+    from adlc.execution.browser import runner
 
     plain = re.search(r"end\\s\?session\|([a-z|]+)\)", _SENSITIVE_PATH.pattern)
     assert plain
@@ -404,13 +404,13 @@ def test_the_agent_tools_path_words_are_exactly_the_runners() -> None:
 
 @pytest.mark.parametrize("query", ["action=deleteaccount", "do=cancelorder", "op=removeitem"])
 def test_a_run_together_action_value_is_refused(query: str) -> None:
-    from ai_code_change_agent.execution.browser import runner
+    from adlc.execution.browser import runner
 
     assert runner._changes_state("http://app.corp/items?" + query)
 
 
 def test_the_action_stems_do_not_widen_controls_paths_or_other_values() -> None:
-    from ai_code_change_agent.execution.browser import runner
+    from adlc.execution.browser import runner
 
     assert not runner._changes_state("http://app.corp/docs/cancellation-policy")
     assert not runner._changes_state("http://app.corp/items?q=deleteaccount&sort=cancelled")

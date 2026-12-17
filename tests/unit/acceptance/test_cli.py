@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.acceptance.report import AcceptanceReport
-from ai_code_change_agent.cli.main import main
+from adlc.acceptance.report import AcceptanceReport
+from adlc.cli.main import main
 
 
 def _report(decision: str) -> AcceptanceReport:
@@ -56,9 +56,7 @@ def _report(decision: str) -> AcceptanceReport:
 def test_local_exits_0_only_for_technical_approval(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(
-        "ai_code_change_agent.cli.acceptance.run_local", lambda root, *, emit: _report("APPROVED")
-    )
+    monkeypatch.setattr("adlc.cli.acceptance.run_local", lambda root, *, emit: _report("APPROVED"))
     assert main(["acceptance", "local", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "TECHNICAL_ACCEPTANCE=APPROVED" in out
@@ -68,9 +66,7 @@ def test_local_exits_0_only_for_technical_approval(
 def test_a_blocked_report_exits_1(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(
-        "ai_code_change_agent.cli.acceptance.run_local", lambda root, *, emit: _report("BLOCKED")
-    )
+    monkeypatch.setattr("adlc.cli.acceptance.run_local", lambda root, *, emit: _report("BLOCKED"))
     assert main(["--json", "acceptance", "local", "--root", str(tmp_path)]) == 1
     text = capsys.readouterr().out
     assert '"technical_acceptance": "BLOCKED"' in text

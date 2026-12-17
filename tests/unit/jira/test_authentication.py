@@ -2,7 +2,7 @@ import base64
 
 from pydantic import SecretStr
 
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator
+from adlc.integrations.jira.authentication import BasicAuthenticator
 
 TOKEN = "tok-0123456789abcdef-synthetic"
 

@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.execution.docker import browser_proxy
-from ai_code_change_agent.execution.docker.browser_proxy import BrowserProxy, HostAddresses
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.execution.docker import browser_proxy
+from adlc.execution.docker.browser_proxy import BrowserProxy, HostAddresses
 from tests.unit.browser.test_proxy import LOOPBACK_OK, fake_dns, fetch, get, ok, start_server
 
 HOST_IP = "192.168.65.254"

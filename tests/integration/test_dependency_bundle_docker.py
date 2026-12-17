@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError, validate_requests
-from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
-from ai_code_change_agent.execution.docker.dependency_mount import dependency_args
-from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress, egress_hosts
+from adlc.domain.dependencies.policy import DependencyPolicyError, validate_requests
+from adlc.execution.docker.dependencies import DockerDependencyPreparer
+from adlc.execution.docker.dependency_mount import dependency_args
+from adlc.execution.docker.metadata_verifier import MetadataVerifier
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 
 pytestmark = pytest.mark.docker
 IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")

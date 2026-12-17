@@ -19,8 +19,8 @@ from scripts.deploy_webhook_lambda_floci import (
     role_policy,
 )
 
-from ai_code_change_agent.application.webhooks.payload import envelope_event, issue_ref
-from ai_code_change_agent.core.config import Settings
+from adlc.application.webhooks.payload import envelope_event, issue_ref
+from adlc.core.config import Settings
 from tests.support import jira
 
 
@@ -236,7 +236,7 @@ def test_only_untargeted_integrations_of_this_api_are_removed() -> None:
 
 def test_the_revise_option_sends_a_signed_comment_created_delivery() -> None:
     """ADR-022: the synthetic comment parses like Jira's (ADF body, author accountId)."""
-    from ai_code_change_agent.application.webhooks.payload import comment_event
+    from adlc.application.webhooks.payload import comment_event
 
     body = send_test_webhook.comment_payload(
         "KAN", "KAN-7", "10007", "20001", "557058:aaaa", "/revise fix it"

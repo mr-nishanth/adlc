@@ -9,16 +9,16 @@ from pathlib import Path
 import pytest
 from tests.support.fake_github import FAKE_PAT
 
-from ai_code_change_agent.acceptance.catalog import CATALOG
-from ai_code_change_agent.acceptance.model import CommandResult, GitInfo
-from ai_code_change_agent.acceptance.pipeline import _settings_for_run, run_local
-from ai_code_change_agent.acceptance.report import AcceptanceReport
-from ai_code_change_agent.composition import (
+from adlc.acceptance.catalog import CATALOG
+from adlc.acceptance.model import CommandResult, GitInfo
+from adlc.acceptance.pipeline import _settings_for_run, run_local
+from adlc.acceptance.report import AcceptanceReport
+from adlc.composition import (
     build_delivery_publishers,
     build_github_auth,
     build_jira_reporter,
 )
-from ai_code_change_agent.core.config import Settings
+from adlc.core.config import Settings
 
 REAL_LOOKING = {
     "APP_GITHUB_TOKEN": FAKE_PAT,

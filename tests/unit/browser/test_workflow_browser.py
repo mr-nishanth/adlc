@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.application.jira.models import JiraIssue, JiraRichText
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.application.browser.ports import BrowserToolError
+from adlc.application.jira.models import JiraIssue, JiraRichText
+from adlc.domain.browser.destinations import DestinationPolicy
+from adlc.domain.changes.states import AttemptStatus
 from tests.support.workflow import FakeJira, Rig, make_rig
 
 JIRA_HOST = "acme.atlassian.net"
@@ -206,8 +206,8 @@ async def test_cancellation_still_closes_the_session(tmp_path: Path) -> None:
 async def test_a_cleanup_failure_after_the_agent_finished_keeps_the_result() -> None:
     from dataclasses import replace
 
-    from ai_code_change_agent.agents.coding.configuration import StoryBrowserTarget, StoryContext
-    from ai_code_change_agent.orchestration.browser import browser_for_phase
+    from adlc.agents.coding.configuration import StoryBrowserTarget, StoryContext
+    from adlc.orchestration.browser import browser_for_phase
 
     class Flaky(FakeProvider):
         @asynccontextmanager
@@ -284,8 +284,8 @@ async def test_two_jobs_sharing_one_provider_never_share_a_session(tmp_path: Pat
 
 
 def test_other_refused_urls_are_noted_next_to_the_selected_target() -> None:
-    from ai_code_change_agent.agents.coding.configuration import StoryContext
-    from ai_code_change_agent.orchestration.browser import with_browser_targets
+    from adlc.agents.coding.configuration import StoryContext
+    from adlc.orchestration.browser import with_browser_targets
 
     story = StoryContext(
         "S-1", "s", "Website: http://ok.corp/\nalso http://169.254.169.254/x", (), "r", "c" * 40

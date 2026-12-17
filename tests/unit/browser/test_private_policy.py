@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy, target_sites
-from ai_code_change_agent.execution.docker import browser_proxy as proxy
+from adlc.core.config import Settings
+from adlc.domain.browser.destinations import DestinationPolicy, target_sites
+from adlc.execution.docker import browser_proxy as proxy
 from tests.unit.browser.test_proxy import fake_dns
 from tests.unit.browser.test_session import Docker, Spawner, _open_and_close, _value
 

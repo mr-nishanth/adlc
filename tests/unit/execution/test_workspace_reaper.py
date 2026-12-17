@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import JobClaim, JobLease, JobStatus, claimed
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.application.workspaces.reaper import (
+from adlc.application.jobs.queue import JobClaim, JobLease, JobStatus, claimed
+from adlc.application.workspaces import errors as e
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.application.workspaces.reaper import (
     Evidence,
     LeaseState,
     OwnerState,
@@ -24,9 +24,9 @@ from ai_code_change_agent.application.workspaces.reaper import (
     decide,
     quarantine_removable,
 )
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import (
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import (
     DockerWorkspaceRuntime,
     workspace_root_label,
 )
@@ -447,7 +447,7 @@ async def test_five_concurrent_jobs_stay_isolated(tmp_path: Path) -> None:
 async def test_a_failed_claimed_deletion_is_quarantined_with_its_attempt_and_releasable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from ai_code_change_agent.execution import fs
+    from adlc.execution import fs
 
     rt, _, clock = runtime(tmp_path)
     attempt = uuid.uuid4()

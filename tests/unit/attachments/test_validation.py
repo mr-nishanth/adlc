@@ -2,8 +2,8 @@
 
 import pytest
 
-from ai_code_change_agent.domain import attachments as rules
-from ai_code_change_agent.domain.attachments import Candidate, Limits, Rejection
+from adlc.domain import attachments as rules
+from adlc.domain.attachments import Candidate, Limits, Rejection
 from tests.support import attachment_files as files
 
 LIMITS = Limits(
@@ -189,7 +189,7 @@ def test_at_most_five_pdfs_are_selected_whatever_the_count_limit() -> None:
 def test_default_total_bytes_fits_the_bedrock_request_limit_after_base64() -> None:
     from pydantic import ValidationError
 
-    from ai_code_change_agent.core.config import Settings
+    from adlc.core.config import Settings
 
     default = Settings.model_fields["jira_attachment_max_total_bytes"].default
     bedrock = rules.PROVIDER_REQUEST_LIMITS["bedrock"]

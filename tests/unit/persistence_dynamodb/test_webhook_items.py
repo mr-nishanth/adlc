@@ -9,18 +9,18 @@ from typing import Any
 import pytest
 from botocore.stub import ANY, Stubber  # type: ignore[import-untyped]
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc.core.config import Settings
+from adlc.domain.webhooks.models import (
     IssueRef,
     Outcome,
     PersistenceError,
     ProcessingStatus,
     ReceivedDelivery,
 )
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.persistence.dynamodb import RetryPolicy, Table
-from ai_code_change_agent.persistence.dynamodb.job_items import new_job
-from ai_code_change_agent.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
+from adlc.integrations.aws import AwsClients
+from adlc.persistence.dynamodb import RetryPolicy, Table
+from adlc.persistence.dynamodb.job_items import new_job
+from adlc.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
 
 NOW = datetime(2026, 11, 27, 9, 29, 17, 162000, tzinfo=UTC)
 SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/adlc token=abc"

@@ -11,23 +11,23 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.redaction import find_secrets
-from ai_code_change_agent.application.delivery.errors import DeliveryError
-from ai_code_change_agent.application.delivery.manifest import DeliveryManifest
-from ai_code_change_agent.application.delivery.naming import commit_message
-from ai_code_change_agent.application.delivery.pull_request import build_pull_request
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS, TaskOptions
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.validation.decision import decide
-from ai_code_change_agent.validation.eligibility import (
+from adlc.application.artifacts.redaction import find_secrets
+from adlc.application.delivery.errors import DeliveryError
+from adlc.application.delivery.manifest import DeliveryManifest
+from adlc.application.delivery.naming import commit_message
+from adlc.application.delivery.pull_request import build_pull_request
+from adlc.application.jira.task_options import NO_OPTIONS, TaskOptions
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.execution.docker.process import ProcessResult
+from adlc.validation.decision import decide
+from adlc.validation.eligibility import (
     EVIDENCE_MISMATCH,
     REPORT_INCONSISTENT,
     TESTS_REQUESTED_NOT_RUN,
     delivery_refusals,
 )
-from ai_code_change_agent.validation.engine import ValidationEngine
-from ai_code_change_agent.validation.schemas import (
+from adlc.validation.engine import ValidationEngine
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,
@@ -306,7 +306,7 @@ async def test_a_body_over_the_size_limit_is_still_rejected(tmp_path: Path) -> N
     many = [report.changed_files[0].model_copy(update={"path": f"p/{i}.py"}) for i in range(200)]
     report = report.model_copy(update={"changed_files": many, "commands": []})
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("ai_code_change_agent.application.delivery.pull_request.MAX_BODY", 500)
+        mp.setattr("adlc.application.delivery.pull_request.MAX_BODY", 500)
         with pytest.raises(DeliveryError):
             build_pull_request(manifest_of(report, d), report)
 

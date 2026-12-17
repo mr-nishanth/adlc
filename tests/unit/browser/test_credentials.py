@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.browser.credentials import (
+from adlc.application.browser.credentials import (
     MAX_FILE_BYTES,
     Credential,
     CredentialError,

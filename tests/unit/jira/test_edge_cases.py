@@ -3,9 +3,9 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.integrations.jira.adf import to_rich_text
-from ai_code_change_agent.integrations.jira.client import _full_jitter
-from ai_code_change_agent.integrations.jira.mapper import map_issue
+from adlc.integrations.jira.adf import to_rich_text
+from adlc.integrations.jira.client import _full_jitter
+from adlc.integrations.jira.mapper import map_issue
 from tests.support.jira_rest import issue_payload, make_client
 
 

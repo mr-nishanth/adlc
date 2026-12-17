@@ -4,9 +4,9 @@ and no longer match ordinary plugin-manager queries."""
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.validation import rules
-from ai_code_change_agent.validation.schemas import CheckKind, CheckStatus
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.validation import rules
+from adlc.validation.schemas import CheckKind, CheckStatus
 
 check_tamper = rules.test_evidence_tamper
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.errors import WorkspaceExistsError
+from adlc.application.workspaces.errors import WorkspaceExistsError
 from tests.unit.execution.fakes import ListBaseline, make_runtime, spec
 
 

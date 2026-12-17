@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_code_change_agent.domain.browser.destinations import (
+from adlc.domain.browser.destinations import (
     DestinationPolicy,
     canonical_host,
     endpoint_denials,

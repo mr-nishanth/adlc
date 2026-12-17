@@ -35,8 +35,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:  # run as a file: make the scripts package importable
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from ai_code_change_agent.integrations.aws.clients import local_session  # noqa: E402
-from ai_code_change_agent.persistence.dynamodb import keys  # noqa: E402
+from adlc.integrations.aws.clients import local_session  # noqa: E402
+from adlc.persistence.dynamodb import keys  # noqa: E402
 from scripts.build_lambda_package import build_package  # noqa: E402
 from scripts.deploy_webhook_lambda_floci import (  # noqa: E402
     FLOCI_ENDPOINT,

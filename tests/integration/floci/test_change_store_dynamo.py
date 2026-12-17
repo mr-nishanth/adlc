@@ -11,16 +11,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from ai_code_change_agent.application.changes.service import CodeChangeService
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.application.changes.service import CodeChangeService
+from adlc.application.jobs.queue import Job, JobFailedError
+from adlc.domain.changes.errors import (
     ChangeConflictError,
     ChangeNotFoundError,
     ConcurrentModificationError,
     ImmutableAssignmentError,
     InvalidTransitionError,
 )
-from ai_code_change_agent.domain.changes.models import (
+from adlc.domain.changes.models import (
     Approval,
     ApprovalDecision,
     ApprovalGate,
@@ -28,10 +28,10 @@ from ai_code_change_agent.domain.changes.models import (
     CodeChangeRequest,
     RepairEvidence,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.orchestration.intake import IntakeHandler
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.change_store import (
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.orchestration.intake import IntakeHandler
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.change_store import (
     AttemptPointers,
     DynamoChangeUnitOfWork,
     request_item,
@@ -140,8 +140,8 @@ async def test_the_live_resolved_target_round_trips_on_request_and_attempt(
 ) -> None:
     """The canonical identity is stored before the first attempt (request item) and copied to the
     attempt item; never a credential. A second assignment never replaces it."""
-    from ai_code_change_agent.domain.repositories.target import RepositoryTarget
-    from ai_code_change_agent.domain.repositories.templates import BUILTIN_PROFILE_VERSION_ID
+    from adlc.domain.repositories.target import RepositoryTarget
+    from adlc.domain.repositories.templates import BUILTIN_PROFILE_VERSION_ID
 
     svc = service(app_table)
     rid = await seed_request(app_table)
@@ -561,7 +561,7 @@ async def test_the_task_option_snapshot_is_recorded_once_and_its_absence_reads_n
 ) -> None:
     """The attempt's task-option snapshot round-trips; a write that would replace or clear it is
     refused by the store; an item without the field reads as not recorded."""
-    from ai_code_change_agent.domain.changes.models import TaskOption
+    from adlc.domain.changes.models import TaskOption
 
     svc = service(app_table)
     rid = await seed_request(app_table, repository_id=uuid.uuid4())

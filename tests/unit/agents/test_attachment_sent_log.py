@@ -6,8 +6,8 @@ from pathlib import Path
 
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.configuration import StoryAttachment
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.configuration import StoryAttachment
 from tests.support import attachment_files as files
 from tests.support.models import ScriptedChatModel, final
 from tests.support.workflow import PLAN

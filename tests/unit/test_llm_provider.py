@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.composition import require_worker_environment, worker_app
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.providers.llm.factory import build_chat_model
+from adlc.composition import require_worker_environment, worker_app
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.providers.llm.factory import build_chat_model
 
 
 def s(**kw: object) -> Settings:
@@ -376,7 +376,7 @@ def test_an_empty_bedrock_endpoint_means_real_bedrock(monkeypatch: pytest.Monkey
 def test_the_cost_ledger_and_reports_label_floci_calls_bedrock_floci() -> None:
     import uuid
 
-    from ai_code_change_agent.composition import build_cost_reporter
+    from adlc.composition import build_cost_reporter
 
     reporter = build_cost_reporter(object(), floci_bedrock(), object(), uuid.uuid4())  # type: ignore[arg-type]
     assert reporter._provider == "bedrock-floci"

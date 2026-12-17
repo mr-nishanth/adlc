@@ -9,19 +9,19 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.application.artifacts.errors import (
     ArtifactIntegrityError,
     ArtifactNotFoundError,
     ArtifactStorageError,
     ArtifactTooLargeError,
 )
-from ai_code_change_agent.application.artifacts.models import (
+from adlc.application.artifacts.models import (
     ARTIFACT_ID,
     ArtifactKind,
     ArtifactMeta,
     ArtifactScope,
 )
-from ai_code_change_agent.execution.artifacts import (
+from adlc.execution.artifacts import (
     _DIR_MODE,
     META_MAX_BYTES,
     decode_meta,

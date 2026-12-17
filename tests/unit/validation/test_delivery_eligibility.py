@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.validation.eligibility import delivery_refusals
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.schemas import (
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.validation.eligibility import delivery_refusals
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,
@@ -157,7 +157,7 @@ async def test_a_report_whose_only_test_command_is_optional_is_refused(tmp_path:
 
 
 def test_refusal_codes_are_fixed() -> None:
-    from ai_code_change_agent.validation import eligibility
+    from adlc.validation import eligibility
 
     assert (
         frozenset(

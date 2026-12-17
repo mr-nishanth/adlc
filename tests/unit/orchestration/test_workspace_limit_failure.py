@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.orchestration.transient import transient_cause
+from adlc.application.workspaces import errors as e
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.execution.docker.process import ProcessResult
+from adlc.orchestration.transient import transient_cause
 from tests.support.workflow import make_rig
 
 
@@ -82,7 +82,7 @@ def test_limit_codes_are_permanent(error: e.WorkspaceLimitError) -> None:
 
 
 async def test_a_breach_reported_as_the_plan_finishes_never_yields_a_plan(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker.workspace_monitor import LimitBreach
+    from adlc.execution.docker.workspace_monitor import LimitBreach
 
     rig = await make_rig(tmp_path, approval_mode="automatic")
     real_plan = rig.agent.plan

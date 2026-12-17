@@ -13,8 +13,8 @@ import subprocess
 
 import pytest
 
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress, egress_hosts
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 
 pytestmark = pytest.mark.docker
 IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")

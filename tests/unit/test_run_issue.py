@@ -19,15 +19,15 @@ from scripts import local_status, run_issue
 from scripts.deploy_webhook_lambda_floci import DeployError
 from scripts.jira_webhook_simulator import cli as sim
 
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.git_providers.ports import (
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.git_providers.ports import (
     ProviderRepositoryState,
     RepositoryAccessError,
 )
-from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.persistence.dynamodb import keys
+from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+from adlc.core.config import Settings
+from adlc.domain.changes.states import AttemptStatus
+from adlc.persistence.dynamodb import keys
 from tests.support import jira
 from tests.support.mappings import FakeMappings, keyword_for, mapping_item, summary_for
 
@@ -731,7 +731,7 @@ async def test_single_repository_without_a_recorded_pr_reports_the_failure_code_
 
 
 async def test_an_unreadable_delivery_result_is_said_so_not_hidden() -> None:
-    from ai_code_change_agent.application.artifacts.errors import ArtifactNotFoundError
+    from adlc.application.artifacts.errors import ArtifactNotFoundError
 
     stores, attempt = _single_stores([])
 
@@ -1050,7 +1050,7 @@ def test_local_execution_never_uses_ngrok() -> None:
 
 
 def test_preview_lists_attachments_to_send_and_to_skip() -> None:
-    from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
+    from adlc.application.jira.models import JiraAttachment, JiraIssue
 
     issue = JiraIssue(
         id="1",

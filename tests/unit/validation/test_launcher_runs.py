@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.validation.schemas import CheckStatus
-from ai_code_change_agent.validation.test_evidence import (
+from adlc.validation.schemas import CheckStatus
+from adlc.validation.test_evidence import (
     FRAME_TAIL_BYTES,
     ChangeFocus,
     RunnerFrame,

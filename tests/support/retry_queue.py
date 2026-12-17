@@ -4,10 +4,10 @@ job retries, exhaustion and the dead-job hook of a workflow rig (tests.support.w
 import uuid
 from dataclasses import replace
 
-from ai_code_change_agent.application.jobs.queue import Job, JobStatus
-from ai_code_change_agent.application.jobs.worker import Worker
-from ai_code_change_agent.orchestration.dead_jobs import AttemptRecovery
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps
+from adlc.application.jobs.queue import Job, JobStatus
+from adlc.application.jobs.worker import Worker
+from adlc.orchestration.dead_jobs import AttemptRecovery
+from adlc.orchestration.steps import CodeChangeSteps
 from tests.support.workflow import Rig
 
 KIND = "code_change.intake"

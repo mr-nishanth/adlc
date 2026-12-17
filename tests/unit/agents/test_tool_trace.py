@@ -10,14 +10,14 @@ import pytest
 from langchain_core.messages import ToolMessage
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.agents.coding.agent import (
+from adlc.agents.coding.agent import (
     TOOL_CALL_LIMIT_CODE,
     AgentRunError,
     CodingAgent,
     ToolTrace,
     traced_args,
 )
-from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
+from adlc.agents.coding.configuration import CodingAgentConfig
 from tests.unit.agents.test_agent_run_budgets import looping, note
 from tests.unit.agents.test_coding_agent import STORY, sandbox
 

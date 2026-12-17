@@ -19,27 +19,27 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import tool
 
-from ai_code_change_agent.agents.coding.agent import AgentRunError, CodingAgent
-from ai_code_change_agent.agents.coding.configuration import (
+from adlc.agents.coding.agent import AgentRunError, CodingAgent
+from adlc.agents.coding.configuration import (
     AgentPhase,
     MultiRepoBrief,
     StoryContext,
 )
-from ai_code_change_agent.agents.coding.prompts import (
+from adlc.agents.coding.prompts import (
     IMPLEMENTATION_SYSTEM,
     PLANNING_SYSTEM,
     implementation_task,
     planning_system,
     planning_task,
 )
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.agents.coding.untrusted import frame_untrusted, one_line, safe_code
-from ai_code_change_agent.application.costs.pricing import PriceTable, TokenUsage
-from ai_code_change_agent.application.costs.report import totals
-from ai_code_change_agent.application.costs.usage import BudgetGuard, UsageTracker
-from ai_code_change_agent.domain.changes.models import TaskOption
-from ai_code_change_agent.execution.docker.sandbox import DockerSandbox, SandboxLimits
-from ai_code_change_agent.orchestration.transient import transient_cause
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.agents.coding.untrusted import frame_untrusted, one_line, safe_code
+from adlc.application.costs.pricing import PriceTable, TokenUsage
+from adlc.application.costs.report import totals
+from adlc.application.costs.usage import BudgetGuard, UsageTracker
+from adlc.domain.changes.models import TaskOption
+from adlc.execution.docker.sandbox import DockerSandbox, SandboxLimits
+from adlc.orchestration.transient import transient_cause
 from tests.support.models import ScriptedChatModel, anthropic_over_fake_http, call, final
 from tests.support.workflow import PLAN
 from tests.unit.costs.test_costs import MemoryStore
@@ -210,7 +210,7 @@ def test_plans_with_unsafe_paths_are_refused() -> None:
 async def test_a_phase_that_exceeds_its_wall_clock_budget_stops(tmp_path: Path) -> None:
     import asyncio
 
-    from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
+    from adlc.agents.coding.configuration import CodingAgentConfig
 
     class Slow(ScriptedChatModel):
         async def _agenerate(self, *a: object, **k: object):  # type: ignore[no-untyped-def]
@@ -222,7 +222,7 @@ async def test_a_phase_that_exceeds_its_wall_clock_budget_stops(tmp_path: Path) 
 
 
 def test_one_agent_without_subagents_and_sdk_files_kept_out_of_the_sandbox(tmp_path: Path) -> None:
-    from ai_code_change_agent.agents.coding.configuration import AgentPhase
+    from adlc.agents.coding.configuration import AgentPhase
 
     graph = CodingAgent(ScriptedChatModel(script=[])).build(
         AgentPhase.PLANNING, sandbox(tmp_path, False)
@@ -237,7 +237,7 @@ def test_one_agent_without_subagents_and_sdk_files_kept_out_of_the_sandbox(tmp_p
     assert "write_todos" in impl_tools and "task" not in impl_tools
     from deepagents.backends import CompositeBackend
 
-    from ai_code_change_agent.agents.coding import agent as module
+    from adlc.agents.coding import agent as module
 
     backend = CompositeBackend(default=sandbox(tmp_path, False), routes={})
     assert module._SDK_STATE_ROUTES == ("/large_tool_results/", "/conversation_history/")
@@ -264,7 +264,7 @@ def test_list_fields_sent_as_strings_are_accepted() -> None:
 
 
 def test_structured_output_retries_are_bounded() -> None:
-    from ai_code_change_agent.agents.coding.agent import _REFUSED, BoundStructuredOutputRetries
+    from adlc.agents.coding.agent import _REFUSED, BoundStructuredOutputRetries
 
     bound = BoundStructuredOutputRetries(limit=3)
     loop: list[Any] = []
@@ -280,7 +280,7 @@ def test_structured_output_retries_are_bounded() -> None:
 
 
 async def test_a_runaway_loop_stops_at_the_model_call_cap(tmp_path: Path) -> None:
-    from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
+    from adlc.agents.coding.configuration import CodingAgentConfig
 
     # the model keeps sending an invalid final answer: never a parsed plan
     looping = ScriptedChatModel(script=[final({"summary": "s"}) for _ in range(1, 30)])
@@ -298,7 +298,7 @@ async def test_five_tool_calls_without_a_plan_stop_before_a_sixth_provider_call(
     The script never returns a plan. The limit is checked before the provider
     call, so the sixth scripted reply is never consumed. The tool is in-process.
     """
-    from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
+    from adlc.agents.coding.configuration import CodingAgentConfig
 
     @tool
     def note(text: str) -> str:
@@ -318,8 +318,8 @@ async def test_the_phase_cost_budget_stops_the_next_model_call() -> None:
 
     from langchain_core.outputs import ChatGeneration, LLMResult
 
-    from ai_code_change_agent.application.costs.pricing import PriceTable
-    from ai_code_change_agent.application.costs.usage import BudgetExceededError, BudgetGuard
+    from adlc.application.costs.pricing import PriceTable
+    from adlc.application.costs.usage import BudgetExceededError, BudgetGuard
 
     guard = BudgetGuard(PriceTable(), Decimal("0.001"))
     await guard.on_chat_model_start({}, [])  # nothing spent yet
@@ -342,8 +342,8 @@ async def test_budget_guard_never_treats_an_unpriced_model_as_free() -> None:
     from langchain_core.messages import AIMessage
     from langchain_core.outputs import ChatGeneration, LLMResult
 
-    from ai_code_change_agent.application.costs.pricing import PriceTable
-    from ai_code_change_agent.application.costs.usage import BudgetExceededError, BudgetGuard
+    from adlc.application.costs.pricing import PriceTable
+    from adlc.application.costs.usage import BudgetExceededError, BudgetGuard
 
     guard = BudgetGuard(PriceTable(), Decimal("0.01"))
     msg = AIMessage(
@@ -385,8 +385,8 @@ SECRET_KEY = "sk-ant-test-not-a-real-key"
 
 
 def anthropic_model(**kw: object) -> BaseChatModel:
-    from ai_code_change_agent.core.config import Settings
-    from ai_code_change_agent.providers.llm.factory import build_chat_model
+    from adlc.core.config import Settings
+    from adlc.providers.llm.factory import build_chat_model
 
     base: dict[str, object] = {
         "llm_model": "claude-haiku-5-5",
@@ -517,7 +517,7 @@ async def test_agent_is_built_without_a_checkpointer_and_the_signature_has_none(
 
     import deepagents
 
-    from ai_code_change_agent.agents.coding import agent as agent_module
+    from adlc.agents.coding import agent as agent_module
 
     seen: dict[str, Any] = {}
     real = deepagents.create_deep_agent
@@ -604,7 +604,7 @@ async def test_a_tool_that_raises_fails_the_run_with_a_fixed_code_and_no_interna
 async def test_the_cost_guard_stops_the_run_even_while_output_retries_remain(
     tmp_path: Path,
 ) -> None:
-    from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig
+    from adlc.agents.coding.configuration import CodingAgentConfig
 
     store, tracker, thread = ledger(budget="0.001")
     # every answer is an invalid plan (the structured-output retry would allow 3) and costs $0.012
@@ -721,7 +721,7 @@ def test_the_implementer_is_told_it_cannot_widen_the_plan() -> None:
 async def test_a_provider_rejection_of_one_attachment_drops_only_that_attachment(
     tmp_path: Path,
 ) -> None:
-    from ai_code_change_agent.agents.coding.configuration import StoryAttachment
+    from adlc.agents.coding.configuration import StoryAttachment
     from tests.support import attachment_files as files
 
     good = StoryAttachment("1", "good.png", "image/png", 1, "a" * 64, files.png())
@@ -750,7 +750,7 @@ async def test_a_provider_rejection_of_one_attachment_drops_only_that_attachment
 
 
 async def test_a_provider_400_that_no_attachment_explains_still_fails(tmp_path: Path) -> None:
-    from ai_code_change_agent.agents.coding.configuration import StoryAttachment
+    from adlc.agents.coding.configuration import StoryAttachment
     from tests.support import attachment_files as files
 
     class Rejected(Exception):  # noqa: N818
@@ -874,8 +874,8 @@ def bedrock_over_fake_transport(
     and answered with the next text of `answers`."""
     from botocore.awsrequest import AWSResponse  # type: ignore[import-untyped]
 
-    from ai_code_change_agent.core.config import Settings
-    from ai_code_change_agent.providers.llm.factory import build_chat_model
+    from adlc.core.config import Settings
+    from adlc.providers.llm.factory import build_chat_model
 
     for key, value in {
         "AWS_ACCESS_KEY_ID": "AKIATEST",
@@ -1003,8 +1003,8 @@ async def test_bedrock_gets_a_report_schema_it_accepts_and_limits_stay_local(
 def test_the_schemas_sent_are_the_claude_api_transform_and_local_limits_stay() -> None:
     from anthropic import transform_schema
 
-    from ai_code_change_agent.agents.coding.agent import native_output
-    from ai_code_change_agent.agents.coding.schemas import ImplementationReport
+    from adlc.agents.coding.agent import native_output
+    from adlc.agents.coding.schemas import ImplementationReport
 
     for schema in (ImplementationPlan, ImplementationReport):
         sent = native_output(schema).schema_spec.json_schema

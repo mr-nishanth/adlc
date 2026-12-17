@@ -7,11 +7,11 @@ from typing import Any, cast
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError
-from ai_code_change_agent.application.multirepo.models import ChildStatus
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.orchestration.dead_jobs import DEAD_JOB_CODE, AttemptRecovery
-from ai_code_change_agent.orchestration.intake import IntakeHandler, intake_report_id
+from adlc.application.jobs.queue import Job, JobFailedError
+from adlc.application.multirepo.models import ChildStatus
+from adlc.domain.changes.states import AttemptStatus
+from adlc.orchestration.dead_jobs import DEAD_JOB_CODE, AttemptRecovery
+from adlc.orchestration.intake import IntakeHandler, intake_report_id
 from tests.support.changes import MemoryChanges
 from tests.support.jira_reports import CommentJira, MemoryReportStore
 from tests.support.live_repos import live_resolver
@@ -164,7 +164,7 @@ async def test_an_old_child_attempt_of_a_multi_repository_request_is_not_reporte
 
 
 def durable_intake(changes: MemoryChanges, jira: CommentJira, **kw: Any) -> IntakeHandler:
-    from ai_code_change_agent.application.jira.reports import DurableJiraReporter
+    from adlc.application.jira.reports import DurableJiraReporter
 
     async def never(_: uuid.UUID) -> None:
         raise AssertionError("not started")
@@ -240,7 +240,7 @@ class FlakyStore(MemoryReportStore):
 async def test_a_report_store_failure_in_the_dead_hook_never_loses_the_report() -> None:
     """The report is stored before the request is blocked: if storing fails, nothing changed and
     the hook's re-run (dead_settled failed) still blocks and reports."""
-    from ai_code_change_agent.application.jira.reports import DurableJiraReporter
+    from adlc.application.jira.reports import DurableJiraReporter
 
     changes, jira = MemoryChanges(), CommentJira()
     req = changes.add_request()
@@ -257,7 +257,7 @@ async def test_a_report_store_failure_in_the_dead_hook_never_loses_the_report() 
 
 
 async def test_a_report_store_failure_in_a_refusal_retries_the_job_and_reports_once() -> None:
-    from ai_code_change_agent.application.jira.reports import DurableJiraReporter
+    from adlc.application.jira.reports import DurableJiraReporter
     from tests.support.workflow import UnregisteredRepositoryJira
 
     changes, jira = MemoryChanges(), CommentJira()
@@ -314,7 +314,7 @@ async def test_an_attempt_that_died_in_delivery_without_a_result_says_the_outcom
 
 
 async def test_the_unknown_delivery_comment_says_a_pull_request_may_exist(tmp_path: Any) -> None:
-    from ai_code_change_agent.orchestration.steps import CodeChangeSteps
+    from adlc.orchestration.steps import CodeChangeSteps
     from tests.support.workflow import make_rig
 
     rig = await make_rig(tmp_path)
@@ -330,7 +330,7 @@ async def test_the_unknown_delivery_comment_says_a_pull_request_may_exist(tmp_pa
 async def test_a_dead_intake_whose_request_got_an_attempt_meanwhile_cancels_its_report() -> None:
     """The report is stored before the request is blocked; when blocking is refused because an
     attempt started meanwhile, the stored "no attempt was started" report is cancelled."""
-    from ai_code_change_agent.application.jira.reports import DurableJiraReporter, ReportState
+    from adlc.application.jira.reports import DurableJiraReporter, ReportState
 
     changes, jira = MemoryChanges(), CommentJira()
     req = changes.add_request(repository_id=uuid.uuid4(), profile_version_id=uuid.uuid4())
@@ -368,7 +368,7 @@ async def test_an_unreadable_delivery_result_counts_as_an_unknown_delivery() -> 
 
 
 async def test_a_refusal_whose_request_got_an_attempt_meanwhile_posts_nothing() -> None:
-    from ai_code_change_agent.application.jira.reports import DurableJiraReporter
+    from adlc.application.jira.reports import DurableJiraReporter
     from tests.support.workflow import UnregisteredRepositoryJira
 
     changes, jira = MemoryChanges(), CommentJira()

@@ -3,8 +3,8 @@ digest-pinned reference. A hand edit that breaks the schema is red here, not at 
 
 from __future__ import annotations
 
-from ai_code_change_agent.execution.browser.protocol import PLAYWRIGHT_VERSION
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc.execution.browser.protocol import PLAYWRIGHT_VERSION
+from adlc.execution.docker.release_manifest import (
     DEFAULT_BROWSER_MANIFEST,
     DEFAULT_MANIFEST,
     load_browser_release_manifest,

@@ -14,15 +14,15 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.templates import node_profile
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.node_checks import NODE_CHECKS
-from ai_code_change_agent.validation.schemas import CheckKind, CheckStatus
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.templates import node_profile
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.node_checks import NODE_CHECKS
+from adlc.validation.schemas import CheckKind, CheckStatus
 from tests.unit.execution.fakes import ListBaseline
 
 pytestmark = pytest.mark.docker

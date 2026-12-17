@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.execution.docker.process import SubprocessRunner
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.execution.docker.sandbox import (
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.configuration import StoryContext
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.execution.docker.process import SubprocessRunner
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.execution.docker.sandbox import (
     DockerSandbox,
     SandboxLimits,
     SandboxManager,
@@ -189,7 +189,7 @@ async def test_the_deep_agent_plans_and_implements_inside_the_real_sandbox(
     )
     rw = await start(box, writable=True)
     try:
-        from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
+        from adlc.agents.coding.schemas import ImplementationPlan
 
         done = await CodingAgent(coder).implement(
             STORY, ImplementationPlan.model_validate(plan), rw, thread_id="t-impl"

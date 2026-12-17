@@ -8,20 +8,20 @@ import pytest
 from botocore.exceptions import EndpointConnectionError  # type: ignore[import-untyped]
 from botocore.stub import Stubber  # type: ignore[import-untyped]
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.core.config import Settings
+from adlc.domain.changes.errors import (
     ChangeConflictError,
     ConcurrentModificationError,
 )
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.persistence.dynamodb import (
+from adlc.integrations.aws import AwsClients
+from adlc.persistence.dynamodb import (
     Key,
     PersistenceError,
     RetryPolicy,
     Table,
     TransactionTooLargeError,
 )
-from ai_code_change_agent.persistence.dynamodb.transactions import TxBuilder
+from adlc.persistence.dynamodb.transactions import TxBuilder
 
 SECRET = "driver detail: arn:aws:dynamodb:us-east-1:123456789012:table/adlc token=abc"
 
@@ -345,8 +345,8 @@ async def test_index_reads_cannot_be_consistent(stubbed: tuple[Table, Stubber]) 
 async def test_default_sleep_and_clock() -> None:
     from datetime import UTC
 
-    from ai_code_change_agent.persistence.dynamodb import SystemClock
-    from ai_code_change_agent.persistence.dynamodb.errors import _default_sleep
+    from adlc.persistence.dynamodb import SystemClock
+    from adlc.persistence.dynamodb.errors import _default_sleep
 
     await _default_sleep(0)
     assert SystemClock().now().tzinfo is UTC

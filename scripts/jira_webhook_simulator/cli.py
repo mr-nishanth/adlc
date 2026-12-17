@@ -43,27 +43,27 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:  # run as a file: make the scripts package importable
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from ai_code_change_agent.application.jira.errors import JiraIntegrationError  # noqa: E402
-from ai_code_change_agent.application.repositories.diagnostics import live_guidance  # noqa: E402
-from ai_code_change_agent.application.repositories.live_resolver import (  # noqa: E402
+from adlc.application.jira.errors import JiraIntegrationError  # noqa: E402
+from adlc.application.repositories.diagnostics import live_guidance  # noqa: E402
+from adlc.application.repositories.live_resolver import (  # noqa: E402
     selection_failure,
 )
-from ai_code_change_agent.application.repositories.summary_selection import (  # noqa: E402
+from adlc.application.repositories.summary_selection import (  # noqa: E402
     RepositoryMappingReader,
     resolve_summary,
 )
-from ai_code_change_agent.cli.stores import CliStores  # noqa: E402
-from ai_code_change_agent.core.config import Settings  # noqa: E402
-from ai_code_change_agent.domain.repositories.selection import (  # noqa: E402
+from adlc.cli.stores import CliStores  # noqa: E402
+from adlc.core.config import Settings  # noqa: E402
+from adlc.domain.repositories.selection import (  # noqa: E402
     RepositorySelectionError,
 )
-from ai_code_change_agent.domain.webhooks.models import PersistenceError  # noqa: E402
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator  # noqa: E402
-from ai_code_change_agent.integrations.jira.client import (  # noqa: E402
+from adlc.domain.webhooks.models import PersistenceError  # noqa: E402
+from adlc.integrations.jira.authentication import BasicAuthenticator  # noqa: E402
+from adlc.integrations.jira.client import (  # noqa: E402
     JiraClientConfig,
     JiraHttpClient,
 )
-from ai_code_change_agent.integrations.jira.issues import BASE_FIELDS  # noqa: E402
+from adlc.integrations.jira.issues import BASE_FIELDS  # noqa: E402
 from scripts.deploy_webhook_lambda_floci import DeployError, load_settings  # noqa: E402
 from scripts.send_test_webhook import local_url  # noqa: E402
 

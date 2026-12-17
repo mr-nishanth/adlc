@@ -4,7 +4,7 @@ file-size limits, and the resolver's egress proxy is bounded too."""
 from collections.abc import Sequence
 from pathlib import Path
 
-from ai_code_change_agent.execution.docker.resolver_network import ResolverEgress
+from adlc.execution.docker.resolver_network import ResolverEgress
 from tests.unit.execution.test_dependency_preparer import IMAGE, FakeDocker, preparer, req
 from tests.unit.execution.test_resolver_egress import ALLOW, Docker
 

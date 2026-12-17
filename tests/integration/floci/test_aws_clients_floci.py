@@ -2,8 +2,8 @@
 
 import pytest
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]
 

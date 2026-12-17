@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.domain.changes.errors import (
     ChangeConflictError,
     ConcurrentModificationError,
 )
-from ai_code_change_agent.persistence.dynamodb import (
+from adlc.persistence.dynamodb import (
     DynamoUnitOfWork,
     Key,
     PersistenceError,

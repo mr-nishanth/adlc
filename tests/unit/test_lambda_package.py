@@ -121,7 +121,7 @@ def test_secret_name_guard_refuses(name: str) -> None:
 
 def test_secret_name_guard_allows_ordinary_files_and_the_public_ca_bundle() -> None:
     pkg.check_no_secret_names(
-        ["ai_code_change_agent/__init__.py", "keys.py", "envs/settings.py", "botocore/cacert.pem"]
+        ["adlc/__init__.py", "keys.py", "envs/settings.py", "botocore/cacert.pem"]
     )
 
 
@@ -149,16 +149,14 @@ FORBIDDEN = ("agents", "orchestration", "execution", "providers")
 def test_module_closure_is_the_intake_path_only() -> None:
     modules = pkg.module_closure(pkg.HANDLER_MODULE, SRC)
     for expected in [
-        "ai_code_change_agent.ingress.lambda_handler",
-        "ai_code_change_agent.application.webhooks.receive",
-        "ai_code_change_agent.integrations.jira.webhook",
-        "ai_code_change_agent.persistence.dynamodb.webhook_repository",
+        "adlc.ingress.lambda_handler",
+        "adlc.application.webhooks.receive",
+        "adlc.integrations.jira.webhook",
+        "adlc.persistence.dynamodb.webhook_repository",
     ]:
         assert expected in modules
     assert [m for m in modules if m.split(".")[1:2] and m.split(".")[1] in FORBIDDEN] == []
-    assert all(
-        m == "ai_code_change_agent" or m.startswith("ai_code_change_agent.") for m in modules
-    )
+    assert all(m == "adlc" or m.startswith("adlc.") for m in modules)
 
 
 # Imports the handler, wires the real intake service (its AWS clients are built, never called) over
@@ -167,10 +165,10 @@ def test_module_closure_is_the_intake_path_only() -> None:
 INVOKE_PROBE = """
 import json, sys
 sys.path[:0] = [sys.argv[1], sys.argv[2]]
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.ingress.intake import build_webhook_service
-from ai_code_change_agent.ingress.lambda_handler import WebhookHandler
-from ai_code_change_agent.integrations.aws import AwsClients
+from adlc.core.config import Settings
+from adlc.ingress.intake import build_webhook_service
+from adlc.ingress.lambda_handler import WebhookHandler
+from adlc.integrations.aws import AwsClients
 from tests.support.apigw import http_api_event as event
 from tests.support.jira import EVENT, ISSUE_TYPE, PROJECT, SECRET, body_bytes, headers
 from tests.support.memory_repo import InMemoryWebhookRepository
@@ -195,7 +193,7 @@ for body, kw in [
     statuses.append(handler(event(body, headers(body, **kw)), None)["statusCode"])
 handler.close()
 assert statuses == [200, 200, 200, 401, 400], statuses
-print(json.dumps(sorted(m for m in sys.modules if m.startswith("ai_code_change_agent"))))
+print(json.dumps(sorted(m for m in sys.modules if m.startswith("adlc"))))
 """
 
 
@@ -207,19 +205,17 @@ def test_handling_requests_loads_no_module_outside_the_closure() -> None:
         text=True,
     )
     after_requests = set(json.loads(completed.stdout.splitlines()[-1]))
-    assert "ai_code_change_agent.ingress.lambda_handler" in after_requests
+    assert "adlc.ingress.lambda_handler" in after_requests
     assert after_requests - set(pkg.module_closure(pkg.HANDLER_MODULE, SRC)) == set()
 
 
 def test_application_files_include_every_parent_package_init() -> None:
-    files = pkg.application_files(
-        ["ai_code_change_agent.persistence.dynamodb.webhook_repository"], SRC
-    )
+    files = pkg.application_files(["adlc.persistence.dynamodb.webhook_repository"], SRC)
     assert sorted(files) == [
-        "ai_code_change_agent/__init__.py",
-        "ai_code_change_agent/persistence/__init__.py",
-        "ai_code_change_agent/persistence/dynamodb/__init__.py",
-        "ai_code_change_agent/persistence/dynamodb/webhook_repository.py",
+        "adlc/__init__.py",
+        "adlc/persistence/__init__.py",
+        "adlc/persistence/dynamodb/__init__.py",
+        "adlc/persistence/dynamodb/webhook_repository.py",
     ]
 
 
@@ -267,7 +263,7 @@ def test_build_package_writes_the_merged_archive(fake_site: FakeInstall, tmp_pat
         names = archive.namelist()
         assert result.file_count == len(names)
         assert "yaml/__init__.py" in names
-        assert "ai_code_change_agent/ingress/lambda_handler.py" in names
+        assert "adlc/ingress/lambda_handler.py" in names
         assert not any(n.startswith("bin/") or n.endswith(".pyc") for n in names)
         assert archive.read("dotenv-1.0.dist-info/RECORD") == b"dotenv/__init__.py,sha256=y,2\n"
 
@@ -280,7 +276,7 @@ def test_unsupported_architecture_is_refused(tmp_path: Path) -> None:
 def test_dependency_shadowing_an_application_file_is_refused(
     fake_site: FakeInstall, tmp_path: Path
 ) -> None:
-    fake_site.files["ai_code_change_agent/__init__.py"] = b""
+    fake_site.files["adlc/__init__.py"] = b""
     with pytest.raises(pkg.PackageError, match="collide"):
         pkg.build_package(tmp_path / "x.zip")
     assert not (tmp_path / "x.zip").exists()

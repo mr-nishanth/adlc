@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.execution.browser.session import BrowserSession
+from adlc.application.browser.ports import BrowserToolError
+from adlc.execution.browser.session import BrowserSession
 from tests.unit.browser.test_agent_tools import FakePort, make, run
 
 

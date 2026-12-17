@@ -28,21 +28,21 @@ from typing import Any
 import httpx
 from langchain_core.messages import AIMessage
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.application.costs.usage import UsageTracker
-from ai_code_change_agent.application.git_providers.baseline import BaselineReaders
-from ai_code_change_agent.application.git_providers.delivery import DeliveryPublishers
-from ai_code_change_agent.application.repositories.live_resolver import LiveRepositoryResolver
-from ai_code_change_agent.application.workspaces.target_baseline import TargetBaselineProvider
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.repositories.mapping import RepositoryMapping
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.integrations.github.baseline import GitHubBaselineReader
-from ai_code_change_agent.integrations.github.publisher import GitHubPublisher
-from ai_code_change_agent.integrations.github.repositories import GitHubRepositoryClient
-from ai_code_change_agent.integrations.jira.issues import JiraCloudIssueReader
-from ai_code_change_agent.integrations.jira.reporting import JiraOutcomeReporter
-from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+from adlc import composition
+from adlc.application.costs.usage import UsageTracker
+from adlc.application.git_providers.baseline import BaselineReaders
+from adlc.application.git_providers.delivery import DeliveryPublishers
+from adlc.application.repositories.live_resolver import LiveRepositoryResolver
+from adlc.application.workspaces.target_baseline import TargetBaselineProvider
+from adlc.core.config import Settings
+from adlc.domain.repositories.mapping import RepositoryMapping
+from adlc.integrations.aws import AwsClients
+from adlc.integrations.github.baseline import GitHubBaselineReader
+from adlc.integrations.github.publisher import GitHubPublisher
+from adlc.integrations.github.repositories import GitHubRepositoryClient
+from adlc.integrations.jira.issues import JiraCloudIssueReader
+from adlc.integrations.jira.reporting import JiraOutcomeReporter
+from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
 from tests.support import jira_rest
 from tests.support.fake_github import DOWNLOAD_HOST, FAKE_PAT, FakeGitHub
 from tests.support.jira import EVENT, SECRET

@@ -12,32 +12,32 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.changes.service import CodeChangeService
-from ai_code_change_agent.application.revisions.ports import RevisionConflictError
-from ai_code_change_agent.domain.changes.errors import ActiveAttemptError
-from ai_code_change_agent.domain.changes.models import CodeChangeRequest
-from ai_code_change_agent.domain.changes.revisions import (
+from adlc.application.changes.service import CodeChangeService
+from adlc.application.revisions.ports import RevisionConflictError
+from adlc.domain.changes.errors import ActiveAttemptError
+from adlc.domain.changes.models import CodeChangeRequest
+from adlc.domain.changes.revisions import (
     RevisionLink,
     RevisionStatus,
     revision_id_for,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.webhooks.models import (
     CommentRef,
     IssueRef,
     Outcome,
     ProcessingStatus,
     ReceivedDelivery,
 )
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.change_store import (
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.change_store import (
     AttemptPointers,
     DynamoChangeUnitOfWork,
     request_item,
 )
-from ai_code_change_agent.persistence.dynamodb.revision_store import DynamoRevisionStore
-from ai_code_change_agent.persistence.dynamodb.table import deserialize_item
-from ai_code_change_agent.persistence.dynamodb.webhook_repository import (
+from adlc.persistence.dynamodb.revision_store import DynamoRevisionStore
+from adlc.persistence.dynamodb.table import deserialize_item
+from adlc.persistence.dynamodb.webhook_repository import (
     REVISE_JOB_KIND,
     DynamoWebhookRepository,
 )

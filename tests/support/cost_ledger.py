@@ -17,15 +17,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from ai_code_change_agent.application.costs.pricing import TokenUsage
-from ai_code_change_agent.application.costs.report import (
+from adlc.application.costs.pricing import TokenUsage
+from adlc.application.costs.report import (
     CostQuery,
     CostRow,
     session_summary,
     task_report,
 )
-from ai_code_change_agent.application.costs.usage import LlmCallRecord
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.application.costs.usage import LlmCallRecord
+from adlc.domain.changes.states import AttemptStatus
 
 T0 = datetime(2026, 11, 20, 10, 0, 0, 123456, tzinfo=UTC)
 PRICING = "anthropic-2026-11"

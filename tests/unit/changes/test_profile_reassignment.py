@@ -4,8 +4,8 @@ import uuid
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import ImmutableAssignmentError
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.domain.changes.errors import ImmutableAssignmentError
+from adlc.domain.changes.states import AttemptStatus
 from tests.support.changes import MemoryChanges
 
 

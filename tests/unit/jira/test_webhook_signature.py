@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.webhooks.models import RejectionCode
-from ai_code_change_agent.integrations.jira.webhook import JiraCloudSignatureVerifier
+from adlc.domain.webhooks.models import RejectionCode
+from adlc.integrations.jira.webhook import JiraCloudSignatureVerifier
 from tests.support.jira import SECRET, sign
 
 BODY = b'{"webhookEvent":"jira:issue_created"}'
@@ -79,7 +79,7 @@ def test_uses_constant_time_compare(monkeypatch: pytest.MonkeyPatch) -> None:
         calls.append(1)
         return real(a, b)
 
-    monkeypatch.setattr("ai_code_change_agent.integrations.jira.webhook.hmac.compare_digest", spy)
+    monkeypatch.setattr("adlc.integrations.jira.webhook.hmac.compare_digest", spy)
     verify(BODY, sign(BODY))
     assert calls == [1]
 

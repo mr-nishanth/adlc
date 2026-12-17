@@ -3,7 +3,7 @@
 import ast
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[2] / "src" / "ai_code_change_agent"
+SRC = Path(__file__).resolve().parents[2] / "src" / "adlc"
 ROOT = SRC.parents[1]
 
 
@@ -72,10 +72,10 @@ def test_there_is_exactly_one_agent_and_it_holds_no_credentials() -> None:
         for name in imports(p):
             assert not name.startswith(
                 (
-                    "ai_code_change_agent.integrations",
-                    "ai_code_change_agent.persistence",
-                    "ai_code_change_agent.core.config",
-                    "ai_code_change_agent.composition",
+                    "adlc.integrations",
+                    "adlc.persistence",
+                    "adlc.core.config",
+                    "adlc.composition",
                     "httpx",
                 )
             ), (p, name)
@@ -89,7 +89,7 @@ def test_there_is_exactly_one_agent_and_it_holds_no_credentials() -> None:
 
 
 def test_the_reference_fetcher_is_the_only_web_client_outside_known_integrations() -> None:
-    assert where("ai_code_change_agent.integrations.web") <= {
+    assert where("adlc.integrations.web") <= {
         "composition.py",
         "integrations/web/fetcher.py",
     }
@@ -104,8 +104,8 @@ def test_validation_is_independent_of_any_model() -> None:
                     "deepagents",
                     "langgraph",
                     "anthropic",
-                    "ai_code_change_agent.providers",
-                    "ai_code_change_agent.agents.coding.agent",
+                    "adlc.providers",
+                    "adlc.agents.coding.agent",
                 )
             ), (p, name)
 
@@ -115,11 +115,11 @@ def test_webhook_intake_never_runs_agents_sandboxes_or_workflows() -> None:
         for name in imports(p):
             assert not name.startswith(
                 (
-                    "ai_code_change_agent.agents",
-                    "ai_code_change_agent.orchestration",
-                    "ai_code_change_agent.execution",
-                    "ai_code_change_agent.validation",
-                    "ai_code_change_agent.providers",
+                    "adlc.agents",
+                    "adlc.orchestration",
+                    "adlc.execution",
+                    "adlc.validation",
+                    "adlc.providers",
                 )
             ), (p, name)
 
@@ -169,7 +169,7 @@ def test_github_writes_never_merge_force_or_touch_other_verbs() -> None:
 
 def test_only_two_processes_have_entry_points() -> None:
     pyproject = (ROOT / "pyproject.toml").read_text()
-    assert 'ai-code-change = "ai_code_change_agent.cli.main:main"' in pyproject
+    assert 'ai-code-change = "adlc.cli.main:main"' in pyproject
     assert not (ROOT / "docker" / "worker").exists()  # the worker runs on the host (decision C7)
 
 

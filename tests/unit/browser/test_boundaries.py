@@ -7,14 +7,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ai_code_change_agent.application.jira.models import JiraIssue, JiraRichText
-from ai_code_change_agent.application.jira.story import story_of
-from ai_code_change_agent.domain.browser.targets import Outcome, UrlSource, extract_targets
+from adlc.application.jira.models import JiraIssue, JiraRichText
+from adlc.application.jira.story import story_of
+from adlc.domain.browser.targets import Outcome, UrlSource, extract_targets
 
-SRC = Path(__file__).resolve().parents[3] / "src" / "ai_code_change_agent"
+SRC = Path(__file__).resolve().parents[3] / "src" / "adlc"
 BROWSER_MODULES = (
-    "ai_code_change_agent.domain.browser",
-    "ai_code_change_agent.execution.docker.browser_proxy",
+    "adlc.domain.browser",
+    "adlc.execution.docker.browser_proxy",
 )
 
 
@@ -50,17 +50,17 @@ def test_the_webhook_path_and_the_agent_package_do_not_import_browser_code() -> 
 def test_the_agent_package_sees_the_browser_only_through_the_port_and_the_url_rules() -> None:
     """S2138 slice 3: agents/ may use the pure URL validation (domain.browser.targets) and the
     application port; never the runtime, the session, Docker or the proxy."""
-    allowed = {"ai_code_change_agent.domain.browser.targets"}
+    allowed = {"adlc.domain.browser.targets"}
     banned = (
         *BROWSER_MODULES,
-        "ai_code_change_agent.execution.browser",
-        "ai_code_change_agent.composition",
+        "adlc.execution.browser",
+        "adlc.composition",
     )
     for path in (SRC / "agents").rglob("*.py"):
         for name in imports(path) - allowed:
             assert not name.startswith(banned), (path, name)
     assert not any(
-        i.startswith("ai_code_change_agent.domain.browser.destinations")
+        i.startswith("adlc.domain.browser.destinations")
         for p in (SRC / "agents").rglob("*.py")
         for i in imports(p)
     )
@@ -70,7 +70,7 @@ def test_the_pure_modules_use_only_the_standard_library() -> None:
     stdlib = set(sys.stdlib_module_names)
     for name in ("destinations.py", "targets.py"):
         for module in imports(SRC / "domain" / "browser" / name):
-            assert module.split(".")[0] in stdlib | {"ai_code_change_agent"}, (name, module)
+            assert module.split(".")[0] in stdlib | {"adlc"}, (name, module)
     for module in imports(SRC / "domain" / "browser" / "destinations.py"):
         assert module.split(".")[0] in stdlib, module  # mounted alone into the proxy container
 
@@ -125,7 +125,7 @@ DOCKER_DIR = SRC.parents[1] / "docker" / "browser"
 def test_the_shipped_seccomp_profile_matches_the_pinned_hash() -> None:
     import hashlib
 
-    from ai_code_change_agent.execution.browser import protocol
+    from adlc.execution.browser import protocol
 
     assert hashlib.sha256((BROWSER / "seccomp_profile.json").read_bytes()).hexdigest() == (
         protocol.SECCOMP_SHA256
@@ -133,7 +133,7 @@ def test_the_shipped_seccomp_profile_matches_the_pinned_hash() -> None:
 
 
 def test_image_tag_playwright_pin_and_protocol_constants_agree() -> None:
-    from ai_code_change_agent.execution.browser import protocol
+    from adlc.execution.browser import protocol
 
     dockerfile = (DOCKER_DIR / "Dockerfile").read_text()
     from_line = next(line for line in dockerfile.splitlines() if line.startswith("FROM "))
@@ -162,6 +162,4 @@ def test_the_runner_starts_with_only_the_two_mounted_files(tmp_path: Path) -> No
 def test_the_browser_package_is_confined_to_the_worker_and_the_container() -> None:
     for folder in ("agents", "ingress", "persistence", "application", "domain"):
         for path in (SRC / folder).rglob("*.py"):
-            assert not any(
-                i.startswith("ai_code_change_agent.execution.browser") for i in imports(path)
-            ), path
+            assert not any(i.startswith("adlc.execution.browser") for i in imports(path)), path

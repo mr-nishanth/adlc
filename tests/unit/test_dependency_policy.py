@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.policy import (
     DependencyFailureCode,
     DependencyPolicyError,
     DependencyRequest,
@@ -167,7 +167,7 @@ def test_parse_manifest_requirement_rejects_archives_with_detail(raw: str) -> No
 
 
 def test_default_target_environment_maps_architecture(monkeypatch: pytest.MonkeyPatch) -> None:
-    from ai_code_change_agent.domain.dependencies.policy import default_target_environment
+    from adlc.domain.dependencies.policy import default_target_environment
 
     monkeypatch.setattr("platform.machine", lambda: "arm64")
     assert default_target_environment().platform_machine == "aarch64"

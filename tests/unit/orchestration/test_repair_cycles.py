@@ -8,22 +8,22 @@ from typing import Any
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from ai_code_change_agent.agents.coding.agent import (
+from adlc.agents.coding.agent import (
     MODEL_CALL_LIMIT_CODE,
     RECURSION_LIMIT_CODE,
     TOOL_CALL_LIMIT_CODE,
     AgentRunError,
     AgentRunUsage,
 )
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.workspaces.errors import BaselineError
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.orchestration.langgraph.graph import build_graph
-from ai_code_change_agent.orchestration.langgraph.runner import WorkflowRunner
-from ai_code_change_agent.orchestration.repair import REPAIR_NO_PROGRESS
-from ai_code_change_agent.orchestration.steps import (
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.workspaces.errors import BaselineError
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.execution.docker.process import ProcessResult
+from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.runner import WorkflowRunner
+from adlc.orchestration.repair import REPAIR_NO_PROGRESS
+from adlc.orchestration.steps import (
     _CODE_ADVICE,
     CodeChangeSteps,
     TransientStepError,

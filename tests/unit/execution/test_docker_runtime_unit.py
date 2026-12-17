@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.application.workspaces.models import (
+from adlc.application.workspaces import errors as e
+from adlc.application.workspaces.models import (
     ApprovedCommand,
     ChangeLimits,
     ChangeOp,
@@ -19,10 +19,10 @@ from ai_code_change_agent.application.workspaces.models import (
     WorkspaceHandle,
     WorkspaceStatus,
 )
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind
-from ai_code_change_agent.execution import fs
-from ai_code_change_agent.execution.docker.process import ProcessResult, SubprocessRunner
-from ai_code_change_agent.execution.docker.runtime import (
+from adlc.domain.repositories.command_policy import CommandKind
+from adlc.execution import fs
+from adlc.execution.docker.process import ProcessResult, SubprocessRunner
+from adlc.execution.docker.runtime import (
     ContainerLimits,
     DockerWorkspaceRuntime,
 )
@@ -524,7 +524,7 @@ async def test_a_symlink_in_place_of_the_workspace_directory_is_unlinked_not_fol
 
 # ---- construction
 def test_the_runtime_refuses_to_run_as_root_or_with_unsafe_configuration(tmp_path: Path) -> None:
-    from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
+    from adlc.domain.repositories.command_policy import CommandPolicy
 
     common = {"images": {"python": IMAGE}, "policy": CommandPolicy()}
     with pytest.raises(e.WorkspaceRuntimeError, match="root"):

@@ -6,26 +6,26 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.errors import (
+from adlc.application.artifacts.errors import (
     ArtifactIntegrityError,
     ArtifactNotFoundError,
 )
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.attachments.collector import (
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.attachments.collector import (
     MODEL_UNSUPPORTED,
     AttachmentCollector,
     model_supports_attachments,
 )
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.jira.errors import (
     JiraAuthenticationError,
     JiraIssueNotFoundError,
     JiraPermissionError,
     JiraServiceUnavailableError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
-from ai_code_change_agent.domain import attachments as rules
+from adlc.application.jira.models import JiraAttachment, JiraIssue
+from adlc.domain import attachments as rules
 from tests.support import attachment_files as files
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 
@@ -340,7 +340,7 @@ async def test_a_blob_that_cannot_be_fetched_again_is_reported_not_retried_forev
 async def test_skipped_notes_and_screenshots_are_rendered_for_the_delivered_report(
     artifacts: ArtifactService, scope: ArtifactScope
 ) -> None:
-    from ai_code_change_agent.application.attachments.report import attachment_report_section
+    from adlc.application.attachments.report import attachment_report_section
 
     exe = _att("10009", "tool.exe", "application/x-msdownload", 10)
     collector = _collector(_Reader(CONTENT), artifacts)

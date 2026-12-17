@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_code_change_agent.domain.browser.targets import (
+from adlc.domain.browser.targets import (
     MAX_TARGETS,
     Outcome,
     Rejection,

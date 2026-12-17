@@ -11,14 +11,14 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.jobs.queue import JobClaim, claimed
-from ai_code_change_agent.application.workspaces import errors as e
-from ai_code_change_agent.application.workspaces.models import BaselineFile
-from ai_code_change_agent.execution import fs
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import ContainerLimits
-from ai_code_change_agent.execution.docker.sandbox import DockerSandbox, SandboxLimits
-from ai_code_change_agent.execution.docker.workspace_monitor import (
+from adlc.application.jobs.queue import JobClaim, claimed
+from adlc.application.workspaces import errors as e
+from adlc.application.workspaces.models import BaselineFile
+from adlc.execution import fs
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import ContainerLimits
+from adlc.execution.docker.sandbox import DockerSandbox, SandboxLimits
+from adlc.execution.docker.workspace_monitor import (
     LimitBreach,
     WorkspaceMonitor,
     WorkspaceQuota,
@@ -334,7 +334,7 @@ def _sandbox(
             return 0, b"2\n", False  # the background reaper killed two processes
         return 0, b"ok", False
 
-    import ai_code_change_agent.execution.docker.sandbox as module
+    import adlc.execution.docker.sandbox as module
 
     monkeypatch.setattr(module, "_run_capped", fake)
     return sb, calls
@@ -415,7 +415,7 @@ async def test_a_stalled_scan_is_a_breach(tmp_path: Path) -> None:
 
 
 async def test_low_free_space_stops_only_the_growing_workspace(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker.workspace_monitor import _SpaceArbiter
+    from adlc.execution.docker.workspace_monitor import _SpaceArbiter
 
     a, b = tmp_path / "a", tmp_path / "b"
     a.mkdir()
@@ -446,7 +446,7 @@ async def test_low_free_space_stops_only_the_growing_workspace(tmp_path: Path) -
 
 
 async def test_low_free_space_without_a_growing_workspace_stops_nobody(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker.workspace_monitor import _SpaceArbiter
+    from adlc.execution.docker.workspace_monitor import _SpaceArbiter
 
     arbiter = _SpaceArbiter()
     quota = WorkspaceQuota(BIG, 10**6, min_free_bytes=10**9, interval_seconds=0.02)
@@ -558,7 +558,7 @@ def test_the_sandbox_post_command_check_leaves_free_space_to_the_arbiter(
 
 
 async def test_one_floor_stop_at_a_time_until_its_workspace_is_destroyed(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker.workspace_monitor import _SpaceArbiter
+    from adlc.execution.docker.workspace_monitor import _SpaceArbiter
 
     arbiter = _SpaceArbiter()
     quota = WorkspaceQuota(BIG, 10**6, min_free_bytes=10**9, interval_seconds=0.02)

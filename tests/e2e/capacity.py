@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.integrations.aws import clients as aws_clients
+from adlc.integrations.aws import clients as aws_clients
 
 READ_OPS = frozenset({"GetItem", "Query", "Scan", "BatchGetItem", "TransactGetItems"})
 WRITE_OPS = frozenset(

@@ -10,24 +10,24 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.dependencies.node import NodeDependencyToolchain
-from ai_code_change_agent.application.dependencies.ports import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.dependencies.node import NodeDependencyToolchain
+from adlc.application.dependencies.ports import (
     DependencyBundle,
     LockedPackage,
     NodeProjectFiles,
 )
-from ai_code_change_agent.application.git_providers.baseline import OpaqueEntry
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.dependencies.policy import DependencyRequest
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.templates import node_profile_document
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.engine import ValidationEngine
-from ai_code_change_agent.validation.node_checks import NODE_CHECKS
-from ai_code_change_agent.validation.schemas import Decision
+from adlc.application.git_providers.baseline import OpaqueEntry
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.dependencies.policy import DependencyRequest
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.templates import node_profile_document
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.engine import ValidationEngine
+from adlc.validation.node_checks import NODE_CHECKS
+from adlc.validation.schemas import Decision
 from tests.support.workflow import Rig, StubReader, make_rig
 from tests.unit.execution.fakes import IMAGE, NOW
 from tests.unit.orchestration.test_task_options_workflow import (

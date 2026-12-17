@@ -7,21 +7,21 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.artifacts.hashing import load_verified, store_model
-from ai_code_change_agent.application.artifacts.models import ArtifactKind
-from ai_code_change_agent.application.jira.models import JiraCustomField, JiraIssue
-from ai_code_change_agent.domain.changes.models import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.artifacts.hashing import load_verified, store_model
+from adlc.application.artifacts.models import ArtifactKind
+from adlc.application.jira.models import JiraCustomField, JiraIssue
+from adlc.domain.changes.models import (
     ApprovalDecision,
     ApprovalGate,
     TaskOption,
 )
-from ai_code_change_agent.domain.changes.revisions import RevisionStatus
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps, DependencyLockDoc
-from ai_code_change_agent.validation.schemas import Decision, ValidationReport
+from adlc.domain.changes.revisions import RevisionStatus
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.process import ProcessResult
+from adlc.orchestration.steps import CodeChangeSteps, DependencyLockDoc
+from adlc.validation.schemas import Decision, ValidationReport
 from tests.support import workflow
 from tests.support.workflow import UNTESTED_FILES, FakeJira, Rig, StubReader, make_rig
 from tests.unit.execution.fakes import runs_tests

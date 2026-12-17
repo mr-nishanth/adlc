@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import (
+from adlc.application.workspaces.models import (
     ChangeLimits,
     ChangeOp,
     CommandStatus,
@@ -25,10 +25,10 @@ from ai_code_change_agent.application.workspaces.models import (
     WorkspaceHandle,
     WorkspaceSpec,
 )
-from ai_code_change_agent.application.workspaces.policy import authorise_command
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution.docker.runtime import (
+from adlc.application.workspaces.policy import authorise_command
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution.docker.runtime import (
     ContainerLimits,
     DockerWorkspaceRuntime,
 )
@@ -329,7 +329,7 @@ async def test_profile_commands_run_in_the_container_and_see_host_side_edits(
 async def test_network_commands_never_reach_docker(
     rt: DockerWorkspaceRuntime, sample: Path
 ) -> None:
-    from ai_code_change_agent.application.workspaces.errors import CommandBlockedError
+    from adlc.application.workspaces.errors import CommandBlockedError
 
     with pytest.raises(CommandBlockedError, match="network_commands_unsupported"):
         authorise_command(PROFILE, CommandPolicy(), "install")

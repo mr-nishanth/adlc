@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc.execution.docker.release_manifest import (
     ManifestError,
     ReleaseManifest,
     load_release_manifest,

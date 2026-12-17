@@ -6,18 +6,18 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.domain.changes.errors import (
     ChangeValidationError,
     InvalidTransitionError,
 )
-from ai_code_change_agent.domain.changes.models import CodeChangeAttempt, TaskOption
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.persistence.dynamodb.change_store import (
+from adlc.domain.changes.models import CodeChangeAttempt, TaskOption
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.persistence.dynamodb.change_store import (
     _attempt,
     _write_attempt_fields,
 )
-from ai_code_change_agent.persistence.dynamodb.errors import CorruptItemError
-from ai_code_change_agent.persistence.dynamodb.transactions import VERSION
+from adlc.persistence.dynamodb.errors import CorruptItemError
+from adlc.persistence.dynamodb.transactions import VERSION
 from tests.support.changes import MemoryChanges
 
 T = TaskOption

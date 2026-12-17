@@ -4,7 +4,7 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.jira.errors import (
     JiraAuthenticationError,
     JiraIntegrationError,
     JiraIssueNotFoundError,
@@ -14,7 +14,7 @@ from ai_code_change_agent.application.jira.errors import (
     JiraServiceUnavailableError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.core.logging import configure_logging
+from adlc.core.logging import configure_logging
 from tests.support.jira_rest import BASE_URL, TOKEN, json_response, make_client
 
 

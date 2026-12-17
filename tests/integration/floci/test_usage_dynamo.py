@@ -13,18 +13,18 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.costs.pricing import TokenUsage
-from ai_code_change_agent.application.costs.usage import LlmCallRecord
-from ai_code_change_agent.domain.changes.models import CodeChangeAttempt, CodeChangeRequest
-from ai_code_change_agent.domain.repositories.target import RepositoryTarget
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.change_store import (
+from adlc.application.costs.pricing import TokenUsage
+from adlc.application.costs.usage import LlmCallRecord
+from adlc.domain.changes.models import CodeChangeAttempt, CodeChangeRequest
+from adlc.domain.repositories.target import RepositoryTarget
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.change_store import (
     AttemptPointers,
     DynamoChangeUnitOfWork,
     request_item,
 )
-from ai_code_change_agent.persistence.dynamodb.codec import encode_timestamp
-from ai_code_change_agent.persistence.dynamodb.usage_store import DynamoUsageStore
+from adlc.persistence.dynamodb.codec import encode_timestamp
+from adlc.persistence.dynamodb.usage_store import DynamoUsageStore
 from tests.support import cost_ledger as fx
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]

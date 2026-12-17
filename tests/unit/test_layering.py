@@ -4,10 +4,10 @@ import ast
 import re
 from pathlib import Path
 
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccess
+from adlc.application.git_providers.ports import RepositoryAccess
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "src" / "ai_code_change_agent"
+SRC = ROOT / "src" / "adlc"
 
 
 def imports(path: Path) -> set[str]:
@@ -42,10 +42,10 @@ def test_application_never_imports_adapters_or_cli() -> None:
         for name in imports(f):
             assert not name.startswith(
                 (
-                    "ai_code_change_agent.persistence",
-                    "ai_code_change_agent.integrations",
-                    "ai_code_change_agent.ingress",
-                    "ai_code_change_agent.cli",
+                    "adlc.persistence",
+                    "adlc.integrations",
+                    "adlc.ingress",
+                    "adlc.cli",
                 )
             ), (f, name)
 

@@ -4,15 +4,15 @@ import uuid
 
 import pytest
 
-from ai_code_change_agent.domain.changes.errors import (
+from adlc.domain.changes.errors import (
     ActiveAttemptError,
     ChangeConflictError,
     ChangeNotFoundError,
     ImmutableAssignmentError,
     StaleApprovalError,
 )
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
 from tests.support.changes import MemoryChanges, _default_target
 
 S = AttemptStatus
@@ -125,7 +125,7 @@ async def test_a_refused_intake_blocks_only_a_request_that_never_started() -> No
 
 
 async def test_an_attempt_needs_a_stored_repository_target() -> None:
-    from ai_code_change_agent.domain.changes.errors import ChangeValidationError
+    from adlc.domain.changes.errors import ChangeValidationError
 
     changes = MemoryChanges()
     req = changes.add_request()

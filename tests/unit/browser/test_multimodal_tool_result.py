@@ -17,15 +17,15 @@ from langchain_aws.chat_models.bedrock_converse import _messages_to_bedrock
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langchain_core.tools import BaseTool
 
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.browser_tools import build_browser_tools
-from ai_code_change_agent.agents.coding.configuration import (
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.browser_tools import build_browser_tools
+from adlc.agents.coding.configuration import (
     CodingAgentConfig,
     StoryBrowserTarget,
     StoryContext,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.providers.llm.factory import build_chat_model
+from adlc.core.config import Settings
+from adlc.providers.llm.factory import build_chat_model
 from tests.support.attachment_files import png
 from tests.support.models import anthropic_over_fake_http
 from tests.support.workflow import PLAN

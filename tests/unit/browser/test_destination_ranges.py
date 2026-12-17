@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from ai_code_change_agent.domain.browser.destinations import DestinationPolicy
+from adlc.domain.browser.destinations import DestinationPolicy
 
 POLICY = DestinationPolicy()
 

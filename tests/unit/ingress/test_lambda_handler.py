@@ -16,19 +16,19 @@ import pytest
 import structlog
 from structlog.testing import capture_logs
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.application.webhooks.receive import ReceiveJiraWebhook
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.logging import configure_logging
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc import composition
+from adlc.application.webhooks.receive import ReceiveJiraWebhook
+from adlc.core.config import Settings
+from adlc.core.logging import configure_logging
+from adlc.domain.webhooks.models import (
     Outcome,
     PersistenceError,
     ReceivedDelivery,
 )
-from ai_code_change_agent.domain.webhooks.policy import ScopePolicy
-from ai_code_change_agent.ingress import intake, lambda_handler
-from ai_code_change_agent.ingress.lambda_handler import WebhookHandler
-from ai_code_change_agent.integrations.jira.webhook import JiraCloudSignatureVerifier
+from adlc.domain.webhooks.policy import ScopePolicy
+from adlc.ingress import intake, lambda_handler
+from adlc.ingress.lambda_handler import WebhookHandler
+from adlc.integrations.jira.webhook import JiraCloudSignatureVerifier
 from tests.support.apigw import http_api_event as event
 from tests.support.jira import EVENT, PROJECT, SECRET, body_bytes, headers, payload
 from tests.support.memory_repo import InMemoryWebhookRepository
@@ -587,7 +587,7 @@ def test_a_settings_failure_before_logging_is_configured_logs_one_json_line(
 
 
 def test_the_handler_logs_delivery_ids_with_the_public_printable_helper() -> None:
-    from ai_code_change_agent.application.webhooks import receive
+    from adlc.application.webhooks import receive
 
     assert receive.printable is receive._printable
     assert vars(lambda_handler)["printable"] is receive.printable
@@ -614,7 +614,7 @@ def test_the_handler_imports_no_web_framework_or_agent_stack() -> None:
         "httpx",
     )
     code = (
-        "import sys, ai_code_change_agent.ingress.lambda_handler\n"
+        "import sys, adlc.ingress.lambda_handler\n"
         f"print(sorted(m for m in {banned!r} if m in sys.modules))"
     )
     out = subprocess.run(  # noqa: S603 - our own interpreter, fixed arguments

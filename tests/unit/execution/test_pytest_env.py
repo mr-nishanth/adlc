@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.execution.docker.pytest_env import PLATFORM_PLUGINS, pytest_env
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
-from ai_code_change_agent.validation.classification import classify
-from ai_code_change_agent.validation.schemas import CheckStatus
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.execution.docker.pytest_env import PLATFORM_PLUGINS, pytest_env
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.validation.classification import classify
+from adlc.validation.schemas import CheckStatus
 from tests.support import plugin_site
 from tests.unit.execution.fakes import FILES, ListBaseline, make_runtime, spec
 

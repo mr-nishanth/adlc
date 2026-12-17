@@ -29,20 +29,20 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
-from ai_code_change_agent.execution.docker.dependencies import (
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
+from adlc.execution.docker.dependencies import (
     TLS_CERTIFICATE_ERROR,
     TLS_REMEDY,
     DockerDependencyPreparer,
 )
-from ai_code_change_agent.execution.docker.process import ProcessResult, SubprocessRunner
-from ai_code_change_agent.execution.docker.resolver_network import (
+from adlc.execution.docker.process import ProcessResult, SubprocessRunner
+from adlc.execution.docker.resolver_network import (
     ResolverEgress,
     ResolverRoute,
     egress_hosts,
 )
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 from tests.support.dependency_fakes import PublishedVerifier
 
 pytestmark = pytest.mark.docker

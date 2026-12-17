@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.jira.comment_lines import BLOCKED_HINTS, blocked_notice
-from ai_code_change_agent.application.workspaces.errors import WorkspaceError
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.schemas import CheckStatus, Decision
+from adlc.application.jira.comment_lines import BLOCKED_HINTS, blocked_notice
+from adlc.application.workspaces.errors import WorkspaceError
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.schemas import CheckStatus, Decision
 from tests.unit.execution.fakes import FakeRunner
 from tests.unit.validation.test_node_checks import JS, TS, _commands, _syntax, _validate
 from tests.unit.validation.test_node_checks_scripts import (

@@ -8,15 +8,15 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.application.git_providers.ports import RepositoryAccessError
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.git_providers.ports import RepositoryAccessError
+from adlc.application.jira.errors import (
     JiraIssueNotFoundError,
     JiraRateLimitError,
     JiraServiceUnavailableError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.application.jobs.queue import Job, JobFailedError, JobRetryableError
-from ai_code_change_agent.composition import (
+from adlc.application.jobs.queue import Job, JobFailedError, JobRetryableError
+from adlc.composition import (
     build_baseline_provider,
     build_delivery_publishers,
     build_github_auth,
@@ -27,18 +27,18 @@ from ai_code_change_agent.composition import (
     build_webhook_service,
     build_workspace_runtime,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.repositories.selection import exact_reference
-from ai_code_change_agent.domain.repositories.target import repository_uuid
-from ai_code_change_agent.domain.repositories.templates import BUILTIN_PROFILE_VERSION_ID
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.integrations.github.publisher import GitHubPublisher
-from ai_code_change_agent.integrations.jira.issues import JiraCloudIssueReader
-from ai_code_change_agent.integrations.web.fetcher import HttpReferenceFetcher
-from ai_code_change_agent.orchestration.intake import IntakeHandler, ResumeHandler
-from ai_code_change_agent.providers.llm.factory import build_chat_model
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.repositories.selection import exact_reference
+from adlc.domain.repositories.target import repository_uuid
+from adlc.domain.repositories.templates import BUILTIN_PROFILE_VERSION_ID
+from adlc.integrations.aws import AwsClients
+from adlc.integrations.github.publisher import GitHubPublisher
+from adlc.integrations.jira.issues import JiraCloudIssueReader
+from adlc.integrations.web.fetcher import HttpReferenceFetcher
+from adlc.orchestration.intake import IntakeHandler, ResumeHandler
+from adlc.providers.llm.factory import build_chat_model
 from tests.support.changes import MemoryChanges
 from tests.support.fake_github import FAKE_PAT
 from tests.support.github_repos import reader_rig
@@ -562,7 +562,7 @@ def test_the_worker_settings_default_to_the_automated_pipeline() -> None:
 def test_composition_passes_the_reference_limits_and_ranking_hosts_through(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import ai_code_change_agent.composition as composition
+    import adlc.composition as composition
 
     made: dict[str, dict[str, Any]] = {}
     real_fetcher = HttpReferenceFetcher
@@ -603,7 +603,7 @@ def test_composition_passes_the_reference_limits_and_ranking_hosts_through(
 
 
 async def test_a_request_with_a_stored_target_never_re_reads_the_story_for_repositories() -> None:
-    from ai_code_change_agent.application.jira.models import JiraRichText
+    from adlc.application.jira.models import JiraRichText
 
     class TwoRepositoriesJira(RepositoryJira):
         async def get_issue(self, issue_ref: str) -> Any:

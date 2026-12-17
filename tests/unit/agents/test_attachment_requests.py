@@ -17,25 +17,25 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import SecretStr
 from structlog.testing import capture_logs
 
-from ai_code_change_agent.agents.coding.agent import (
+from adlc.agents.coding.agent import (
     REQUEST_LIMIT_CODE,
     AgentRunError,
     CodingAgent,
     request_size,
     task_message,
 )
-from ai_code_change_agent.agents.coding.configuration import (
+from adlc.agents.coding.configuration import (
     AgentPhase,
     CodingAgentConfig,
     StoryAttachment,
 )
-from ai_code_change_agent.agents.coding.prompts import PLANNING_SYSTEM
-from ai_code_change_agent.application.artifacts.models import ArtifactScope
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.attachments.collector import AttachmentCollector
-from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
-from ai_code_change_agent.domain import attachments as rules
-from ai_code_change_agent.orchestration.transient import transient_cause
+from adlc.agents.coding.prompts import PLANNING_SYSTEM
+from adlc.application.artifacts.models import ArtifactScope
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.attachments.collector import AttachmentCollector
+from adlc.application.jira.models import JiraAttachment, JiraIssue
+from adlc.domain import attachments as rules
+from adlc.orchestration.transient import transient_cause
 from tests.support import attachment_files as files
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 from tests.support.models import ScriptedChatModel, anthropic_over_fake_http, call, final
@@ -396,7 +396,7 @@ def test_the_guard_notices_when_summarisation_removed_the_attachments() -> None:
     """Review M2: an eviction is detected (and logged); _run then adds a visible note."""
     from types import SimpleNamespace
 
-    from ai_code_change_agent.agents.coding.agent import AttachmentGuard
+    from adlc.agents.coding.agent import AttachmentGuard
 
     guard = AttachmentGuard(limit=None)
     first = task_message("t", (_att("1", "application/pdf", files.pdf(2)),))
@@ -417,7 +417,7 @@ def test_the_guard_notices_when_summarisation_removed_the_attachments() -> None:
 async def test_an_eviction_is_stated_in_the_structured_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from ai_code_change_agent.agents.coding import agent as agent_module
+    from adlc.agents.coding import agent as agent_module
 
     real_check = agent_module.AttachmentGuard._check
 

@@ -24,10 +24,10 @@ from scripts.deploy_webhook_lambda_floci import (
     host_architecture,
 )
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.persistence.dynamodb import Table
-from ai_code_change_agent.persistence.dynamodb.table import deserialize_item
+from adlc.core.config import Settings
+from adlc.integrations.aws import AwsClients
+from adlc.persistence.dynamodb import Table
+from adlc.persistence.dynamodb.table import deserialize_item
 from tests.support import jira
 from tests.support.floci import FLOCI_ENDPOINT, unique_name
 

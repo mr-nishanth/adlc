@@ -12,16 +12,16 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.changes.service import CodeChangeService
-from ai_code_change_agent.domain.changes.states import AttemptStatus as S
-from ai_code_change_agent.domain.webhooks.models import Outcome
-from ai_code_change_agent.persistence.dynamodb import Table
-from ai_code_change_agent.persistence.dynamodb.change_store import (
+from adlc.application.changes.service import CodeChangeService
+from adlc.domain.changes.states import AttemptStatus as S
+from adlc.domain.webhooks.models import Outcome
+from adlc.persistence.dynamodb import Table
+from adlc.persistence.dynamodb.change_store import (
     AttemptPointers,
     DynamoChangeUnitOfWork,
 )
-from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
-from ai_code_change_agent.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
+from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+from adlc.persistence.dynamodb.webhook_repository import DynamoWebhookRepository
 from tests.integration.floci.test_change_store_dynamo import BASE, seed_request
 from tests.integration.floci.test_webhook_dynamo import accepted, items
 from tests.support.dynamo import JobQueues

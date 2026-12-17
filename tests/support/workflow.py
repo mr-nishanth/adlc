@@ -10,38 +10,38 @@ from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
 
-from ai_code_change_agent.agents.coding.agent import AgentRunUsage
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan, ImplementationReport
-from ai_code_change_agent.application.artifacts.service import ArtifactService
-from ai_code_change_agent.application.git_providers.baseline import (
+from adlc.agents.coding.agent import AgentRunUsage
+from adlc.agents.coding.configuration import StoryContext
+from adlc.agents.coding.schemas import ImplementationPlan, ImplementationReport
+from adlc.application.artifacts.service import ArtifactService
+from adlc.application.git_providers.baseline import (
     BaselineReaders,
     OpaqueEntry,
     ProviderRepository,
     VerifiedBaseline,
 )
-from ai_code_change_agent.application.git_providers.delivery import (
+from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryPublishers,
     DeliveryReceipt,
     DeliveryRequest,
 )
-from ai_code_change_agent.application.jira.models import (
+from adlc.application.jira.models import (
     JiraCustomField,
     JiraIssue,
     JiraProject,
     JiraRichText,
 )
-from ai_code_change_agent.application.repositories.profile_reader import ProfileReader
-from ai_code_change_agent.application.workspaces.models import BaselineFile, WorkspaceHandle
-from ai_code_change_agent.application.workspaces.target_baseline import TargetBaselineProvider
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.domain.repositories.target import RepositoryTarget
-from ai_code_change_agent.execution import fs
-from ai_code_change_agent.orchestration.langgraph.graph import build_graph
-from ai_code_change_agent.orchestration.langgraph.runner import WorkflowRunner
-from ai_code_change_agent.orchestration.steps import CodeChangeSteps, StepDependencies
-from ai_code_change_agent.validation.engine import ValidationEngine
+from adlc.application.repositories.profile_reader import ProfileReader
+from adlc.application.workspaces.models import BaselineFile, WorkspaceHandle
+from adlc.application.workspaces.target_baseline import TargetBaselineProvider
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.domain.repositories.target import RepositoryTarget
+from adlc.execution import fs
+from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.runner import WorkflowRunner
+from adlc.orchestration.steps import CodeChangeSteps, StepDependencies
+from adlc.validation.engine import ValidationEngine
 from tests.support.changes import MemoryChanges, python_profile
 from tests.support.local_artifact_store import LocalFilesystemArtifactStore
 from tests.unit.execution.fakes import make_runtime

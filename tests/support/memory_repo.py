@@ -1,7 +1,7 @@
 """In-memory WebhookRepository double with the same duplicate semantics as the DB adapter
 (Story guard per issue; for revision comments, a guard per comment id with its content hash)."""
 
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc.domain.webhooks.models import (
     DeliveryIdReused,
     Outcome,
     PersistenceError,

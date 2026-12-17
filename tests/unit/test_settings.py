@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
 from tests.support.fake_github import FAKE_PAT
 
 

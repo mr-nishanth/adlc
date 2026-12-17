@@ -1,5 +1,5 @@
-from ai_code_change_agent.agents.coding import prompts
-from ai_code_change_agent.agents.coding.configuration import MultiRepoBrief, StoryContext
+from adlc.agents.coding import prompts
+from adlc.agents.coding.configuration import MultiRepoBrief, StoryContext
 
 
 def story(**over: object) -> StoryContext:

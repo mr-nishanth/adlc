@@ -9,10 +9,10 @@ from typing import Any
 import httpx
 import pytest
 
-from ai_code_change_agent.cli.github import run_github
-from ai_code_change_agent.cli.main import build_parser
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.integrations.github.verify import GitHubAccessVerifier
+from adlc.cli.github import run_github
+from adlc.cli.main import build_parser
+from adlc.core.config import Settings
+from adlc.integrations.github.verify import GitHubAccessVerifier
 from tests.support.fake_github import FAKE_PAT, FakeGitHub, Fault
 from tests.support.github_repos import FILES, commit
 

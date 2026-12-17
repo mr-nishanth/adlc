@@ -25,10 +25,10 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
-from ai_code_change_agent.integrations.github.authentication import (
+from adlc.integrations.github.authentication import (
     GitHubTokenAuth,
 )
-from ai_code_change_agent.integrations.github.http import GitHubRequestPolicy
+from adlc.integrations.github.http import GitHubRequestPolicy
 
 ZERO = "0" * 40
 DOWNLOAD_HOST = "codeload.github.com"

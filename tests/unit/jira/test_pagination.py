@@ -1,4 +1,4 @@
-from ai_code_change_agent.integrations.jira.pagination import Page, collect_pages
+from adlc.integrations.jira.pagination import Page, collect_pages
 
 
 def _fetcher(total: int | None, server_cap: int = 1000, report_total: bool = True):  # type: ignore[no-untyped-def]

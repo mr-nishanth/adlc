@@ -7,7 +7,7 @@ import base64
 import json
 from typing import Any
 
-from ai_code_change_agent.ingress.lambda_handler import WebhookHandler
+from adlc.ingress.lambda_handler import WebhookHandler
 
 ROUTE = "/webhooks/jira"
 

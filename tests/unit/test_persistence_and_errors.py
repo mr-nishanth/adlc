@@ -1,6 +1,6 @@
 import pytest
 
-from ai_code_change_agent.core.errors import AppError, ConfigurationError
+from adlc.core.errors import AppError, ConfigurationError
 
 
 def test_error_hierarchy() -> None:

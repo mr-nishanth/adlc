@@ -3,12 +3,12 @@
 from types import SimpleNamespace
 from typing import Any
 
-from ai_code_change_agent.agents.coding.tools import build_search_tool
-from ai_code_change_agent.application.references.ports import (
+from adlc.agents.coding.tools import build_search_tool
+from adlc.application.references.ports import (
     SearchHit,
     SearchResult,
 )
-from ai_code_change_agent.integrations.web.search import AnthropicDocumentSearch
+from adlc.integrations.web.search import AnthropicDocumentSearch
 
 
 class FakeMessages:

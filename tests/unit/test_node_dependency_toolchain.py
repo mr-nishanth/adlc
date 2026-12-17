@@ -7,17 +7,17 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.node import (
+from adlc.application.dependencies.node import (
     INSTALL_SCRIPTS_WARNING,
     NODE_PROJECT_REQUEST,
     NodeDependencyToolchain,
     decode_inputs,
     encode_inputs,
 )
-from ai_code_change_agent.application.dependencies.ports import DependencyBundle, NodeProjectFiles
-from ai_code_change_agent.domain.dependencies.manifests import ManifestDiscoveryResult
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
-from ai_code_change_agent.orchestration.steps import RepositoryDependenciesDoc
+from adlc.application.dependencies.ports import DependencyBundle, NodeProjectFiles
+from adlc.domain.dependencies.manifests import ManifestDiscoveryResult
+from adlc.domain.dependencies.policy import DependencyPolicyError, DependencyRequest
+from adlc.orchestration.steps import RepositoryDependenciesDoc
 
 REGISTRY = "https://registry.npmjs.org/"
 INTEGRITY = "sha512-" + "A" * 86 + "=="

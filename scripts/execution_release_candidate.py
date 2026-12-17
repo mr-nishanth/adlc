@@ -18,8 +18,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.execution.browser.protocol import PLAYWRIGHT_LABEL, PLAYWRIGHT_VERSION
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc.execution.browser.protocol import PLAYWRIGHT_LABEL, PLAYWRIGHT_VERSION
+from adlc.execution.docker.release_manifest import (
     BrowserReleaseManifest,
     JavaReleaseManifest,
     NodeReleaseManifest,

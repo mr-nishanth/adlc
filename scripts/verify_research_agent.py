@@ -21,20 +21,20 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from ai_code_change_agent.agents.coding.agent import CodingAgent
-from ai_code_change_agent.agents.coding.configuration import CodingAgentConfig, StoryContext
-from ai_code_change_agent.application.costs.usage import UsageTracker
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.composition import (
+from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.configuration import CodingAgentConfig, StoryContext
+from adlc.application.costs.usage import UsageTracker
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.composition import (
     build_price_table,
     build_reference_tools,
     build_sandbox_manager,
     build_usage_store,
     require_worker_environment,
 )
-from ai_code_change_agent.core.config import get_settings
-from ai_code_change_agent.integrations.aws import AwsClients
-from ai_code_change_agent.providers.llm.factory import build_chat_model
+from adlc.core.config import get_settings
+from adlc.integrations.aws import AwsClients
+from adlc.providers.llm.factory import build_chat_model
 
 
 async def main(work: str, repository_key: str) -> None:

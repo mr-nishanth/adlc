@@ -1,10 +1,10 @@
 import pytest
 
-from ai_code_change_agent.domain.repositories.declaration import (
+from adlc.domain.repositories.declaration import (
     MAX_KEYWORDS,
     parse_declaration,
 )
-from ai_code_change_agent.domain.repositories.selection import RepositorySelectionError
+from adlc.domain.repositories.selection import RepositorySelectionError
 
 
 @pytest.mark.parametrize(

@@ -12,16 +12,16 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.dependencies.policy import (
+from adlc.domain.dependencies.policy import (
     DependencyPolicyError,
     DependencyRequest,
     unobtainable,
     validate_requests,
 )
-from ai_code_change_agent.execution.docker import dependencies as deps_mod
-from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.resolver_network import OWNER_HOST
+from adlc.execution.docker import dependencies as deps_mod
+from adlc.execution.docker.dependencies import DockerDependencyPreparer
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.resolver_network import OWNER_HOST
 from tests.support.dependency_fakes import TEST_NETWORK, TEST_PROXY, PublishedVerifier, StaticEgress
 
 IMAGE = "ai-code-change-agent/execution-python:0.3.0"

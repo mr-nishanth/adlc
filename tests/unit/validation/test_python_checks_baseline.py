@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.errors import WorkspaceError
-from ai_code_change_agent.application.workspaces.models import FileChange
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.engine import ValidationEngine
-from ai_code_change_agent.validation.schemas import CheckStatus, Decision
+from adlc.application.workspaces.errors import WorkspaceError
+from adlc.application.workspaces.models import FileChange
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.engine import ValidationEngine
+from adlc.validation.schemas import CheckStatus, Decision
 from tests.support.result_frames import honest_response, launcher_module, payload
 from tests.unit.execution.fakes import FakeRunner, make_runtime
 from tests.unit.validation.test_engine_evidence import APP, NEW, data, test_record

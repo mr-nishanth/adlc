@@ -6,17 +6,17 @@ from datetime import UTC, datetime
 from types import TracebackType
 from typing import Any, Self
 
-from ai_code_change_agent.application.changes.ports import AttemptListing
-from ai_code_change_agent.application.changes.service import CodeChangeService
-from ai_code_change_agent.application.jira.task_options import TaskOptions
-from ai_code_change_agent.domain.changes.errors import ChangeConflictError
-from ai_code_change_agent.domain.changes.models import (
+from adlc.application.changes.ports import AttemptListing
+from adlc.application.changes.service import CodeChangeService
+from adlc.application.jira.task_options import TaskOptions
+from adlc.domain.changes.errors import ChangeConflictError
+from adlc.domain.changes.models import (
     Approval,
     CodeChangeAttempt,
     CodeChangeRequest,
     TaskOption,
 )
-from ai_code_change_agent.domain.repositories.target import RepositoryTarget
+from adlc.domain.repositories.target import RepositoryTarget
 
 
 def _default_target() -> RepositoryTarget:

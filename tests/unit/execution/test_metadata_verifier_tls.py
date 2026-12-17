@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.ports import LockedPackage
-from ai_code_change_agent.domain.dependencies.policy import DependencyPolicyError
-from ai_code_change_agent.execution.docker.dependencies import (
+from adlc.application.dependencies.ports import LockedPackage
+from adlc.domain.dependencies.policy import DependencyPolicyError
+from adlc.execution.docker.dependencies import (
     TLS_CERTIFICATE_ERROR,
     TLS_REMEDY,
     TLS_REMEDY_CONFIGURED,
 )
-from ai_code_change_agent.execution.docker.metadata_verifier import MetadataVerifier
+from adlc.execution.docker.metadata_verifier import MetadataVerifier
 
 SHA = "c" * 64
 WHEEL = "six-1.16.0-py2.py3-none-any.whl"
@@ -128,7 +128,7 @@ def test_a_wrong_ca_still_fails_verification(tmp_path: Path, tls_index: tuple[st
 
 
 def test_a_non_regular_or_oversized_ca_file_is_refused_like_the_resolver(tmp_path: Path) -> None:
-    from ai_code_change_agent.execution.docker import dependencies
+    from adlc.execution.docker import dependencies
 
     directory = tmp_path / "dir.pem"
     directory.mkdir()

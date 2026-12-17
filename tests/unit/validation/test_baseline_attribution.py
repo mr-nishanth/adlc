@@ -6,9 +6,9 @@ from collections.abc import Awaitable, Callable
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.errors import WorkspaceError
-from ai_code_change_agent.application.workspaces.models import CommandResult, CommandStatus
-from ai_code_change_agent.validation.baseline_attribution import (
+from adlc.application.workspaces.errors import WorkspaceError
+from adlc.application.workspaces.models import CommandResult, CommandStatus
+from adlc.validation.baseline_attribution import (
     BaselineBlock,
     blocked_by_baseline,
 )

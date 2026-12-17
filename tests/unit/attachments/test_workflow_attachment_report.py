@@ -5,14 +5,14 @@ the delivered Jira report."""
 from pathlib import Path
 from typing import Any
 
-from ai_code_change_agent.agents.coding.configuration import StoryContext
-from ai_code_change_agent.application.attachments.collector import (
+from adlc.agents.coding.configuration import StoryContext
+from adlc.application.attachments.collector import (
     MODEL_REJECTED,
     AttachmentCollector,
 )
-from ai_code_change_agent.application.jira.errors import JiraPermissionError
-from ai_code_change_agent.application.jira.models import JiraAttachment, JiraIssue
-from ai_code_change_agent.domain import attachments as rules
+from adlc.application.jira.errors import JiraPermissionError
+from adlc.application.jira.models import JiraAttachment, JiraIssue
+from adlc.domain import attachments as rules
 from tests.support import attachment_files as files
 from tests.support.workflow import FakeJira, make_rig
 

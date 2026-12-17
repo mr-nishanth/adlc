@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind, CommandPolicy
+from adlc.domain.repositories.command_policy import CommandKind, CommandPolicy
 
 K = CommandKind
 

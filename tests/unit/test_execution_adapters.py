@@ -11,45 +11,45 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.dependencies.ports import DependencyBundle
-from ai_code_change_agent.application.dependencies.python import PythonDependencyToolchain
-from ai_code_change_agent.application.jira.comment_lines import NO_EXECUTION_IMAGE
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS
-from ai_code_change_agent.application.workspaces.errors import WorkspaceRuntimeError
-from ai_code_change_agent.application.workspaces.models import ApprovedCommand, FileChange
-from ai_code_change_agent.composition import (
+from adlc.application.dependencies.ports import DependencyBundle
+from adlc.application.dependencies.python import PythonDependencyToolchain
+from adlc.application.jira.comment_lines import NO_EXECUTION_IMAGE
+from adlc.application.jira.task_options import NO_OPTIONS
+from adlc.application.workspaces.errors import WorkspaceRuntimeError
+from adlc.application.workspaces.models import ApprovedCommand, FileChange
+from adlc.composition import (
     build_sandbox_manager,
     build_workspace_runtime,
     execution_adapters,
     validation_engine,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.domain.changes.models import ApprovalDecision, ApprovalGate
-from ai_code_change_agent.domain.changes.states import AttemptStatus
-from ai_code_change_agent.domain.dependencies.manifests import ManifestDiscoveryResult
-from ai_code_change_agent.domain.repositories.command_policy import CommandKind
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.domain.repositories.selection import parse_reference
-from ai_code_change_agent.domain.repositories.templates import builtin_profile_document
-from ai_code_change_agent.domain.repositories.toolchains import single_toolchain
-from ai_code_change_agent.execution.docker.python_toolchain import PYTHON_CONTAINER
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, SandboxManager
-from ai_code_change_agent.execution_adapters import (
+from adlc.core.config import Settings
+from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.states import AttemptStatus
+from adlc.domain.dependencies.manifests import ManifestDiscoveryResult
+from adlc.domain.repositories.command_policy import CommandKind
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.domain.repositories.selection import parse_reference
+from adlc.domain.repositories.templates import builtin_profile_document
+from adlc.domain.repositories.toolchains import single_toolchain
+from adlc.execution.docker.python_toolchain import PYTHON_CONTAINER
+from adlc.execution.docker.sandbox import SandboxLimits, SandboxManager
+from adlc.execution_adapters import (
     ADAPTER_LANGUAGES,
     ExecutionAdapter,
     accepted_languages,
 )
-from ai_code_change_agent.orchestration.steps import dependency_preparation
-from ai_code_change_agent.validation.adapter import ChecksBlocked, ChecksContext, ChecksRun
-from ai_code_change_agent.validation.decision import blocking_reason
-from ai_code_change_agent.validation.eligibility import (
+from adlc.orchestration.steps import dependency_preparation
+from adlc.validation.adapter import ChecksBlocked, ChecksContext, ChecksRun
+from adlc.validation.decision import blocking_reason
+from adlc.validation.eligibility import (
     EVIDENCE_MISMATCH,
     EVIDENCE_MISSING,
     delivery_refusals,
 )
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.python_checks import PythonChecks
-from ai_code_change_agent.validation.schemas import (
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.python_checks import PythonChecks
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,

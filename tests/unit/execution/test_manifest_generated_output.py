@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.errors import WorkspaceLimitError
-from ai_code_change_agent.application.workspaces.generated_output import GeneratedOutput
-from ai_code_change_agent.execution import fs
+from adlc.application.workspaces.errors import WorkspaceLimitError
+from adlc.application.workspaces.generated_output import GeneratedOutput
+from adlc.execution import fs
 
 JAVA = GeneratedOutput(("java",))
 
@@ -69,7 +69,7 @@ def test_a_target_the_baseline_tracks_is_walked(tmp_path: Path) -> None:
 
 
 def test_a_symlinked_target_still_fails_closed(tmp_path: Path) -> None:
-    from ai_code_change_agent.application.workspaces.errors import UnsupportedEntryError
+    from adlc.application.workspaces.errors import UnsupportedEntryError
 
     _write(tmp_path, "pom.xml")
     (tmp_path / "elsewhere").mkdir()

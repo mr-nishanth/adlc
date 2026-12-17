@@ -1,5 +1,5 @@
-from ai_code_change_agent.application.workspaces.models import ChangeOp, TreeEntry, TreeManifest
-from ai_code_change_agent.validation.git_inspector import changed_paths, without_generated_output
+from adlc.application.workspaces.models import ChangeOp, TreeEntry, TreeManifest
+from adlc.validation.git_inspector import changed_paths, without_generated_output
 
 
 def _tree(*paths: str) -> TreeManifest:

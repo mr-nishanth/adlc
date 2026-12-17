@@ -7,11 +7,11 @@ from collections.abc import Iterator
 import pytest
 from scripts import local_status
 
-from ai_code_change_agent.application.jobs.queue import JobStatus
-from ai_code_change_agent.persistence.dynamodb import Table
-from ai_code_change_agent.persistence.dynamodb.clock import SystemClock
-from ai_code_change_agent.persistence.dynamodb.job_items import new_job
-from ai_code_change_agent.persistence.dynamodb.job_queue import DynamoSqsJobQueue
+from adlc.application.jobs.queue import JobStatus
+from adlc.persistence.dynamodb import Table
+from adlc.persistence.dynamodb.clock import SystemClock
+from adlc.persistence.dynamodb.job_items import new_job
+from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
 from tests.support.dynamo import local_clients
 from tests.support.floci import unique_name
 

@@ -3,8 +3,8 @@
 import json
 from dataclasses import replace
 
-from ai_code_change_agent.agents.coding.configuration import StoryBrowserTarget
-from ai_code_change_agent.agents.coding.prompts import planning_task
+from adlc.agents.coding.configuration import StoryBrowserTarget
+from adlc.agents.coding.prompts import planning_task
 from tests.unit.agents.test_coding_agent import STORY
 
 WITH_SITE = replace(STORY, browser_targets=(StoryBrowserTarget("http://intranet.corp:8080/app"),))

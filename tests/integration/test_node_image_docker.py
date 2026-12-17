@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-from ai_code_change_agent.domain.dependencies.node_project import NODE_RUNTIME_VERSION
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.runtime import check_image_present
-from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+from adlc.application.workspaces.models import WorkspaceHandle
+from adlc.domain.dependencies.node_project import NODE_RUNTIME_VERSION
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.runtime import check_image_present
+from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 
 pytestmark = pytest.mark.docker
 IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "ai-code-change-agent/execution-node:0.1.0")

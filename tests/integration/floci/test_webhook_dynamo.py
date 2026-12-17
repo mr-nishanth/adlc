@@ -13,7 +13,7 @@ from botocore.exceptions import (  # type: ignore[import-untyped]
     EndpointConnectionError,
 )
 
-from ai_code_change_agent.domain.webhooks.models import (
+from adlc.domain.webhooks.models import (
     DeliveryIdReused,
     IgnoreReason,
     IssueRef,
@@ -22,10 +22,10 @@ from ai_code_change_agent.domain.webhooks.models import (
     ProcessingStatus,
     ReceivedDelivery,
 )
-from ai_code_change_agent.persistence.dynamodb import Table, keys
-from ai_code_change_agent.persistence.dynamodb.codec import decode_timestamp
-from ai_code_change_agent.persistence.dynamodb.table import deserialize_item
-from ai_code_change_agent.persistence.dynamodb.webhook_repository import (
+from adlc.persistence.dynamodb import Table, keys
+from adlc.persistence.dynamodb.codec import decode_timestamp
+from adlc.persistence.dynamodb.table import deserialize_item
+from adlc.persistence.dynamodb.webhook_repository import (
     INTAKE_JOB_KIND,
     DynamoWebhookRepository,
 )

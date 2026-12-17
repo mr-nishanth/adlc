@@ -15,19 +15,19 @@ from typing import Any, cast
 
 import pytest
 
-from ai_code_change_agent.application.browser.credentials import (
+from adlc.application.browser.credentials import (
     MIN_VALUE_CHARS,
     CredentialError,
     load_credentials,
 )
-from ai_code_change_agent.application.browser.ports import BrowserToolError
-from ai_code_change_agent.execution.browser import protocol, runner, session
-from ai_code_change_agent.execution.browser.adapter import (
+from adlc.application.browser.ports import BrowserToolError
+from adlc.execution.browser import protocol, runner, session
+from adlc.execution.browser.adapter import (
     MAX_FAILED_LOGINS_PER_ATTEMPT,
     LoginAttempts,
     SessionPort,
 )
-from ai_code_change_agent.execution.browser.session import BrowserCommandError, BrowserSession
+from adlc.execution.browser.session import BrowserCommandError, BrowserSession
 from tests.unit.browser.test_agent_tools import FakePort, make, run
 from tests.unit.browser.test_login_adapter import FakeSession, store
 from tests.unit.browser.test_runner import FakeDriver
@@ -553,7 +553,7 @@ def test_scrubbing_does_not_depend_on_the_hash_seed() -> None:
     import sys
 
     code = (
-        "from ai_code_change_agent.execution.browser import runner, protocol\n"
+        "from adlc.execution.browser import runner, protocol\n"
         "import asyncio, types\n"
         "d = runner.PlaywrightDriver(types.SimpleNamespace(TimeoutError=TimeoutError,"
         " Error=Exception), 'http://p:3128', False)\n"
@@ -571,7 +571,7 @@ def test_scrubbing_does_not_depend_on_the_hash_seed() -> None:
 
 
 async def test_the_adapter_scrubs_overlapping_values_whole() -> None:
-    from ai_code_change_agent.application.browser.credentials import Credential, CredentialStore
+    from adlc.application.browser.credentials import Credential, CredentialStore
 
     overlapping = CredentialStore(
         [Credential("main", frozenset({"app.corp"}), False, "alice", "alice-pw-123")]
@@ -925,7 +925,7 @@ async def test_a_closed_guard_session_marks_the_runner_crashed() -> None:
 def test_a_file_that_grew_after_its_size_was_checked_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from ai_code_change_agent.application.browser import credentials as module
+    from adlc.application.browser import credentials as module
 
     path = write_file(tmp_path, entry())
     monkeypatch.setattr(module, "MAX_FILE_BYTES", path.stat().st_size - 1)

@@ -7,17 +7,17 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from ai_code_change_agent.application.jira.errors import (
+from adlc.application.jira.errors import (
     JiraAuthenticationError,
     JiraInvalidIssueReferenceError,
     JiraIssueNotFoundError,
     JiraResponseError,
     JiraTimeoutError,
 )
-from ai_code_change_agent.integrations.jira.authentication import BasicAuthenticator
-from ai_code_change_agent.integrations.jira.client import JiraClientConfig, JiraHttpClient
-from ai_code_change_agent.integrations.jira.issues import BASE_FIELDS, JiraCloudIssueReader
-from ai_code_change_agent.integrations.jira.mapper import map_issue
+from adlc.integrations.jira.authentication import BasicAuthenticator
+from adlc.integrations.jira.client import JiraClientConfig, JiraHttpClient
+from adlc.integrations.jira.issues import BASE_FIELDS, JiraCloudIssueReader
+from adlc.integrations.jira.mapper import map_issue
 from tests.support import attachment_files as files
 
 BASE = "https://example.atlassian.net"

@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from ai_code_change_agent.execution.browser import session as session_module
+from adlc.execution.browser import session as session_module
 
 
 def make(**kw: Any) -> session_module.BrowserSession:

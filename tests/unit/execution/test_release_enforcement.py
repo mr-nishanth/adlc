@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.composition import execution_adapters, require_execution_image
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc import composition
+from adlc.composition import execution_adapters, require_execution_image
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.execution.docker.release_manifest import (
     ManifestError,
     ReleaseManifest,
 )

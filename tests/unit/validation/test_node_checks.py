@@ -10,19 +10,19 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.jira.task_options import NO_OPTIONS, TaskOptions
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.dependencies.policy import TESTS_NOT_SUPPORTED
-from ai_code_change_agent.domain.repositories.command_policy import CommandPolicy
-from ai_code_change_agent.domain.repositories.templates import node_profile
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.execution.docker.runtime import DockerWorkspaceRuntime
-from ai_code_change_agent.validation.eligibility import delivery_refusals
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.node_checks import NODE_CHECKS
-from ai_code_change_agent.validation.schemas import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.jira.task_options import NO_OPTIONS, TaskOptions
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.dependencies.policy import TESTS_NOT_SUPPORTED
+from adlc.domain.repositories.command_policy import CommandPolicy
+from adlc.domain.repositories.templates import node_profile
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.process import ProcessResult
+from adlc.execution.docker.runtime import DockerWorkspaceRuntime
+from adlc.validation.eligibility import delivery_refusals
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.node_checks import NODE_CHECKS
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,
@@ -310,7 +310,7 @@ async def test_by_default_node_runs_no_test_and_records_tests_not_requested(
 
 
 async def test_the_node_toolchain_refuses_to_run_tests_if_the_engine_ever_asks() -> None:
-    from ai_code_change_agent.validation.adapter import ChecksBlocked
+    from adlc.validation.adapter import ChecksBlocked
 
     with pytest.raises(ChecksBlocked) as raised:
         await NODE_CHECKS.before_change(None)  # type: ignore[arg-type]

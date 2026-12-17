@@ -4,14 +4,14 @@ annotations."""
 
 import pytest
 
-from ai_code_change_agent.application.repositories.summary_selection import (
+from adlc.application.repositories.summary_selection import (
     declarations_of,
     resolve_summary,
 )
-from ai_code_change_agent.domain.changes.multirepo import DeclarationError, declarations_for
-from ai_code_change_agent.domain.repositories import selection as sel
-from ai_code_change_agent.domain.repositories.declaration import DECLARATION_MISSING
-from ai_code_change_agent.domain.repositories.selection import (
+from adlc.domain.changes.multirepo import DeclarationError, declarations_for
+from adlc.domain.repositories import selection as sel
+from adlc.domain.repositories.declaration import DECLARATION_MISSING
+from adlc.domain.repositories.selection import (
     RepositorySelectionError,
     exact_reference,
     parse_reference,

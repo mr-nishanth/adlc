@@ -12,14 +12,14 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.agents.coding.schemas import ImplementationPlan
-from ai_code_change_agent.application.workspaces.models import ChangeOp, FileChange
-from ai_code_change_agent.domain.repositories.profile import RepositoryProfile
-from ai_code_change_agent.execution.docker.process import ProcessResult
-from ai_code_change_agent.validation import source_coverage
-from ai_code_change_agent.validation.eligibility import delivery_refusals
-from ai_code_change_agent.validation.engine import ValidationEngine, ValidationInput
-from ai_code_change_agent.validation.schemas import (
+from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.workspaces.models import ChangeOp, FileChange
+from adlc.domain.repositories.profile import RepositoryProfile
+from adlc.execution.docker.process import ProcessResult
+from adlc.validation import source_coverage
+from adlc.validation.eligibility import delivery_refusals
+from adlc.validation.engine import ValidationEngine, ValidationInput
+from adlc.validation.schemas import (
     CheckKind,
     CheckRecord,
     CheckStatus,

@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.execution.browser import protocol, runner
-from ai_code_change_agent.execution.browser.runner import RunnerError
+from adlc.execution.browser import protocol, runner
+from adlc.execution.browser.runner import RunnerError
 
 SECRET = "hunter2-typed-text"
 

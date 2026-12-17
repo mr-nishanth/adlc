@@ -12,7 +12,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from ai_code_change_agent.execution.docker.process import ProcessResult
+from adlc.execution.docker.process import ProcessResult
 
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "docker" / "execution" / "acca_pytest_launcher.py"

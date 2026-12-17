@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.composition import (
+from adlc.composition import (
     build_sandbox_manager,
     build_workspace_runtime,
     workspace_reap_policy,

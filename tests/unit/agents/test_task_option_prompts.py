@@ -6,8 +6,8 @@ from dataclasses import replace
 
 import pytest
 
-from ai_code_change_agent.agents.coding.configuration import MultiRepoBrief
-from ai_code_change_agent.agents.coding.prompts import (
+from adlc.agents.coding.configuration import MultiRepoBrief
+from adlc.agents.coding.prompts import (
     IMPLEMENTATION_SYSTEM,
     PLANNING_SYSTEM,
     implementation_system,
@@ -15,7 +15,7 @@ from ai_code_change_agent.agents.coding.prompts import (
     planning_system,
     planning_task,
 )
-from ai_code_change_agent.domain.changes.models import TaskOption
+from adlc.domain.changes.models import TaskOption
 from tests.support.workflow import PLAN
 from tests.unit.agents.test_coding_agent import STORY, outside
 
@@ -213,6 +213,6 @@ def test_the_untested_summary_names_the_java_checks_not_python() -> None:
 
 
 def test_every_known_toolchain_has_a_checks_summary() -> None:
-    from ai_code_change_agent.agents.coding import prompts
+    from adlc.agents.coding import prompts
 
     assert set(prompts.KNOWN_TOOLCHAINS) == set(prompts._NO_TEST_CHECKS)

@@ -12,27 +12,27 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent import composition
-from ai_code_change_agent.composition import (
+from adlc import composition
+from adlc.composition import (
     execution_adapters,
     execution_families,
     require_execution_image,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.domain.dependencies.maven_project import (
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.domain.dependencies.maven_project import (
     JAVA_RUNTIME_MAJOR,
     MAVEN_VERSION,
 )
-from ai_code_change_agent.execution.docker import runtime as rt
-from ai_code_change_agent.execution.docker.java_toolchain import (
+from adlc.execution.docker import runtime as rt
+from adlc.execution.docker.java_toolchain import (
     JAVA_CONTAINER,
     MAVEN_BASEDIR,
     MAVEN_BUNDLE_REPOSITORY,
     MAVEN_REPOSITORY_MOUNT,
 )
-from ai_code_change_agent.execution.docker.node_toolchain import NODE_CONTAINER
-from ai_code_change_agent.execution.docker.release_manifest import (
+from adlc.execution.docker.node_toolchain import NODE_CONTAINER
+from adlc.execution.docker.release_manifest import (
     DEFAULT_JAVA_MANIFEST,
     JavaReleaseManifest,
     ManifestError,
@@ -111,8 +111,8 @@ def test_the_sandbox_takes_the_mount_and_env_from_the_java_toolchain(tmp_path: P
     from datetime import UTC, datetime
     from uuid import uuid4
 
-    from ai_code_change_agent.application.workspaces.models import WorkspaceHandle
-    from ai_code_change_agent.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
+    from adlc.application.workspaces.models import WorkspaceHandle
+    from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 
     handle = WorkspaceHandle(
         id="ws-1", request_id=uuid4(), attempt_id=uuid4(), repository_id=uuid4(),

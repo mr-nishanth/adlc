@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.application.artifacts.models import ArtifactKind, ArtifactScope
-from ai_code_change_agent.application.attachments.collector import (
+from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
+from adlc.application.attachments.collector import (
     AttachmentBundle,
     AttachmentNote,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.domain.changes.states import AttemptStatus
 from tests.support.workflow import Rig, make_rig
 
 S = AttemptStatus
@@ -72,7 +72,7 @@ async def test_the_attachment_section_starts_on_its_own_line(tmp_path: Path, fai
 
 
 def test_an_untrusted_mime_type_is_shown_only_as_a_plain_type() -> None:
-    from ai_code_change_agent.application.attachments.report import attachment_report_section
+    from adlc.application.attachments.report import attachment_report_section
 
     notes = (
         AttachmentNote("a1", "x.bin", "https://evil.example/p?token=abc", "unsupported_type"),

@@ -13,10 +13,10 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
-from ai_code_change_agent.domain.dependencies.policy import validate_requests
-from ai_code_change_agent.execution.docker import dependencies as deps_mod
-from ai_code_change_agent.execution.docker.dependencies import DockerDependencyPreparer
-from ai_code_change_agent.execution.docker.process import ProcessResult
+from adlc.domain.dependencies.policy import validate_requests
+from adlc.execution.docker import dependencies as deps_mod
+from adlc.execution.docker.dependencies import DockerDependencyPreparer
+from adlc.execution.docker.process import ProcessResult
 from tests.support.dependency_fakes import PublishedVerifier, StaticEgress
 
 IMAGE = "ai-code-change-agent/execution-python:0.3.0"

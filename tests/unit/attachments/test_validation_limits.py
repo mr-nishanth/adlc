@@ -6,8 +6,8 @@ import math
 
 import pytest
 
-from ai_code_change_agent.domain import attachments as rules
-from ai_code_change_agent.domain.attachments import Budget, Candidate, Limits, Rejection
+from adlc.domain import attachments as rules
+from adlc.domain.attachments import Budget, Candidate, Limits, Rejection
 from tests.support import attachment_files as files
 
 

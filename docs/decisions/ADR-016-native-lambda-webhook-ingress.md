@@ -26,7 +26,7 @@ Status: accepted (2026-12-01, owner decision, milestone S2134). Supersedes the F
   `POST /webhooks/jira`, an `AWS_PROXY` integration with **payload format 2.0**, an auto-deployed
   `$default` stage with route throttling. Any other method or path gets API Gateway's 404 without invoking
   the function. REST API (v1) events are not supported.
-- **Handler:** `ai_code_change_agent.ingress.lambda_handler.lambda_handler` (python3.12, arm64, 256 MB,
+- **Handler:** `adlc.ingress.lambda_handler.lambda_handler` (python3.12, arm64, 256 MB,
   10 s). It maps the event to the **same** `ReceiveJiraWebhook.handle(raw_body, headers)` and the **same**
   DynamoDB transaction (delivery record, issue guard, request, job guard and intake job written together;
   ignored and duplicate-issue deliveries as single conditional puts). Signature verification, scope policy,
@@ -61,7 +61,7 @@ Status: accepted (2026-12-01, owner decision, milestone S2134). Supersedes the F
 - **Packaging.** A ZIP, not a container image: `scripts/build_lambda_package.py` installs the hash-locked
   `webhook-lambda` dependency group (`pyproject.toml`: boto3, pydantic, pydantic-settings, pyyaml,
   structlog) as manylinux2014 CPython 3.12 wheels for the target architecture, adds only the
-  `ai_code_change_agent` modules the handler imports, refuses secret-like file names, and writes a
+  `adlc` modules the handler imports, refuses secret-like file names, and writes a
   deterministic archive (sorted entries, fixed timestamps and modes), so the same lock file and sources
   give the same bytes.
 - **Infrastructure.** `infra/terraform/webhook-ingress` defines the function, its log group, the role, the

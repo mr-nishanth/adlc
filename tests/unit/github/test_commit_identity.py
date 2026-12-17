@@ -8,15 +8,15 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from ai_code_change_agent.application.git_providers.delivery import DeliveryOutcome
-from ai_code_change_agent.composition import (
+from adlc.application.git_providers.delivery import DeliveryOutcome
+from adlc.composition import (
     build_delivery_publishers,
     build_github_auth,
     commit_identity,
 )
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.integrations.github.publisher import CommitIdentity
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.integrations.github.publisher import CommitIdentity
 from tests.support.fake_github import FAKE_PAT
 from tests.support.publishing import IDENTITY, PublishRig, publish_rig
 from tests.unit.github.test_publisher_revision import revision_request

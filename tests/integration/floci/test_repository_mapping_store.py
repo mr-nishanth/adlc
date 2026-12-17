@@ -3,11 +3,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.domain.repositories.mapping import RepositoryMapping
-from ai_code_change_agent.domain.repositories.selection import RepositorySelectionError
-from ai_code_change_agent.persistence.dynamodb import Table
-from ai_code_change_agent.persistence.dynamodb.errors import PersistenceError, RetryPolicy
-from ai_code_change_agent.persistence.dynamodb.repository_mapping_store import (
+from adlc.domain.repositories.mapping import RepositoryMapping
+from adlc.domain.repositories.selection import RepositorySelectionError
+from adlc.persistence.dynamodb import Table
+from adlc.persistence.dynamodb.errors import PersistenceError, RetryPolicy
+from adlc.persistence.dynamodb.repository_mapping_store import (
     DynamoRepositoryMappingStore,
     MappingExistsError,
     MappingNotFoundError,

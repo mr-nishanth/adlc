@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_code_change_agent.domain.changes.states import AttemptStatus
+from adlc.domain.changes.states import AttemptStatus
 from tests.support import workflow
 from tests.support.workflow import make_rig
 from tests.unit.orchestration.test_automatic_workflow import FakePreparer, plan_with, run

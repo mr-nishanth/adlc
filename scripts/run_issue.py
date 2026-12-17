@@ -54,56 +54,56 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:  # run as a file: make the scripts package importable
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from ai_code_change_agent.application.artifacts.errors import ArtifactError  # noqa: E402
-from ai_code_change_agent.application.artifacts.models import (  # noqa: E402
+from adlc.application.artifacts.errors import ArtifactError  # noqa: E402
+from adlc.application.artifacts.models import (  # noqa: E402
     ArtifactKind,
     ArtifactScope,
 )
-from ai_code_change_agent.application.attachments.collector import (  # noqa: E402
+from adlc.application.attachments.collector import (  # noqa: E402
     MODEL_UNSUPPORTED,
     model_supports_attachments,
 )
-from ai_code_change_agent.application.jira.errors import JiraIntegrationError  # noqa: E402
-from ai_code_change_agent.application.jira.task_options import (  # noqa: E402
+from adlc.application.jira.errors import JiraIntegrationError  # noqa: E402
+from adlc.application.jira.task_options import (  # noqa: E402
     TASK_OPTIONS_FIELD,
     TaskOptionError,
     parse_task_options,
 )
-from ai_code_change_agent.application.multirepo.models import ParentStatus  # noqa: E402
-from ai_code_change_agent.application.multirepo.preflight import (  # noqa: E402
+from adlc.application.multirepo.models import ParentStatus  # noqa: E402
+from adlc.application.multirepo.preflight import (  # noqa: E402
     preflight_repositories,
     problem_line,
 )
-from ai_code_change_agent.application.repositories.diagnostics import (  # noqa: E402
+from adlc.application.repositories.diagnostics import (  # noqa: E402
     live_guidance,
 )
-from ai_code_change_agent.application.repositories.live_resolver import (  # noqa: E402
+from adlc.application.repositories.live_resolver import (  # noqa: E402
     selection_failure,
     story_text,
 )
-from ai_code_change_agent.application.repositories.summary_selection import (  # noqa: E402
+from adlc.application.repositories.summary_selection import (  # noqa: E402
     declarations_of,
     resolve_summary,
 )
-from ai_code_change_agent.application.workspaces.errors import (  # noqa: E402
+from adlc.application.workspaces.errors import (  # noqa: E402
     WORKSPACE_LIMIT_HINTS,
 )
-from ai_code_change_agent.cli.stores import CliStores  # noqa: E402
-from ai_code_change_agent.composition import commit_identity  # noqa: E402
-from ai_code_change_agent.core.config import Settings  # noqa: E402
-from ai_code_change_agent.core.errors import ConfigurationError  # noqa: E402
-from ai_code_change_agent.domain import attachments as rules  # noqa: E402
-from ai_code_change_agent.domain.changes.multirepo import (  # noqa: E402
+from adlc.cli.stores import CliStores  # noqa: E402
+from adlc.composition import commit_identity  # noqa: E402
+from adlc.core.config import Settings  # noqa: E402
+from adlc.core.errors import ConfigurationError  # noqa: E402
+from adlc.domain import attachments as rules  # noqa: E402
+from adlc.domain.changes.multirepo import (  # noqa: E402
     DeclarationError,
     RepositoryDeclaration,
 )
-from ai_code_change_agent.domain.changes.states import AttemptStatus  # noqa: E402
-from ai_code_change_agent.domain.repositories.selection import (  # noqa: E402
+from adlc.domain.changes.states import AttemptStatus  # noqa: E402
+from adlc.domain.repositories.selection import (  # noqa: E402
     RepositorySelectionError,
 )
-from ai_code_change_agent.integrations.jira.mapper import map_issue  # noqa: E402
-from ai_code_change_agent.persistence.dynamodb import keys  # noqa: E402
-from ai_code_change_agent.persistence.dynamodb.multirepo_store import (  # noqa: E402
+from adlc.integrations.jira.mapper import map_issue  # noqa: E402
+from adlc.persistence.dynamodb import keys  # noqa: E402
+from adlc.persistence.dynamodb.multirepo_store import (  # noqa: E402
     DynamoMultiRepoStore,
 )
 from scripts import local_status  # noqa: E402

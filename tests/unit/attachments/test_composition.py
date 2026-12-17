@@ -2,9 +2,9 @@
 
 from typing import Any
 
-from ai_code_change_agent.application.attachments.collector import AttachmentCollector
-from ai_code_change_agent.composition import build_attachment_collector
-from ai_code_change_agent.core.config import Settings
+from adlc.application.attachments.collector import AttachmentCollector
+from adlc.composition import build_attachment_collector
+from adlc.core.config import Settings
 
 
 def _settings(**overrides: object) -> Settings:

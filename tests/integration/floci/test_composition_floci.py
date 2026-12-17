@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from ai_code_change_agent.composition import require_execution_image, worker_app
-from ai_code_change_agent.core.config import Settings
-from ai_code_change_agent.core.errors import ConfigurationError
-from ai_code_change_agent.ingress.lambda_handler import WebhookHandler
-from ai_code_change_agent.persistence.dynamodb import Table
+from adlc.composition import require_execution_image, worker_app
+from adlc.core.config import Settings
+from adlc.core.errors import ConfigurationError
+from adlc.ingress.lambda_handler import WebhookHandler
+from adlc.persistence.dynamodb import Table
 from tests.support.apigw import post
 from tests.support.dynamo import JobQueues, create_table, local_clients
 from tests.support.fake_github import FAKE_PAT

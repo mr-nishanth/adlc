@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ai_code_change_agent.core.config import _EMPTY_IS_UNSET, Settings
+from adlc.core.config import _EMPTY_IS_UNSET, Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EXAMPLE = ROOT / ".env.example"
