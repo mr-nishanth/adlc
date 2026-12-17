@@ -23,7 +23,7 @@ make repo-enable KEY=shop                         # register it again
 ```
 
 There is no delete. `repo-add` never overwrites a keyword; use `repo-update`. These are wrappers around
-`ai-code-change mappings` ([MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#mappings)). Values are taken literally;
+`adlc mappings` ([MULTI-REPOSITORY.md](MULTI-REPOSITORY.md#mappings)). Values are taken literally;
 your own shell still expands `$` inside double quotes, so use single quotes for it. Registering grants no
 access: the repository owner's GitHub token must allow the repository (`make github-verify` checks it,
 read-only).

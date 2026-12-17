@@ -13,7 +13,7 @@ ADR-021 made a Jira multi-select field the only repository selection. Every site
 ## Decision
 
 - **Only the Summary's leading declaration selects repositories:** `[keyword] Title` or `[keyword-a, keyword-b] Title` (`domain/repositories/declaration.py`). Brackets later in the Summary are task text. The description never selects a repository, and there is no default. The Jira repository field and `JIRA_REPOSITORY_FIELD` are removed.
-- **A DynamoDB table maps keywords to repositories** (partition key `keyword`; `repository`, `role`, `description`, `enabled`), maintained with `ai-code-change mappings list|add|update|enable|disable`. Several keywords may name one repository; it runs once. Any unknown, disabled or invalid keyword refuses the whole Story.
+- **A DynamoDB table maps keywords to repositories** (partition key `keyword`; `repository`, `role`, `description`, `enabled`), maintained with `adlc mappings list|add|update|enable|disable`. Several keywords may name one repository; it runs once. Any unknown, disabled or invalid keyword refuses the whole Story.
 - **The worker only reads the table** (consistent `BatchGetItem`, 100 keys per request, `UnprocessedKeys` retried with bounded jittered backoff). The webhook Lambda needs no access.
 - **A resolution snapshot is stored once** on the request item (`repository_resolution`), after every repository passed the live check. Retries reuse it, so a later edit of the Summary or the table affects only unresolved jobs. Authorisation is still checked live on every run.
 - **Role and description reach the agent as untrusted context**, never as permission. In a multi-repository run the agent also sees what the other repositories are for.

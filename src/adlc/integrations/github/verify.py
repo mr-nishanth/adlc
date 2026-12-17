@@ -1,4 +1,4 @@
-"""Read-only verification of the GitHub fine-grained PAT (`ai-code-change github verify`).
+"""Read-only verification of the GitHub fine-grained PAT (`adlc github verify`).
 
 GET requests only, to the fixed host api.github.com, with the same headers as every other GitHub
 call: who the token belongs to, its expiry when GitHub reports one, and every repository it can

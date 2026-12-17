@@ -1,5 +1,5 @@
 [project]
-name = "ai-code-change-agent"
+name = "adlc"
 version = "0.1.0"
 description = "Jira-driven ADLC: one LangGraph workflow, one Deep Agent and an independent Python validation engine, delivering draft pull requests to authorised repositories"
 readme = "README.md"
@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ai-code-change = "adlc.cli.main:main"
+adlc = "adlc.cli.main:main"
 
 [dependency-groups]
 dev = [

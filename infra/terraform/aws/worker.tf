@@ -1,4 +1,4 @@
-# The worker: one EC2 instance running `ai-code-change worker` under systemd, driving the local
+# The worker: one EC2 instance running `adlc worker` under systemd, driving the local
 # Docker daemon (S2138 section 18). No inbound ports; access is SSM Session Manager.
 
 locals {

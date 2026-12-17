@@ -174,7 +174,7 @@ class HttpReferenceFetcher:
             follow_redirects=False,
             trust_env=False,
             transport=self._transport,
-            headers={"User-Agent": "ai-code-change-agent-reference-fetcher", "Accept": "*/*"},
+            headers={"User-Agent": "adlc-reference-fetcher", "Accept": "*/*"},
         ) as client:
             for _ in range(self._max_redirects + 1):
                 try:

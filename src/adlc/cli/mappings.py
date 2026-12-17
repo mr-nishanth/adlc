@@ -1,4 +1,4 @@
-"""`ai-code-change mappings`: maintain the keyword to repository table.
+"""`adlc mappings`: maintain the keyword to repository table.
 
 A mapping names a repository; it does not grant access to it. The worker still authorises every
 repository live with the owner's GitHub token.

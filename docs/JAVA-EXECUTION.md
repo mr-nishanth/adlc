@@ -14,13 +14,13 @@ The adapter is registered only when `WORKSPACE_JAVA_IMAGE` is set (and `ARTIFACT
 
 ## Image (JDK 21, Maven 3.9.16)
 
-`docker/execution-java/Dockerfile`: `eclipse-temurin:21-jdk-noble` pinned by its multi-arch index digest; Apache Maven 3.9.16 downloaded at build time and verified against the Apache `.sha512` and `.asc` signature with the Apache KEYS; `python3` from Ubuntu (the Deep Agents sandbox tools run `python3 -c`); no git, no Gradle, no other build tool. Ubuntu packages are not hash-pinned (the base is). `ENTRYPOINT []`, no `USER` (the runtime injects the non-root user), root-owned content, label `ai-code-change-agent.toolchain=java`. The detector's `JAVA_RUNTIME_MAJOR` and `MAVEN_VERSION` and the Dockerfile pins are asserted equal by tests.
+`docker/execution-java/Dockerfile`: `eclipse-temurin:21-jdk-noble` pinned by its multi-arch index digest; Apache Maven 3.9.16 downloaded at build time and verified against the Apache `.sha512` and `.asc` signature with the Apache KEYS; `python3` from Ubuntu (the Deep Agents sandbox tools run `python3 -c`); no git, no Gradle, no other build tool. Ubuntu packages are not hash-pinned (the base is). `ENTRYPOINT []`, no `USER` (the runtime injects the non-root user), root-owned content, label `adlc.toolchain=java`. The detector's `JAVA_RUNTIME_MAJOR` and `MAVEN_VERSION` and the Dockerfile pins are asserted equal by tests.
 
 Identity: its own pin and release manifest (`WORKSPACE_JAVA_IMAGE`, `WORKSPACE_JAVA_IMAGE_ID`, `release/java-image.json`, profile `java`). The image must carry the `toolchain=java` label (the Python image given as the Java image is refused: `wrong_toolchain`); containers run by image id; nothing is pulled and there is no fallback to another family's image, a mutable tag or a local image. The other images and manifests are untouched.
 
 **Platform.** The manifest convention is `linux/amd64` (the real worker is an amd64 `t3.large`). The image has been built and tested locally on the developer's arm64 host only, natively; it has not been built or tested as amd64, and no multi-platform support is claimed. The Floci EC2 emulation is arm64: keep `java_enabled = false` there. **There has been no Linux acceptance run and no published image yet** (see Release and acceptance).
 
-Build: `make image-build-java` (`python3 scripts/check_execution_image.py build --target java`), tag `ai-code-change-agent/execution-java:0.1.0`.
+Build: `make image-build-java` (`python3 scripts/check_execution_image.py build --target java`), tag `adlc/execution-java:1.0.0`.
 
 ## Dependencies: an offline repository bundle, no lockfile
 

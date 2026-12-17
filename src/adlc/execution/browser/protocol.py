@@ -74,9 +74,9 @@ ALLOWED_NAVIGATION_SCHEMES = frozenset({"http", "https"})
 ALLOWED_REQUEST_SCHEMES = frozenset({"http", "https", "data", "blob", "about"})
 
 # The browser image (docker/browser/Dockerfile) and the seccomp profile shipped with it.
-DEFAULT_IMAGE = "ai-code-change-agent/browser:0.2.0"
+DEFAULT_IMAGE = "adlc/browser:1.0.0"
 PLAYWRIGHT_VERSION = "1.64.1"
-PLAYWRIGHT_LABEL = "ai-code-change-agent.playwright-version"  # on the image; must equal the version
+PLAYWRIGHT_LABEL = "adlc.playwright-version"  # on the image; must equal the version
 SECCOMP_SHA256 = "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849"
 
 

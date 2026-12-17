@@ -1,6 +1,6 @@
 """The repository mapping table: partition key `keyword`, one item per keyword.
 
-The worker only reads. Operators write through `ai-code-change mappings`: a create never
+The worker only reads. Operators write through `adlc mappings`: a create never
 overwrites, an update changes only the named attributes of an existing item.
 """
 

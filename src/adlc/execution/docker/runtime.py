@@ -1181,7 +1181,7 @@ def _image_missing(stderr: bytes | str) -> bool:
     return "no such image" in low or "unable to find image" in low
 
 
-NODE_TOOLCHAIN_LABEL = "ai-code-change-agent.toolchain"
+NODE_TOOLCHAIN_LABEL = "adlc.toolchain"
 JAVA_TOOLCHAIN_LABEL = NODE_TOOLCHAIN_LABEL  # one label key; the value names the toolchain
 
 

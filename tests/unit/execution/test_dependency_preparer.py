@@ -24,7 +24,7 @@ from adlc.execution.docker.process import ProcessResult
 from adlc.execution.docker.resolver_network import OWNER_HOST
 from tests.support.dependency_fakes import TEST_NETWORK, TEST_PROXY, PublishedVerifier, StaticEgress
 
-IMAGE = "ai-code-change-agent/execution-python:0.3.0"
+IMAGE = "adlc/execution-python:1.0.0"
 
 
 def mounts(argv: Sequence[str]) -> dict[str, str]:

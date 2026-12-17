@@ -1,5 +1,5 @@
-"""Operator CLI: `ai-code-change changes ...`, `ai-code-change worker`,
-`ai-code-change acceptance local`, `ai-code-change github verify`.
+"""Operator CLI: `adlc changes ...`, `adlc worker`,
+`adlc acceptance local`, `adlc github verify`.
 
 Administration is CLI-only until operator SSO exists (ADR-P22). The actor is the OS user.
 When STS GetCallerIdentity succeeds, that Arn is stored and `actor_verified` is true. That is
@@ -27,7 +27,7 @@ from adlc.domain.webhooks.models import PersistenceError
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="ai-code-change",
+        prog="adlc",
         description="ADLC operator CLI (CLI only; no HTTP admin API).",
     )
     parser.add_argument("--json", action="store_true", help="machine-readable output")

@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DIGEST = "sha256:" + "ef" * 32
 IMAGE_ID = "sha256:" + "ab" * 32
 REPO = "ghcr.io/example-org/acca-execution-java"
-JAVA_IMAGE = "ai-code-change-agent/execution-java:0.1.0"
+JAVA_IMAGE = "adlc/execution-java:1.0.0"
 GOOD: dict[str, Any] = {
     "schema_version": 1,
     "profile": "java",
@@ -145,10 +145,10 @@ def _inspect(monkeypatch: pytest.MonkeyPatch, labels: Any, rc: int = 0) -> None:
 @pytest.mark.parametrize(
     ("labels", "state"),
     [
-        ({"ai-code-change-agent.toolchain": "java"}, "present"),
-        ({"ai-code-change-agent.toolchain": "node"}, "wrong_toolchain"),
-        ({"ai-code-change-agent.toolchain": "python"}, "wrong_toolchain"),
-        ({"ai-code-change-agent.test-result-protocol": "v4"}, "wrong_toolchain"),
+        ({"adlc.toolchain": "java"}, "present"),
+        ({"adlc.toolchain": "node"}, "wrong_toolchain"),
+        ({"adlc.toolchain": "python"}, "wrong_toolchain"),
+        ({"adlc.test-result-protocol": "v4"}, "wrong_toolchain"),
         (None, "wrong_toolchain"),
     ],
 )
@@ -162,7 +162,7 @@ def test_the_java_image_must_declare_the_java_toolchain(
 def test_java_is_never_checked_as_python_and_python_and_node_are_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _inspect(monkeypatch, {"ai-code-change-agent.toolchain": "java"})
+    _inspect(monkeypatch, {"adlc.toolchain": "java"})
     assert rt.check_image_present("a:b", toolchain="java") == "present"
     assert rt.check_image_present("a:b") == "outdated"
     assert rt.check_image_present("a:b", toolchain="node") == "wrong_toolchain"
@@ -495,8 +495,8 @@ def test_the_dockerfile_follows_the_execution_image_conventions() -> None:
     assert re.search(r"^ENTRYPOINT \[\]$", text, re.M)
     assert not re.search(r"^USER ", text, re.M)  # the runtime injects the non-root user
     assert re.search(r"^WORKDIR /workspace$", text, re.M)
-    assert 'ai-code-change-agent.toolchain="java"' in text
-    assert "ai-code-change-agent.test-result-protocol" not in text
+    assert 'adlc.toolchain="java"' in text
+    assert "adlc.test-result-protocol" not in text
 
 
 def test_the_dockerfile_provides_the_empty_root_owned_maven_basedir() -> None:

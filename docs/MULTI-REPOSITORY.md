@@ -41,7 +41,7 @@ make repo-disable KEY=billing
 make repo-enable KEY=billing
 ```
 
-These wrap `uv run ai-code-change mappings list|add|update|disable|enable` ([LOCAL-POC.md](LOCAL-POC.md#register-list-update-unregister)); `--json` goes before `mappings`.
+These wrap `uv run adlc mappings list|add|update|disable|enable` ([LOCAL-POC.md](LOCAL-POC.md#register-list-update-unregister)); `--json` goes before `mappings`.
 
 `add` creates an enabled mapping and never overwrites one. `update` changes only the fields given (`--repository`, `--role`, `--description`). There is no delete command; disable instead.
 
@@ -293,7 +293,7 @@ parent: when every child is final -> COMPLETED | PARTIALLY_COMPLETED | FAILED
 
 - **Review revisions:** `/revise` is not supported for multi-repository issues ([ADR-022](decisions/ADR-022-same-pr-review-revision.md)).
 - **Failed child:** its dependents are BLOCKED (`upstream_failed:<repository>`). Siblings that completed keep their PRs.
-- **Retry:** `make change-retry ID=<child-id>` (`ai-code-change changes retry-child`) re-runs only that child, plus the children it blocked. It starts a new attempt and branch; history is kept. The parent then reports again in a new round.
+- **Retry:** `make change-retry ID=<child-id>` (`adlc changes retry-child`) re-runs only that child, plus the children it blocked. It starts a new attempt and branch; history is kept. The parent then reports again in a new round.
 - **Replays:** a replayed webhook or intake reuses the existing parent. Every status change is compare-and-set, and every child job has a dedupe key.
 - **Worker crash:** the job is reclaimed when its lease expires. The child resumes its own attempt, and a stale workspace from the dead run is removed first.
 

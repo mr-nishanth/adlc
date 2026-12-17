@@ -16,8 +16,8 @@ uv run python scripts/deploy_webhook_lambda_floci.py      # Floci only: HTTP API
 uv run python scripts/send_test_webhook.py                # signed synthetic webhook to the local invoke URL
 make run-issue ISSUE=KAN-123 [DRY_RUN=1]                 # one real Jira issue end to end locally, no key retyping; DRY_RUN=1 sends nothing, no ngrok (docs/LOCAL-POC.md)
 make aws-local-test                                       # whole AWS stack on local Floci (Terraform, EC2 worker), then destroyed (docs/aws/DEPLOY.md)
-uv run ai-code-change worker
-uv run ai-code-change mappings list                       # keyword -> repository table (add|update|enable|disable)
+uv run adlc worker
+uv run adlc mappings list                       # keyword -> repository table (add|update|enable|disable)
 uv run pytest tests/unit/browser                           # browser targets and destination policy
 uv run pytest tests/integration/test_browser_runtime_docker.py tests/integration/test_cross_runtime_docker.py   # needs Docker and both images; on genuine Linux: the linux-sandbox-acceptance workflow (manual)
 make graphify-setup                                       # once per clone: pre-commit hook for the committed code graph (docs/GRAPHIFY.md)

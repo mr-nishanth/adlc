@@ -25,8 +25,8 @@ from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 from tests.integration.test_node_dependency_bundle_docker import RecordingEgress
 
 pytestmark = pytest.mark.docker
-JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")
-PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:1.0.0")
+PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 REPOSITORY = "https://repo.maven.apache.org/maven2"
 
 
@@ -42,7 +42,7 @@ def require_maven_central() -> None:
                 f"{REPOSITORY}/junit/junit/maven-metadata.xml",
                 timeout=10,
                 follow_redirects=True,
-                headers={"User-Agent": "ai-code-change-agent-acceptance"},
+                headers={"User-Agent": "adlc-acceptance"},
             ).raise_for_status()
             return
         except httpx.HTTPError as exc:

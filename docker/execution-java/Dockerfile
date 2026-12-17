@@ -7,7 +7,7 @@
 # default seccomp profile, resource limits and a non-root --user injected at run time (no USER
 # here). It contains no credentials and no application dependencies: a repository's Maven local
 # repository is prepared outside and mounted read-only.
-# Build: make image-build-java  (docker build -t ai-code-change-agent/execution-java:0.1.0 docker/execution-java)
+# Build: make image-build-java  (docker build -t adlc/execution-java:1.0.0 docker/execution-java)
 # The base is the official Eclipse Temurin 21 JDK on Ubuntu 24.04 "noble", pinned by the multi-arch
 # index digest of eclipse-temurin:21-jdk-noble (linux/amd64 and linux/arm64 are both in the index).
 ARG JDK_IMAGE=eclipse-temurin:21-jdk-noble@sha256:43151467884a80872f6b3683c08969a8d07188ce3d0c357da52bb7e931c350c1
@@ -78,6 +78,6 @@ ENV MAVEN_HOME=/opt/maven
 # The runtime starts `sleep` and `docker exec` commands directly, as it does for the other images.
 ENTRYPOINT []
 WORKDIR /workspace
-LABEL ai-code-change-agent.toolchain="java" \
-      org.opencontainers.image.title="ai-code-change-agent-execution-java" \
+LABEL adlc.toolchain="java" \
+      org.opencontainers.image.title="adlc-execution-java" \
       org.opencontainers.image.description="Network-less execution sandbox (java toolchain: Temurin JDK 21, Apache Maven 3.9.16; no dependencies, no test result capture)"

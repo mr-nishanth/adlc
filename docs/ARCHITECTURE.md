@@ -16,7 +16,7 @@ Persistence is AWS-native ([ADR-015](decisions/ADR-015-dynamodb-sqs-s3-persisten
 | Webhook ingress | API Gateway HTTP API → native Python Lambda | Jira webhook intake only; never runs agents |
 | Workflow | Python / LangGraph | One workflow per attempt, gates, retries |
 | Coding agent | Python / Deep Agents | Plans and implements inside the sandbox |
-| Execution sandbox | Python Docker image (`execution-python:0.3.0`) | Offline, hardened; runs Python repositories, and JavaScript/TypeScript (npm) repositories through the optional Node image `WORKSPACE_NODE_IMAGE` ([NODE-EXECUTION.md](NODE-EXECUTION.md); tests never run) and Java (Maven) repositories through the optional Java image `WORKSPACE_JAVA_IMAGE` ([JAVA-EXECUTION.md](JAVA-EXECUTION.md); tests run through Surefire) |
+| Execution sandbox | Python Docker image (`execution-python:1.0.0`) | Offline, hardened; runs Python repositories, and JavaScript/TypeScript (npm) repositories through the optional Node image `WORKSPACE_NODE_IMAGE` ([NODE-EXECUTION.md](NODE-EXECUTION.md); tests never run) and Java (Maven) repositories through the optional Java image `WORKSPACE_JAVA_IMAGE` ([JAVA-EXECUTION.md](JAVA-EXECUTION.md); tests run through Surefire) |
 | Validation | Python, independent of the agent | Fresh offline container. Default: static checks and a compile check of the changed Python files, no tests. With the "Add tests" checkbox: runs the profile's Python commands, and a test command passes only on verified platform-captured evidence (ADR-024) |
 | Persistence | AWS DynamoDB, SQS, S3 (locally Floci) | DynamoDB: domain state (with the authorised repository targets), job state and outbox, cost ledger, checkpoints; SQS (+ DLQ): job delivery; S3: artifacts and large checkpoint payloads |
 

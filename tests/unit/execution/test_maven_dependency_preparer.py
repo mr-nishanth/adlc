@@ -30,7 +30,7 @@ from tests.support.dependency_fakes import TEST_NETWORK, TEST_PROXY, StaticEgres
 from tests.unit.execution.test_dependency_preparer import mounts
 from tests.unit.execution.test_resolver_tls import _pem_certificate
 
-IMAGE = "ai-code-change-agent/execution-java:0.1.0"
+IMAGE = "adlc/execution-java:1.0.0"
 REPOSITORY = "https://repo.maven.apache.org/maven2"
 POM = b"<project><modelVersion>4.0.0</modelVersion></project>"
 FILES = MavenProjectFiles((("module-a/pom.xml", POM + b"<!-- a -->"), ("pom.xml", POM)))

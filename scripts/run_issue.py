@@ -122,7 +122,7 @@ TERMINAL = frozenset(
     }
 )
 AWAITING = frozenset({AttemptStatus.AWAITING_PLAN_APPROVAL, AttemptStatus.AWAITING_FINAL_APPROVAL})
-WORKER_PATTERN = "ai-code-change worker"
+WORKER_PATTERN = "adlc worker"
 REPORT_DIR = PROJECT_ROOT / "var" / "run-issue"
 
 
@@ -564,10 +564,7 @@ async def monitor(
             out(f"[{time.strftime('%H:%M:%S')}] {current.line}")
             last = current.line
             if current.attempt_status in AWAITING:
-                out(
-                    "  waiting for an approval: uv run ai-code-change changes show "
-                    f"{current.attempt_id}"
-                )
+                out(f"  waiting for an approval: uv run adlc changes show {current.attempt_id}")
         if current.finished or clock() >= deadline:
             return current
         await sleep(poll_seconds)
@@ -685,12 +682,10 @@ def draft_pr_lines(
 def final_lines(plan: Plan, result: Snapshot, delivery_id: str, pr_lines: list[str]) -> list[str]:
     reports = [
         line
-        for line in _run(
-            ["uv", "run", "ai-code-change", "reports", "list", "--limit", "50"]
-        ).splitlines()
+        for line in _run(["uv", "run", "adlc", "reports", "list", "--limit", "50"]).splitlines()
         if f"issue={plan.issue_key} " in line
     ]
-    cost = _run(["uv", "run", "ai-code-change", "costs", "--issue", plan.issue_key])
+    cost = _run(["uv", "run", "adlc", "costs", "--issue", plan.issue_key])
     if plan.multi:
         story = f"Issue:        {plan.issue_key} -> {plan.repository_list}"
         attempt = f"Parent:       {result.parent_status or ''}"

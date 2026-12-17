@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DIGEST = "sha256:" + "ef" * 32
 IMAGE_ID = "sha256:" + "ab" * 32
 REPO = "ghcr.io/example-org/acca-execution-node"
-NODE_IMAGE = "ai-code-change-agent/execution-node:0.1.0"
+NODE_IMAGE = "adlc/execution-node:1.0.0"
 GOOD: dict[str, Any] = {
     "schema_version": 1,
     "profile": "node",
@@ -126,10 +126,10 @@ def _inspect(monkeypatch: pytest.MonkeyPatch, labels: Any, rc: int = 0) -> None:
 @pytest.mark.parametrize(
     ("labels", "state"),
     [
-        ({"ai-code-change-agent.toolchain": "node"}, "present"),
+        ({"adlc.toolchain": "node"}, "present"),
         # the Python image given as the node image: refused, never silently used
-        ({"ai-code-change-agent.test-result-protocol": "v4"}, "wrong_toolchain"),
-        ({"ai-code-change-agent.toolchain": "python"}, "wrong_toolchain"),
+        ({"adlc.test-result-protocol": "v4"}, "wrong_toolchain"),
+        ({"adlc.toolchain": "python"}, "wrong_toolchain"),
         (None, "wrong_toolchain"),
     ],
 )
@@ -143,7 +143,7 @@ def test_the_node_image_must_declare_the_node_toolchain(
 def test_node_check_does_not_need_the_python_result_protocol(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _inspect(monkeypatch, {"ai-code-change-agent.toolchain": "node"})
+    _inspect(monkeypatch, {"adlc.toolchain": "node"})
     assert rt.check_image_present("a:b", toolchain="node") == "present"
     assert rt.check_image_present("a:b") == "outdated"  # python keeps requiring its protocol
 
@@ -395,8 +395,8 @@ def test_the_dockerfile_follows_the_execution_image_conventions() -> None:
     assert not re.search(r"^USER ", text, re.M)  # the runtime injects the non-root user
     assert "python3" in text and "--no-install-recommends" in text
     assert re.search(r"^WORKDIR /workspace$", text, re.M)
-    assert 'ai-code-change-agent.toolchain="node"' in text
-    assert "ai-code-change-agent.test-result-protocol" not in text  # no result capture for node
+    assert 'adlc.toolchain="node"' in text
+    assert "adlc.test-result-protocol" not in text  # no result capture for node
     for forbidden in ("npm install", "npm i ", "COPY ", "ADD ", "--privileged"):
         assert forbidden not in text
 

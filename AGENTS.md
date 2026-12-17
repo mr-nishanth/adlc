@@ -14,7 +14,7 @@ Rules for any coding agent working in this repository. Product: **ADLC**: Jira i
 - Cost guards are mandatory for every model: model-call cap, phase USD budget, bounded structured-output retries. Do not remove them.
 - One application, two runtimes:
   - **webhook ingress**: an API Gateway HTTP API (payload format 2.0) in front of a native Python Lambda (`ingress/lambda_handler.py`), webhook intake only. No web framework or HTTP adapter (no FastAPI, Mangum or uvicorn) and no second ingress (ADR-016);
-  - **worker** (host process via `uv run ai-code-change worker`), the trusted control plane.
+  - **worker** (host process via `uv run adlc worker`), the trusted control plane.
 
   The worker also runs the job dispatcher (outbox relay and lost-message sweep) as a loop, not a separate service.
 
@@ -58,7 +58,7 @@ Rules for any coding agent working in this repository. Product: **ADLC**: Jira i
 - Pydantic v2, boto3 (DynamoDB, SQS and S3 clients only from `integrations/aws/clients.py`), `langgraph-checkpoint-aws==1.3.0` (exact pin), structlog. There are no migrations: table schemas live in `infra/floci/schema/` and every invariant is a condition expression or transaction.
 - Configuration uses unprefixed names, except `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL`, so the shell's `AWS_*` variables never configure the application (see `docs/CONFIGURATION.md`). `.env` is never committed. `.env.example` has placeholders only.
 - **AWS endpoints:** development and test always use the local Floci endpoint (`http://127.0.0.1:4566` from the host, `http://adlc-floci:4566` from containers) with the dummy credentials `test`/`test`; never weaken the endpoint guard in `core/config.py`. Real AWS calls need explicit owner authorisation, like real model calls.
-- **Local services:** `make floci-up` (`docker compose -f infra/docker-compose.yml up -d --wait`), then `make floci-bootstrap` (`sh infra/floci/init/bootstrap.sh`). `make help` lists every target of the local stack (`make local-prepare`, `make run-issue ISSUE=..`, `make local-status`, `make local-down`, ...); see `docs/LOCAL-POC.md`. Never pass `--remove-orphans` to `docker compose` on project `ai-code-change-agent` (it would remove containers an older checkout left in that project). Debugging: `docs/DOCKER-DEBUGGING.md`.
+- **Local services:** `make floci-up` (`docker compose -f infra/docker-compose.yml up -d --wait`), then `make floci-bootstrap` (`sh infra/floci/init/bootstrap.sh`). `make help` lists every target of the local stack (`make local-prepare`, `make run-issue ISSUE=..`, `make local-status`, `make local-down`, ...); see `docs/LOCAL-POC.md`. Never pass `--remove-orphans` to `docker compose` on project `adlc-floci` (it would remove containers an older checkout left in that project). Debugging: `docs/DOCKER-DEBUGGING.md`.
 - **Quality gate before reporting done** (`make check` runs all four; `make lint`, `make typecheck` and `make test` run them separately):
   - `uv run ruff check .`
   - `uv run ruff format --check .`

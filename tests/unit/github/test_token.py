@@ -196,7 +196,7 @@ def test_no_token_reaches_the_story_or_the_agent_prompt(monkeypatch: pytest.Monk
     assert FINE_GRAINED not in text and "APP_GITHUB_TOKEN" not in text
 
 
-# ---- ai-code-change github verify -------------------------------------------------------------
+# ---- adlc github verify -------------------------------------------------------------
 class _Verifier:
     def __init__(self, auth: GitHubTokenAuth, login: str) -> None:
         self.login = login

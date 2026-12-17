@@ -136,7 +136,7 @@ def test_first_commit_contains_source_and_only_the_three_artifacts(repo: Repo) -
 
 def test_report_title_does_not_depend_on_folder_or_date(repo: Repo) -> None:
     report = repo.git("show", "HEAD:graphify-out/GRAPH_REPORT.md")
-    assert report == "# Graph Report - ai-code-change-agent\nbody\n"
+    assert report == "# Graph Report - adlc\nbody\n"
 
 
 def test_graph_describes_the_staged_version_not_the_working_tree(repo: Repo) -> None:

@@ -56,7 +56,7 @@ COPIED = (
 )
 # Never copied: real variable values, state and provider caches of the real stack.
 SKIPPED = shutil.ignore_patterns(".terraform", "*.tfstate*", "*.tfvars", "floci")
-SANDBOX_IMAGE = "ai-code-change-agent/execution-python:0.3.0"
+SANDBOX_IMAGE = "adlc/execution-python:1.0.0"
 BOOTSTRAP_TIMEOUT_SECONDS = 1200
 INSTANCE_ID = re.compile(r"i-[0-9a-f]{8,}")
 ANONYMOUS_VOLUME = re.compile(r"[0-9a-f]{64}")

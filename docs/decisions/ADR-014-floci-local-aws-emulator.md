@@ -65,7 +65,7 @@ without a real AWS account, real credentials or a path to real AWS.
 ## Rejected alternatives
 
 - **Overlay on the application's `compose.yaml`** (removed with the API container by ADR-016;
-  `-f compose.yaml -f infra/docker-compose.yml`): merged into project `ai-code-change-agent` and put
+  `-f compose.yaml -f infra/docker-compose.yml`): merged into the application Compose project and put
   Floci-spawned containers on the application network.
 - **LocalStack or several single-service emulators:** more infrastructure for the same proof.
 - **Mock mode** (`FLOCI_SERVICES_ECS_MOCK`, `FLOCI_SERVICES_RDS_MOCK`): would avoid the socket but runs

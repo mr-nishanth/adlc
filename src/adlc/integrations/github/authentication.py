@@ -33,7 +33,7 @@ __all__ = [
 HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "ai-code-change-agent",
+    "User-Agent": "adlc",
 }
 INVALID_TOKEN = "github_token_invalid"  # noqa: S105 - a fixed failure code, not a credential
 # No token is configured: refused before any request.

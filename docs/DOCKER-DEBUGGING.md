@@ -13,7 +13,7 @@ added to `infra/docker-compose.yml`.
 | none (started by the worker) | - | sandboxes `aica-sbx-*`, validation and command containers `aica-<attempt>-*`, dependency `aica-resolver-*` / `aica-installer-*`, the allow-list proxy `aica-egress-*`; all labelled `aica.managed=true` | `none`, or the `--internal` `aica-dep-resolver` network |
 | none (started by the worker, only for issues that name a website) | - | the browser `aica-browser-*`, its proxy and a short-lived network helper; labelled `aica.managed=true` | a per-session `--internal` `aica-browser-net-*` network (the proxy also joins `bridge`) |
 
-The worker itself is a host process (`uv run ai-code-change worker`; `make worker-start` runs it in the background and `make logs` follows `var/log/worker.log`), not a container. There is no application Compose project any more: the FastAPI API container (`adlc-api`, `compose.yaml`) was removed in favour of the webhook Lambda (ADR-016).
+The worker itself is a host process (`uv run adlc worker`; `make worker-start` runs it in the background and `make logs` follows `var/log/worker.log`), not a container. There is no application Compose project any more: the FastAPI API container (`adlc-api`, `compose.yaml`) was removed in favour of the webhook Lambda (ADR-016).
 
 ## Compose: status and logs
 
@@ -27,7 +27,7 @@ docker ps --filter label=io.floci.service=lambda           # the webhook Lambda'
 docker logs <floci-aws-...>                                 # its stdout (structured JSON logs of the handler)
 ```
 
-Never pass `--remove-orphans` (or run `down`) on project `ai-code-change-agent` while containers that an
+Never pass `--remove-orphans` (or run `down`) on project `adlc-floci` while containers that an
 older checkout (for example its `adlc-api`) left in this project must keep running: Compose counts them as orphans of this project.
 `make floci-down` (`docker compose -f infra/docker-compose.yml stop`) stops Floci and keeps its data; `make floci-up` starts it again.
 `docker compose -f infra/docker-compose.yml down -v` deletes all local DynamoDB, SQS and S3 data.
@@ -83,7 +83,7 @@ Heavy Docker or Floci tests run only when `docker ps --filter label=aica.role=ag
 
 ```bash
 make jobs-dlq                                       # peek: job id, kind, status, attempts, last error
-uv run ai-code-change reports list --state PENDING --limit 200  # among the newest 200 (make reports STATE=PENDING reads 20)
+uv run adlc reports list --state PENDING --limit 200  # among the newest 200 (make reports STATE=PENDING reads 20)
 make reports STATE=FAILED_PERMANENT                 # reports Jira refused or retries ran out
 make report-show ID=attempt-<attempt-id>            # one report (never its text)
 make report-requeue ID=attempt-<attempt-id>         # post a FAILED_PERMANENT report again, after fixing its cause (e.g. an expired Jira token, http_401)
@@ -134,8 +134,8 @@ Useful to watch a sandbox against its limits (`WORKSPACE_CPU_LIMIT`, `WORKSPACE_
 ## dive (image layers)
 
 ```bash
-dive ai-code-change-agent/execution-python:0.3.0           # docker/execution/Dockerfile (the sandbox image)
-CI=true dive ai-code-change-agent/execution-python:0.3.0   # non-interactive efficiency report
+dive adlc/execution-python:1.0.0           # docker/execution/Dockerfile (the sandbox image)
+CI=true dive adlc/execution-python:1.0.0   # non-interactive efficiency report
 ```
 
 Check that no `.env`, key file, `var/` workspace or cache ended up in a layer, and what each layer adds.

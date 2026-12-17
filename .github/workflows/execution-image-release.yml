@@ -51,7 +51,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/acca-execution-python"
-          local_tag=ai-code-change-agent/execution-python:0.3.0
+          local_tag=adlc/execution-python:1.0.0
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT # the credential goes even when a later command fails
           # tag by the id that was just built and checked: what is pushed is exactly that image

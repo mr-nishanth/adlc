@@ -88,19 +88,19 @@ test: ## full test suite (needs Floci up and bootstrapped)
 env-check: ## compare .env key NAMES with the settings contract (values are never printed)
 	$(UV) run python scripts/check_env_keys.py .env
 github-verify: ## read-only check of the GitHub PAT and the repositories it can access (no writes)
-	$(UV) run ai-code-change github verify
+	$(UV) run adlc github verify
 
 .PHONY: acceptance
 # Gate G01 refuses the primary checkout, so the committed HEAD is checked out into a temporary
 # worktree on a temporary branch test/acceptance-<sha>; both are removed afterwards. No .env there:
 # only the Floci endpoint is passed, vendor writes stay off.
 acceptance: ## full local acceptance gates on the committed HEAD in a temp worktree (~10 min; stop the worker first)
-	@if pgrep -f 'ai-code-change worker' >/dev/null; then echo "stop the worker first (make worker-stop): live sandboxes clash with the Docker tests"; exit 1; fi
+	@if pgrep -f 'adlc worker' >/dev/null; then echo "stop the worker first (make worker-stop): live sandboxes clash with the Docker tests"; exit 1; fi
 	@sha=$$(git rev-parse --short HEAD); branch=test/acceptance-$$sha; tmp=$$(mktemp -d); dir=$$tmp/acc-wt; \
 	repo=$$(pwd); cleanup() { cd "$$repo"; git worktree remove --force "$$dir" 2>/dev/null; git branch -q -D "$$branch" 2>/dev/null; rm -rf "$$tmp"; }; \
 	trap cleanup EXIT; trap 'exit 130' INT TERM; \
 	git worktree add -q -B $$branch $$dir HEAD || exit 1; echo "acceptance of $$sha in $$dir (branch $$branch)"; \
-	cd $$dir && APP_AWS_ENDPOINT_URL=$(FLOCI_URL) $(UV) run ai-code-change acceptance local
+	cd $$dir && APP_AWS_ENDPOINT_URL=$(FLOCI_URL) $(UV) run adlc acceptance local
 
 # ---- local stack (no ngrok) --------------------------------------------------------------------
 
@@ -161,17 +161,17 @@ jira-sim: ## SENDS a signed delivery for a REAL Jira issue (any type), ISSUE=KAN
 	$(UV) run python -m scripts.jira_webhook_simulator.cli --issue $(ISSUE) --target local-api $(if $(DRY_RUN),--dry-run)
 
 # ---- container images (built locally; nothing is ever pulled at run time) ------------------------
-# Canonical tags: WORKSPACE_IMAGE (default ai-code-change-agent/execution-python:0.3.0, docker/execution)
-# and BROWSER_IMAGE (default ai-code-change-agent/browser:0.2.0, docker/browser). Behind a TLS-inspecting
+# Canonical tags: WORKSPACE_IMAGE (default adlc/execution-python:1.0.0, docker/execution)
+# and BROWSER_IMAGE (default adlc/browser:1.0.0, docker/browser). Behind a TLS-inspecting
 # proxy export CORPORATE_CA_FILE=/path/to/your-ca.pem: it is passed as BuildKit secret
 # "corporate_ca" to the dependency-install step only and never reaches an image layer.
 
 .PHONY: image-build image-build-node image-build-java image-build-browser image-status image-check
 image-build: ## build the execution image (skipped when the tag exists; FORCE=1 rebuilds; BuildKit; optional CORPORATE_CA_FILE)
 	@python3 scripts/check_execution_image.py build $(if $(FORCE),--force)
-image-build-node: ## build the Node execution image (WORKSPACE_NODE_IMAGE, default ai-code-change-agent/execution-node:0.1.0; same rules as image-build)
+image-build-node: ## build the Node execution image (WORKSPACE_NODE_IMAGE, default adlc/execution-node:1.0.0; same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target node $(if $(FORCE),--force)
-image-build-java: ## build the Java execution image (WORKSPACE_JAVA_IMAGE, default ai-code-change-agent/execution-java:0.1.0; same rules as image-build)
+image-build-java: ## build the Java execution image (WORKSPACE_JAVA_IMAGE, default adlc/execution-java:1.0.0; same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target java $(if $(FORCE),--force)
 image-build-browser: ## build the browser image (same rules as image-build)
 	@python3 scripts/check_execution_image.py build --target browser $(if $(FORCE),--force)
@@ -186,22 +186,22 @@ worker worker-start run-issue: image-check
 
 .PHONY: worker worker-start worker-stop worker-status queue-status logs
 worker: ## worker in the FOREGROUND (Ctrl-C stops it) [LLM/GITHUB/JIRA for queued jobs]
-	@if pgrep -f 'ai-code-change worker' >/dev/null; then echo "a worker is already running (make worker-stop first)"; exit 1; fi
-	@if command -v caffeinate >/dev/null; then exec caffeinate -i $(UV) run ai-code-change worker; else exec $(UV) run ai-code-change worker; fi
+	@if pgrep -f 'adlc worker' >/dev/null; then echo "a worker is already running (make worker-stop first)"; exit 1; fi
+	@if command -v caffeinate >/dev/null; then exec caffeinate -i $(UV) run adlc worker; else exec $(UV) run adlc worker; fi
 worker-start: ## worker in the BACKGROUND (log var/log/worker.log; stop: worker-stop) [LLM/GITHUB/JIRA for queued jobs]
 	@mkdir -p $(RUN_DIR) $(LOG_DIR)
-	@if pgrep -f 'ai-code-change worker' >/dev/null; then echo "worker already running"; exit 0; fi; \
+	@if pgrep -f 'adlc worker' >/dev/null; then echo "worker already running"; exit 0; fi; \
 	if command -v caffeinate >/dev/null; then keep="caffeinate -i"; else keep=""; fi; \
-	nohup $$keep $(UV) run ai-code-change worker > $(WORKER_LOG) 2>&1 & echo $$! > $(WORKER_PID); \
+	nohup $$keep $(UV) run adlc worker > $(WORKER_LOG) 2>&1 & echo $$! > $(WORKER_PID); \
 	echo "worker started (log: $(WORKER_LOG))"
 worker-stop: ## stop the worker gracefully (SIGTERM; waits up to 60 s for the current step to release)
-	@if pkill -TERM -f 'ai-code-change worker'; then \
+	@if pkill -TERM -f 'adlc worker'; then \
 		echo -n "worker stopping"; \
-		for i in $$(seq 60); do pgrep -f 'ai-code-change worker' >/dev/null || break; echo -n "."; sleep 1; done; echo; \
-		pgrep -f 'ai-code-change worker' >/dev/null && echo "worker still running after 60 s; check 'make logs'" || echo "worker stopped"; \
+		for i in $$(seq 60); do pgrep -f 'adlc worker' >/dev/null || break; echo -n "."; sleep 1; done; echo; \
+		pgrep -f 'adlc worker' >/dev/null && echo "worker still running after 60 s; check 'make logs'" || echo "worker stopped"; \
 	else echo "worker was not running"; fi; rm -f $(WORKER_PID)
 worker-status: ## is the worker running, and the last lines of its background log
-	@pgrep -fl 'bin/ai-code-change worker' || echo "  worker stopped"
+	@pgrep -fl 'bin/adlc worker' || echo "  worker stopped"
 	@[ -f $(WORKER_LOG) ] && { echo "== last lines of $(WORKER_LOG)"; tail -n 5 $(WORKER_LOG); } || true
 queue-status: ## job queue and DLQ depth, waiting and in flight (read-only)
 	@$(UV) run python scripts/local_status.py queue
@@ -218,7 +218,7 @@ export MAP_KEY  = $(value KEY)
 export MAP_REPO = $(value REPO)
 export MAP_ROLE = $(value ROLE)
 export MAP_DESC = $(value DESC)
-MAPPINGS = $(UV) run ai-code-change mappings
+MAPPINGS = $(UV) run adlc mappings
 
 .PHONY: repo-list repo-add repo-update repo-disable repo-enable
 repo-list: ## list registered repositories: keyword, repository, enabled, role, description (read-only)
@@ -240,7 +240,7 @@ repo-enable: ## WRITES the mapping table: register a disabled KEY=shop again
 	@$(MAPPINGS) enable -- "$$MAP_KEY"
 
 # ---- operator commands -------------------------------------------------------------------------------
-# Thin wrappers over `ai-code-change` and two scripts. Values are passed like the repository ones
+# Thin wrappers over `adlc` and two scripts. Values are passed like the repository ones
 # above: verbatim, as environment variables. Ids come from `make issue-status` and `make change-show`.
 
 unexport ISSUE ID GATE SHA256 REASON APPROVAL STATE APPLY
@@ -252,7 +252,7 @@ export ARG_REASON   = $(value REASON)
 export ARG_APPROVAL = $(value APPROVAL)
 export ARG_STATE    = $(value STATE)
 export ARG_APPLY    = $(value APPLY)
-ADLC = $(UV) run ai-code-change
+ADLC = $(UV) run adlc
 
 .PHONY: env-sync approval-key costs reports report-show report-requeue jobs-dlq
 .PHONY: change-show change-retry change-approve change-reject change-revoke sandbox-check

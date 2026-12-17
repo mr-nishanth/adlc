@@ -30,7 +30,7 @@ from adlc.execution.docker.dependencies import (
 from adlc.execution.docker.process import ProcessResult
 from tests.support.dependency_fakes import PublishedVerifier, StaticEgress
 
-IMAGE = "ai-code-change-agent/execution-python:0.3.0"
+IMAGE = "adlc/execution-python:1.0.0"
 WHEEL = "flask-3.1.0-py3-none-any.whl"
 
 # What pip 25 really prints behind a TLS-inspecting proxy: the cause in retry warnings, then the

@@ -35,7 +35,7 @@ from adlc.execution.docker.runtime import (
 from tests.support.directory_baseline import DirectoryBaseline
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 MEMORY_MB, PIDS = 256, 64
 
 

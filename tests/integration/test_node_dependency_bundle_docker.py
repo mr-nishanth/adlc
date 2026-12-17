@@ -27,8 +27,8 @@ from adlc.execution.docker.resolver_network import (
 )
 
 pytestmark = pytest.mark.docker
-NODE_IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "ai-code-change-agent/execution-node:0.1.0")
-PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+NODE_IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "adlc/execution-node:1.0.0")
+PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:1.0.0")
 REGISTRY = "https://registry.npmjs.org/"
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "node"
 

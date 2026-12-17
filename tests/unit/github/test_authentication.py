@@ -26,7 +26,7 @@ def test_the_request_headers_are_exact() -> None:
     assert headers == {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "ai-code-change-agent",
+        "User-Agent": "adlc",
         "Authorization": f"Bearer {FAKE_PAT}",
     }
     assert "Authorization" not in HEADERS  # the shared constant never holds the token
