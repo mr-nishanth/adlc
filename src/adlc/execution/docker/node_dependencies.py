@@ -59,6 +59,11 @@ from adlc.execution.docker.resolver_network import ResolverRoute
 
 _MAX_ENTRIES = 400_000  # files, directories and links of one installed tree
 _MAX_STAGED = 16
+# A network drop (reset, timeout, DNS) during `npm ci` is retried in place: the install is
+# idempotent (`npm ci` starts from an empty node_modules). A denied or refused route is not.
+_CI_ATTEMPTS = 3
+_CI_RETRY_DELAY_S = 3.0
+_RETRYABLE_NETWORK = frozenset({"connection_reset", "timeout", "name_resolution"})
 _CA_MOUNT = "/adlc-ca"
 _CA_FILE = f"{_CA_MOUNT}/bundle.pem"
 _PROJECT = "/project"
@@ -71,6 +76,7 @@ _NPM_MARKERS: tuple[tuple[bytes, str, str], ...] = (
     (b"unable_to_verify_leaf_signature", TLS_CERTIFICATE_ERROR, "unknown_issuer"),
     (b"cert_has_expired", TLS_CERTIFICATE_ERROR, "certificate_expired"),
     (b"eintegrity", DependencyFailureCode.HASH_MISMATCH, "integrity_mismatch"),
+    (b"npm error code e404", DependencyFailureCode.METADATA_UNAVAILABLE, "registry_not_found"),
     (b"tunneling socket could not be established", DEPENDENCY_NETWORK_ERROR, "proxy_denied"),
     (b"statuscode=403", DEPENDENCY_NETWORK_ERROR, "proxy_denied"),
     (b"enotfound", DEPENDENCY_NETWORK_ERROR, "name_resolution"),
@@ -79,7 +85,7 @@ _NPM_MARKERS: tuple[tuple[bytes, str, str], ...] = (
     (b"econnreset", DEPENDENCY_NETWORK_ERROR, "connection_reset"),
     (b"etimedout", DEPENDENCY_NETWORK_ERROR, "timeout"),
     (b"enetunreach", DEPENDENCY_NETWORK_ERROR, "network_unreachable"),
-    (b"npm error code e404", DependencyFailureCode.METADATA_UNAVAILABLE, "registry_not_found"),
+    (b"npm error code eacces", DependencyFailureCode.PREPARATION_FAILED, "permission_denied"),
     (b"can only install packages when", DependencyFailureCode.MANIFEST_INVALID, "lock_out_of_sync"),
     (b"eusage", DependencyFailureCode.MANIFEST_INVALID, "lock_out_of_sync"),
     (b"ebadengine", DependencyFailureCode.NODE_UNSUPPORTED, "engines_rejected"),
@@ -251,8 +257,19 @@ class NodeDependencyPreparer(DockerDependencyPreparer):
     async def _ci(self, tmp: Path, project: Path) -> None:
         bundle = await self._extra_ca(tmp)
         try:
-            async with self._egress.route() as route:
-                await self._run_ci(project, route, bundle)
+            for attempt in range(1, _CI_ATTEMPTS + 1):
+                try:
+                    async with self._egress.route() as route:
+                        await self._run_ci(project, route, bundle)
+                    return
+                except DependencyPolicyError as exc:
+                    retryable = (
+                        exc.code == DEPENDENCY_NETWORK_ERROR and exc.detail in _RETRYABLE_NETWORK
+                    )
+                    if not retryable or attempt == _CI_ATTEMPTS:
+                        raise
+                    _log.warning("npm_ci_retry", attempt=attempt, reason=exc.detail)
+                    await asyncio.sleep(_CI_RETRY_DELAY_S * attempt)
         finally:
             if bundle is not None:
                 with contextlib.suppress(OSError):
