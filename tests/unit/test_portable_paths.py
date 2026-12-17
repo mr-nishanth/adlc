@@ -20,12 +20,12 @@ from adlc.core.config import (
 )
 from adlc.execution.artifacts import ensure_private_root
 
-PYPROJECT = '[project]\nname = "ai-code-change-agent"\nversion = "0.1.0"\n'
+PYPROJECT = '[project]\nname = "adlc"\nversion = "0.1.0"\n'
 
 
 def make_checkout(parent: Path, user: str) -> Path:
     """A fake clone under a simulated user's home: pyproject marker and the package path."""
-    checkout = parent / "Users" / user / "work" / "ai-code-change-agent"
+    checkout = parent / "Users" / user / "work" / "adlc"
     (checkout / "src" / "adlc" / "core").mkdir(parents=True)
     (checkout / "pyproject.toml").write_text(PYPROJECT)
     return checkout
@@ -208,7 +208,7 @@ def notes(exc: BaseException) -> str:
 
 
 def test_parent_missing_names_the_setting_the_path_and_a_migration_hint(tmp_path: Path) -> None:
-    root = tmp_path / "Users" / "former-owner" / "ai-code-change-agent" / "var" / "workspaces"
+    root = tmp_path / "Users" / "former-owner" / "adlc" / "var" / "workspaces"
     with pytest.raises(ArtifactStorageError) as info:
         ensure_private_root(root, setting="WORKSPACE_ROOT")
     assert str(info.value) == "storage_root_parent_missing"  # the recorded code is unchanged

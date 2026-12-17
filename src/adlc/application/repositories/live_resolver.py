@@ -62,7 +62,7 @@ from adlc.domain.repositories.templates import (
 
 _FORM = "'[keyword] Task title' or '[keyword-a, keyword-b] Task title'"
 _FIX_SUMMARY = f"Start the issue's Summary with the repository keywords: {_FORM}."
-_FIX_MAPPING = "An operator can check it with 'ai-code-change mappings list'."
+_FIX_MAPPING = "An operator can check it with 'adlc mappings list'."
 SELECTION_ADVICE = {
     DECLARATION_MISSING: _FIX_SUMMARY + " ADLC has no default repository and never reads one "
     "from the description.",

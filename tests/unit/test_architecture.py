@@ -169,7 +169,7 @@ def test_github_writes_never_merge_force_or_touch_other_verbs() -> None:
 
 def test_only_two_processes_have_entry_points() -> None:
     pyproject = (ROOT / "pyproject.toml").read_text()
-    assert 'ai-code-change = "adlc.cli.main:main"' in pyproject
+    assert 'adlc = "adlc.cli.main:main"' in pyproject
     assert not (ROOT / "docker" / "worker").exists()  # the worker runs on the host (decision C7)
 
 

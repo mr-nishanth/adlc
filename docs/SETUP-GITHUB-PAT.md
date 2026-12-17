@@ -47,7 +47,7 @@ A classic token (`ghp_...`) works in `APP_GITHUB_TOKEN` with no extra setting. I
 
 - **Local development:** `APP_GITHUB_TOKEN` in `.env` (git-ignored; never commit, print or paste it). The worker and the CLI read it through `Settings` as a `SecretStr`. ADLC does not read `GITHUB_TOKEN` or `GH_TOKEN`.
 - **Staging and production:** store the token in **AWS Secrets Manager** and inject it into the **worker** process environment as `APP_GITHUB_TOKEN` at start (LIVE_ENVIRONMENT_UNVERIFIED). The worker IAM role gets `secretsmanager:GetSecretValue` on that one secret ARN only (plus `kms:Decrypt` on its key if a customer-managed key is used). The webhook ingress never receives it. This is documentation only: no Secrets Manager integration or infrastructure exists in this repository yet (see docs/aws/AWS-DEPLOYMENT-READINESS.md).
-- **Rotation:** generate a new token with the same repositories and permissions, replace the secret (or `.env` value), restart the worker, then revoke the old token. `uv run ai-code-change github verify` checks the token.
+- **Rotation:** generate a new token with the same repositories and permissions, replace the secret (or `.env` value), restart the worker, then revoke the old token. `uv run adlc github verify` checks the token.
 
 ## How the platform uses the token
 
@@ -112,8 +112,8 @@ A repository change to the token takes effect immediately for the next check (no
 
 ```bash
 uv run python -c "from adlc.core.config import Settings; print(Settings().github_configured)"
-uv run ai-code-change github verify            # read-only: login, expiry, accessible repositories (same as `make github-verify`)
-uv run ai-code-change --json github verify     # one JSON document
+uv run adlc github verify            # read-only: login, expiry, accessible repositories (same as `make github-verify`)
+uv run adlc --json github verify     # one JSON document
 ```
 
 `github verify` issues GET requests only and never prints the token. It exits 0 when the token is valid and 1 with a fixed code (`github_token_invalid`, `github_access_forbidden`, `provider_*`) otherwise. A fine-grained token that lists none of the organisation's repositories may still await approval. It does not prove a repository is selectable for an issue: `make run-issue ISSUE=... DRY_RUN=1` runs the worker's own live check. GitHub lists every public repository a fine-grained token can read, and its `permissions` object is the user's role, so neither proves the token's repository selection or write grants.

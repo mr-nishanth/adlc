@@ -21,7 +21,7 @@ from adlc.execution.docker.runtime import (
 )
 from tests.support.result_frames import honest_response
 
-IMAGE = "ai-code-change-workspace-python:test"
+IMAGE = "adlc-workspace-python:test"
 
 
 def runs_tests(cli: Sequence[str]) -> bool:

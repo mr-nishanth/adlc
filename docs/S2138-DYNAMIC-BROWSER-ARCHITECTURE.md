@@ -210,12 +210,12 @@ publish them later. No new queue, no open HTTP request.
 
 ## 14. Slice 2: the browser runtime (implemented and verified on real Docker)
 
-**Image.** `docker/browser/Dockerfile`, tag `ai-code-change-agent/browser:0.2.0`: the official
+**Image.** `docker/browser/Dockerfile`, tag `adlc/browser:0.2.0`: the official
 `mcr.microsoft.com/playwright/python:v1.64.1-noble` pinned by tag and index digest
 (`sha256:330d401a...`; Ubuntu 24.04, Python 3.12.3, Chromium 1248, non-root `pwuser`) plus `playwright==1.64.1` installed with
 `--require-hashes` (hash-locked `requirements.txt`, universal, so it builds on arm64 and amd64) and `iproute2`. The base image
 ships the browsers but NOT the Python package, hence the derived image. Built once by an operator, like the execution image:
-`docker build -t ai-code-change-agent/browser:0.2.0 docker/browser`. A test keeps the tag, the pin and the protocol constants in agreement.
+`docker build -t adlc/browser:0.2.0 docker/browser`. A test keeps the tag, the pin and the protocol constants in agreement.
 
 **Runner** (`execution/browser/runner.py`, standalone: stdlib + Playwright; `protocol.py` is mounted beside it). Started with
 `docker exec -i <browser> python3 /runner/runner.py --proxy http://<proxy>:3128`; JSON Lines on stdin/stdout, diagnostics on stderr
@@ -320,7 +320,7 @@ Status: design review only (Slice 5); nothing was deployed or called on AWS. Lin
 
 ## 19. Browser image release identity (implemented; the manifest `release/browser-image.json` is committed)
 
-**What the image is.** `docker/browser/Dockerfile`: the official Playwright Python image `mcr.microsoft.com/playwright/python:v1.64.1-noble` (pinned by tag and by its multi-arch **index** digest), plus ADLC's hash-pinned Playwright client 1.64.1 (the client must equal the base tag's version; the Dockerfile asserts it and labels the image `ai-code-change-agent.playwright-version`) and an apt-installed, **unpinned** `iproute2` (only for the one-shot gateway-blackhole helper). The base also ships Firefox and WebKit, unused here (accepted: the run-time boundary, not the file list, is the control). The same image runs the proxy, the browser and the helper.
+**What the image is.** `docker/browser/Dockerfile`: the official Playwright Python image `mcr.microsoft.com/playwright/python:v1.64.1-noble` (pinned by tag and by its multi-arch **index** digest), plus ADLC's hash-pinned Playwright client 1.64.1 (the client must equal the base tag's version; the Dockerfile asserts it and labels the image `adlc.playwright-version`) and an apt-installed, **unpinned** `iproute2` (only for the one-shot gateway-blackhole helper). The base also ships Firefox and WebKit, unused here (accepted: the run-time boundary, not the file list, is the control). The same image runs the proxy, the browser and the helper.
 
 **Identity.** `release/browser-image.json` (`BrowserReleaseManifest`, `execution/docker/release_manifest.py`) holds `repository@digest` (the registry manifest digest of the single-platform image ADLC published: not the base image's index digest, and not the local image id), `platform`, `image_id`, `source_commit`, `build_run`, `playwright_version` and `browser_version` (the Chrome for Testing build it was verified with). A manifest is read once per process and changes only through a reviewed commit. Staging/production worker start (`composition.require_browser_image`, only when the browser is in use: with neither `BROWSER_ENABLED` nor `BROWSER_IMAGE` set the worker starts without a browser): manifest present and valid (`browser_image_manifest_missing`/`_invalid`), `BROWSER_IMAGE` exactly the manifest reference (`browser_image_not_approved`; an unset value never falls back to the default tag), the local image has that id, platform and repo digest (`browser_image_mismatch`, `_platform_mismatch`, `_missing`, `_unverifiable`) and the image's Playwright label equals the manifest and this checkout's client (`browser_runtime_version_mismatch`). Nothing is pulled and nothing falls back. Every session container (browser, proxy, gateway helper) then runs by the manifest's image id. Development and test are unchanged. Not verified: signatures or provenance.
 

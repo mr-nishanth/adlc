@@ -36,5 +36,5 @@ worker_environment = {
   AWS_ENDPOINT_URL     = "http://adlc-floci:4566" # AWS CLI and CloudWatch agent
   JOB_RELAY_SECONDS    = "5"
   # The approved images are linux/amd64; the test builds this one inside the instance.
-  WORKSPACE_IMAGE = "ai-code-change-agent/execution-python:0.3.0"
+  WORKSPACE_IMAGE = "adlc/execution-python:0.3.0"
 }

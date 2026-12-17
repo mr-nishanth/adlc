@@ -1,4 +1,4 @@
-"""`ai-code-change github verify`: a read-only check of the GitHub token.
+"""`adlc github verify`: a read-only check of the GitHub token.
 
 Loads Settings (APP_GITHUB_TOKEN; the token is never printed), then GET requests only: the
 authenticated login and token expiry, and every repository the token can list. Exit 0 when the

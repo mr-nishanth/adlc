@@ -221,7 +221,7 @@ process) every `JOB_RELAY_SECONDS` (default 30 s; only a fallback, producers sen
 4. **Poison**: `maxReceiveCount` 20 moves a message that keeps failing before any state change (bad body,
    unknown job) to the DLQ; DynamoDB still says what happened. Not-due reschedules also count as
    receives, hence 20 and not `max_attempts`. The AWS Terraform stack defines a DLQ depth alarm. There is no automatic redrive; operators can redrive manually with
-   `StartMessageMoveTask` (the SQS DLQ redrive API); `ai-code-change jobs dlq` only peeks.
+   `StartMessageMoveTask` (the SQS DLQ redrive API); `adlc jobs dlq` only peeks.
 5. **Standard, not FIFO**: FIFO's 5-minute deduplication window cannot replace permanent dedupe, and no
    handler needs ordering. Claim order is best-effort.
 6. **Limits**: `DelaySeconds` le 900 and visibility le 43,200 s (AWS). The 900 s backoff cap
@@ -262,7 +262,7 @@ job's state; its body is still `{"job_id": ...}`. A job that is QUEUED or RUNNIN
 not lost: it stays in GSI3 `SWEEP`, and the sweep re-sends a message once it is overdue by the grace
 period; that message's claim either runs the job (attempts left) or records it DEAD (exhausted) and
 the hook runs. A DLQ message of a terminal job, redriven or duplicated, is deleted by the claim and
-runs nothing. `ai-code-change jobs dlq` peeks at the DLQ (job id, kind, status, attempts, last error)
+runs nothing. `adlc jobs dlq` peeks at the DLQ (job id, kind, status, attempts, last error)
 without removing anything; each peek adds one to the message's receive count on the DLQ (the DLQ has
 no redrive policy of its own, so this changes nothing but the counter).
 

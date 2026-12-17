@@ -21,7 +21,7 @@ from adlc.execution.docker.process import SubprocessRunner
 from adlc.execution.docker.resolver_network import ResolverEgress, egress_hosts
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
 INDEX = "https://pypi.org/simple"
 PACKAGE = "tabulate==0.9.0"  # small, pure-Python, not part of the execution image
 

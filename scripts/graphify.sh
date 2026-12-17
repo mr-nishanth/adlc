@@ -14,7 +14,7 @@ VERSION=0.9.129
 RESOLVED_BEFORE=2026-12-10T00:00:00Z
 OUT=graphify-out
 ARTIFACTS="graph.json GRAPH_REPORT.md graph.html"
-TITLE="# Graph Report - ai-code-change-agent"
+TITLE="# Graph Report - adlc"
 
 die() {
   echo "graphify: $*" >&2

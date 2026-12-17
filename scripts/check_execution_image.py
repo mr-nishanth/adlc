@@ -6,8 +6,8 @@
   python3 scripts/check_execution_image.py build  [--target ...] [--force]
 
 The canonical execution image is WORKSPACE_IMAGE (default
-ai-code-change-agent/execution-python:0.3.0, built from docker/execution/Dockerfile); the browser
-image is BROWSER_IMAGE (default ai-code-change-agent/browser:0.2.0, docker/browser/Dockerfile).
+adlc/execution-python:0.3.0, built from docker/execution/Dockerfile); the browser
+image is BROWSER_IMAGE (default adlc/browser:0.2.0, docker/browser/Dockerfile).
 The image name comes from the environment, else from that single key in .env (no other key
 is read, nothing is printed), else the default.
 
@@ -51,24 +51,22 @@ TARGETS = {
     "execution": Target(
         "execution",
         "WORKSPACE_IMAGE",
-        "ai-code-change-agent/execution-python:0.3.0",
+        "adlc/execution-python:0.3.0",
         "docker/execution",
     ),
     "node": Target(
         "node",
         "WORKSPACE_NODE_IMAGE",
-        "ai-code-change-agent/execution-node:0.1.0",
+        "adlc/execution-node:0.1.0",
         "docker/execution-node",
     ),
     "java": Target(
         "java",
         "WORKSPACE_JAVA_IMAGE",
-        "ai-code-change-agent/execution-java:0.1.0",
+        "adlc/execution-java:0.1.0",
         "docker/execution-java",
     ),
-    "browser": Target(
-        "browser", "BROWSER_IMAGE", "ai-code-change-agent/browser:0.2.0", "docker/browser"
-    ),
+    "browser": Target("browser", "BROWSER_IMAGE", "adlc/browser:0.2.0", "docker/browser"),
 }
 
 
@@ -113,7 +111,7 @@ def inspect_image(image: str, run: Run = subprocess.run) -> tuple[str, str | Non
     return "docker_unavailable", None
 
 
-_PROTOCOL_LABEL = "ai-code-change-agent.test-result-protocol"
+_PROTOCOL_LABEL = "adlc.test-result-protocol"
 _PROTOCOL_LINE = re.compile(_PROTOCOL_LABEL.replace(".", r"\.") + r'="([^"]+)"')
 
 

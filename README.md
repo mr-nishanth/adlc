@@ -1,6 +1,6 @@
 # ADLC
 
-ADLC is the product name; the import package is `adlc` and the install/distribution name remains `ai-code-change-agent`.
+ADLC is the product name, the import package, the distribution name, and the CLI command (`adlc`).
 
 Turns a Jira issue into a **draft pull request** on your Python repository (or, optionally, a JavaScript/TypeScript npm repository, see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md), or a Java Maven repository, see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md)). An AI agent writes the change in an offline sandbox, a separate validator checks it, and a person decides whether to merge. The result is reported back as a Jira comment.
 

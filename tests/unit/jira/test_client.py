@@ -41,7 +41,7 @@ async def test_success_sends_auth_and_only_get() -> None:
     assert request.url.params["fields"] == "summary"
     assert request.headers["Authorization"].startswith("Basic ")
     assert request.headers["Accept"] == "application/json"
-    assert "ai-code-change-agent" in request.headers["User-Agent"]
+    assert "adlc" in request.headers["User-Agent"]
     await client.aclose()
     assert client.is_closed
 

@@ -17,7 +17,7 @@ from adlc.core.errors import ConfigurationError
 from adlc.execution.docker import runtime as rt
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE = "ai-code-change-agent/execution-python:0.3.0"
+IMAGE = "adlc/execution-python:0.3.0"
 
 
 class FakeDocker:
@@ -136,7 +136,7 @@ class LabelledDocker(FakeDocker):
             labels = (
                 "null"
                 if self.protocol is None
-                else ('{"ai-code-change-agent.test-result-protocol":"' + self.protocol + '"}')
+                else ('{"adlc.test-result-protocol":"' + self.protocol + '"}')
             )
             return subprocess.CompletedProcess(cmd, 0, labels + "\n", "")
         if cmd[1] == "build":
@@ -147,7 +147,7 @@ class LabelledDocker(FakeDocker):
 def _dockerfile(tmp: Path) -> None:
     (tmp / "docker" / "execution").mkdir(parents=True)
     (tmp / "docker" / "execution" / "Dockerfile").write_text(
-        'FROM x\nLABEL ai-code-change-agent.test-result-protocol="v2" \\\n      a="b"\n'
+        'FROM x\nLABEL adlc.test-result-protocol="v2" \\\n      a="b"\n'
     )
 
 
@@ -211,7 +211,7 @@ def test_the_execution_image_ships_the_result_launcher_root_owned_and_read_only(
     code = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
     copy = [line for line in code if line.startswith("COPY") and "acca_pytest_launcher.py" in line]
     assert copy == [f"COPY --chown=0:0 --chmod=0444 acca_pytest_launcher.py {LAUNCHER_PATH}"]
-    assert any("ai-code-change-agent.test-result-protocol" in line for line in code)
+    assert any("adlc.test-result-protocol" in line for line in code)
     # the directory exists before the COPY, traversable (a --chmod=0444 parent would not be)
     assert "RUN install -d -o 0 -g 0 -m 0755 /opt/acca" in code
     assert code.index("RUN install -d -o 0 -g 0 -m 0755 /opt/acca") < code.index(copy[0])
@@ -294,10 +294,10 @@ def test_check_image_present_never_pulls(monkeypatch: pytest.MonkeyPatch) -> Non
 @pytest.mark.parametrize(
     ("labels", "state"),
     [
-        (b'{"ai-code-change-agent.test-result-protocol":"v4","x":"y"}', "present"),
-        (b'{"ai-code-change-agent.test-result-protocol":"v3"}', "outdated"),
-        (b'{"ai-code-change-agent.test-result-protocol":"v2"}', "outdated"),
-        (b'{"ai-code-change-agent.test-result-protocol":"v1"}', "outdated"),
+        (b'{"adlc.test-result-protocol":"v4","x":"y"}', "present"),
+        (b'{"adlc.test-result-protocol":"v3"}', "outdated"),
+        (b'{"adlc.test-result-protocol":"v2"}', "outdated"),
+        (b'{"adlc.test-result-protocol":"v1"}', "outdated"),
         (b'{"org.opencontainers.image.title":"t"}', "outdated"),
         (b"null", "outdated"),
         (b"not json", "outdated"),
@@ -327,7 +327,7 @@ def test_the_dockerfile_label_is_the_protocol_the_worker_requires() -> None:
     from adlc.application.workspaces.models import TEST_RESULT_PROTOCOL
 
     text = (ROOT / "docker" / "execution" / "Dockerfile").read_text()
-    assert f'ai-code-change-agent.test-result-protocol="{TEST_RESULT_PROTOCOL}"' in text
+    assert f'adlc.test-result-protocol="{TEST_RESULT_PROTOCOL}"' in text
     assert launcher_protocol() == TEST_RESULT_PROTOCOL
 
 

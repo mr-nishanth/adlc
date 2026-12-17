@@ -41,7 +41,7 @@ from tests.support.changes import ADD_TESTS
 from tests.unit.execution.fakes import ListBaseline
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")
+IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:0.1.0")
 UID = 4242
 
 
@@ -122,7 +122,7 @@ def test_a_release_above_the_jdk_is_refused_by_the_compiler(sandbox: str) -> Non
 # the hardened, network-less sandbox. A local result (Docker Desktop), not the Linux acceptance.
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "java"
-PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+PROXY_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
 CALC = "src/main/java/adlc/fixture/Calculator.java"
 CALC_TEST = "src/test/java/adlc/fixture/CalculatorTest.java"
 FLIPPED = b"package adlc.fixture;\npublic class Calculator {\n    public int add(int a, int b) { return b + a; }\n}\n"

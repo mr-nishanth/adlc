@@ -81,7 +81,7 @@ class JiraHttpClient:
             trust_env=False,
             headers={
                 "Accept": "application/json",
-                "User-Agent": f"ai-code-change-agent/{__version__}",
+                "User-Agent": f"adlc/{__version__}",
             },
             transport=transport,
         )

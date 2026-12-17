@@ -30,7 +30,7 @@ deselected or not collected while other tests passed.
    sandbox are unchanged. A command that is not pytest is BLOCKED
    `test_result_unsupported_runner`; an image without the launcher is BLOCKED
    `execution_image_outdated`, and the worker refuses to start on an image whose
-   `ai-code-change-agent.test-result-protocol` label is not the current protocol (`v4`).
+   `adlc.test-result-protocol` label is not the current protocol (`v4`).
 2. **Contract.** The worker keeps the head and a bounded tail ring of stdout, extracts exactly one
    frame of this execution (nonce, length, digest, protocol, strict schema) and stores a
    worker-built `ResultEvidence` on the existing `CommandRecord` inside the existing

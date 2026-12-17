@@ -20,7 +20,7 @@ from adlc.execution.docker.process import ProcessResult
 from tests.support.dependency_fakes import StaticEgress
 from tests.unit.execution.test_dependency_preparer import mounts
 
-IMAGE = "ai-code-change-agent/execution-node:0.1.0"
+IMAGE = "adlc/execution-node:0.1.0"
 INTEGRITY = "sha512-" + "A" * 86 + "=="
 LOCK = json.dumps(
     {

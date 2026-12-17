@@ -1,4 +1,4 @@
-"""`ai-code-change acceptance local` writes the report and returns the technical decision."""
+"""`adlc acceptance local` writes the report and returns the technical decision."""
 
 from __future__ import annotations
 

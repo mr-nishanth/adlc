@@ -320,7 +320,7 @@ def _handoff(report: AcceptanceReport) -> str:
             f"- Operator GitHub credentials configured: {report['operator_github_configured']}",
             f"- Operator Jira REST configured: {report['operator_jira_configured']}",
             "",
-            "Command: `uv run ai-code-change acceptance local`",
+            "Command: `uv run adlc acceptance local`",
             "",
             "The run does not call Anthropic, Bedrock, Jira, GitHub, or production AWS, "
             "and it does not apply Terraform.",

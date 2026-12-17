@@ -5,7 +5,7 @@
 Run every command from the repository root (`make` does; `.env` is read from the current directory). Clone into a path with **no spaces and no non-ASCII characters**: the workspace mount refuses such a path (`workspace_root_characters_unsupported`).
 
 ```bash
-git clone <repository-url> ~/code/ai-code-change-agent && cd ~/code/ai-code-change-agent
+git clone <repository-url> ~/code/adlc && cd ~/code/adlc
 make doctor                              # read-only: uv, Python 3.12, Docker CLI and daemon, CPU architecture, CA variables; needs only python3
 sh scripts/install-uv-macos.sh           # only if doctor reports uv missing: asks "brew install uv? [y/N]"; refuses without a terminal unless --yes
 make install                             # uv sync --locked
@@ -113,7 +113,7 @@ All variables are described in [CONFIGURATION.md](CONFIGURATION.md).
 ```bash
 make infra-up                         # Floci: DynamoDB, SQS, S3 on 127.0.0.1:4566
 make infra-bootstrap                  # tables, job queue + DLQ, bucket (idempotent)
-make image-build                      # ai-code-change-agent/execution-python:0.3.0 (skipped when present; FORCE=1 rebuilds)
+make image-build                      # adlc/execution-python:0.3.0 (skipped when present; FORCE=1 rebuilds)
 make image-build-browser              # restricted browser image (S2138; only for issues that name a website)
 make lambda-deploy-local              # webhook Lambda + HTTP API on Floci (section 10)
 ```
@@ -142,14 +142,14 @@ Details are in [SETUP-JIRA-WEBHOOK.md](SETUP-JIRA-WEBHOOK.md).
 ## 5. Choose repositories (no registration)
 
 1. Create a fine-grained token for your organisation with **Only select repositories**, add the repository to it ([SETUP-GITHUB-PAT.md](SETUP-GITHUB-PAT.md)) and set it as `APP_GITHUB_TOKEN`. Giving the token access is the whole onboarding step.
-2. Map a keyword to it: `uv run ai-code-change mappings add <keyword> --repository <owner>/<repo> --role "<role>" --description "<what it does>"` (the table is created by `make infra-bootstrap`). The built-in default Python profile is used (there are no per-repository profiles, test commands or limits).
+2. Map a keyword to it: `uv run adlc mappings add <keyword> --repository <owner>/<repo> --role "<role>" --description "<what it does>"` (the table is created by `make infra-bootstrap`). The built-in default Python profile is used (there are no per-repository profiles, test commands or limits).
 3. Check the token read-only: `make github-verify`.
 
 ## 6. Run the worker
 
 ```bash
 make worker-start                              # background, log var/log/worker.log, caffeinate on macOS; make worker-stop stops it
-caffeinate -i uv run ai-code-change worker     # or in the foreground; Ctrl+C stops it (make worker does the same)
+caffeinate -i uv run adlc worker     # or in the foreground; Ctrl+C stops it (make worker does the same)
 ```
 
 The worker refuses to start when the execution image is missing (`Run: make image-build`). It prints a cost report per attempt and a session summary when it stops. Each job it claims is logged as `job_claimed` with `job_id`, `kind`, `attempt` and `max_attempts` (never the payload).
@@ -266,7 +266,7 @@ The whole flow runs locally with no real AWS: Jira → ngrok → Floci HTTP API 
 
    Set the Jira webhook URL to `https://<id>.ngrok-free.dev/webhooks/jira`, with event *issue created* and the `JIRA_WEBHOOK_SECRET` value as the secret (section 4). Keep `--host-header`. It sends every tunnelled request to this API, so the tunnel reaches only `POST /webhooks/jira`, and any other path gets 404. A plain `ngrok http 4566` publishes all of Floci, without authentication: DynamoDB, S3, IAM and the rest.
 
-4. **Start the worker** (section 6): `caffeinate -i uv run ai-code-change worker`.
+4. **Start the worker** (section 6): `caffeinate -i uv run adlc worker`.
 
 5. **Send a test webhook**, without Jira. The script signs a synthetic `jira:issue_created` delivery with your secret and posts it to the local invoke URL:
 

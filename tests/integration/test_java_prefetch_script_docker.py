@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 pytestmark = pytest.mark.docker
-JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")
+JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:0.1.0")
 SCRIPT = "/opt/acca/acca-maven-prefetch"
 FAKE_MVN = """#!/bin/sh
 {

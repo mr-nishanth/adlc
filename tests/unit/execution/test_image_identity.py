@@ -18,7 +18,7 @@ from adlc.execution.docker.image_identity import image_identity_state
 ID = "sha256:" + "ab" * 32
 OTHER = "sha256:" + "cd" * 32
 DIGEST = "sha256:" + "ef" * 32
-TAG = "ai-code-change-agent/execution-python:0.3.0"
+TAG = "adlc/execution-python:0.3.0"
 
 
 class Docker:

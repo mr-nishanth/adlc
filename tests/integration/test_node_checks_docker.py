@@ -26,8 +26,8 @@ from adlc.validation.schemas import CheckKind, CheckStatus
 from tests.unit.execution.fakes import ListBaseline
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "ai-code-change-agent/execution-node:0.1.0")
-PYTHON_IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "adlc/execution-node:0.1.0")
+PYTHON_IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
 BASE = {"package.json": b'{"name": "x"}', "README.md": b"# x\n"}
 GOOD = b"const a = 1;\nmodule.exports = a;\n"
 BAD = b"const = ;\n"

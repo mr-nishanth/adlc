@@ -106,7 +106,7 @@ def test_without_a_usable_manifest_the_worker_does_not_start(
 @pytest.mark.parametrize(
     "image",
     [
-        "ai-code-change-agent/execution-python:0.3.0",  # a local, mutable tag
+        "adlc/execution-python:0.3.0",  # a local, mutable tag
         f"{REPO}:latest",
         f"{REPO}:1.0",
         f"{REPO}@{OTHER}",  # same repository, another digest
@@ -177,7 +177,7 @@ def test_the_message_names_the_reference_but_no_credential(
 def test_the_old_pin_rule_still_comes_first_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
     _manifest(monkeypatch)
     with pytest.raises(ConfigurationError, match="REQUIRE_PINNED_EXECUTION_IMAGE"):
-        _start(_prod("ai-code-change-agent/execution-python:0.3.0"), Probe(pin="unpinned"))
+        _start(_prod("adlc/execution-python:0.3.0"), Probe(pin="unpinned"))
 
 
 def test_every_production_container_runs_by_the_manifest_image_id(
@@ -213,8 +213,6 @@ def test_development_and_test_are_unchanged_and_never_read_the_manifest(
 
     monkeypatch.setattr(composition, "load_release_manifest", boom)
     for env in ("development", "test"):
-        s = _prod("ai-code-change-agent/execution-python:0.3.0", env=env)
-        assert (
-            execution_adapters(s)["python"].image == "ai-code-change-agent/execution-python:0.3.0"
-        )
+        s = _prod("adlc/execution-python:0.3.0", env=env)
+        assert execution_adapters(s)["python"].image == "adlc/execution-python:0.3.0"
         require_execution_image(s, lambda _i: "present", lambda _i, _p: "unpinned", None)

@@ -1,4 +1,4 @@
-"""`ai-code-change mappings` over a real mapping table on Floci."""
+"""`adlc mappings` over a real mapping table on Floci."""
 
 import io
 import json

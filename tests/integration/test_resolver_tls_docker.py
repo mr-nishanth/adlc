@@ -46,7 +46,7 @@ from adlc.execution.docker.sandbox import SandboxLimits, sandbox_run_argv
 from tests.support.dependency_fakes import PublishedVerifier
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
 RESOLVER_NETWORK = "aica-test-dep-resolver"
 INDEX_HOST = "index.adlc-tls.test"
 INDEX_URL = f"https://{INDEX_HOST}/simple"

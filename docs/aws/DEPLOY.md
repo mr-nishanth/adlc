@@ -52,7 +52,7 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
      APP_ENV              = "development"
      APP_AWS_ENDPOINT_URL = "http://adlc-floci:4566"
      AWS_ENDPOINT_URL     = "http://adlc-floci:4566"
-     WORKSPACE_IMAGE      = "ai-code-change-agent/execution-python:0.3.0"
+     WORKSPACE_IMAGE      = "adlc/execution-python:0.3.0"
      LLM_PROVIDER         = "anthropic"
    }
    ```
@@ -63,9 +63,9 @@ instance metadata hop limit, volume encryption, the alarm firing, or the approve
    credentials `test`/`test`; the names are `adlc-tftest/worker` and
    `adlc-tftest/jira-webhook-secret`. Add `ANTHROPIC_API_KEY` to the worker secret.
 4. Find the instance and build the sandbox image on it:
-   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t ai-code-change-agent/execution-python:0.3.0 /opt/adlc/app/docker/execution`
+   `docker exec "$(docker ps -qf name=floci-aws-ec2-i-)" docker build -t adlc/execution-python:0.3.0 /opt/adlc/app/docker/execution`
 5. Add a repository mapping with
-   `DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-tftest-repository-mappings uv run ai-code-change mappings add ...`,
+   `DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-tftest-repository-mappings uv run adlc mappings add ...`,
    then send one real issue to the `webhook_api_id` that step 2 printed:
    `JIRA_WEBHOOK_SECRET=<the value you set> uv run python scripts/send_test_webhook.py --url 'http://127.0.0.1:4566/execute-api/<webhook_api_id>/$default/webhooks/jira' --project KAN --issue-key KAN-1 --issue-id <numeric issue id>`
 6. Watch `docker exec <instance> tail -f /var/log/adlc/worker.log`. Clean up with `make aws-local-test`.
@@ -158,7 +158,7 @@ sudo tail -f /var/log/adlc/worker.log            # also in CloudWatch: /adlc/adl
 ```
 
 - Add the repository mappings from your machine with operator credentials (the worker role can only
-  read them): `APP_ENV=staging APP_AWS_REGION=<region> DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-repository-mappings uv run ai-code-change mappings add ...`
+  read them): `APP_ENV=staging APP_AWS_REGION=<region> DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-repository-mappings uv run adlc mappings add ...`
   with `APP_AWS_ENDPOINT_URL` empty.
 - Create a Jira issue in a configured project and follow it in the worker log.
 - In staging and production the final gate is a person. On the instance:
@@ -166,7 +166,7 @@ sudo tail -f /var/log/adlc/worker.log            # also in CloudWatch: /adlc/adl
   ```bash
   sudo systemd-run --pipe --wait -p User=adlc -p WorkingDirectory=/opt/adlc/app \
     -p EnvironmentFile=/etc/adlc/worker.env -p EnvironmentFile=/run/adlc/secrets.env \
-    /opt/adlc/venv/bin/ai-code-change changes show <attempt>
+    /opt/adlc/venv/bin/adlc changes show <attempt>
   # then the same with: changes approve --gate FINAL --sha256 <hash> <attempt>
   ```
 

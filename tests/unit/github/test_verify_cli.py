@@ -1,4 +1,4 @@
-"""`ai-code-change github verify`: read-only PAT checks against the fake GitHub (no network)."""
+"""`adlc github verify`: read-only PAT checks against the fake GitHub (no network)."""
 
 import argparse
 import io

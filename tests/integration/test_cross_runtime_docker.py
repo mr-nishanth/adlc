@@ -28,8 +28,8 @@ from tests.support.browser_e2e import docker, left_over, owned_browser_resources
 from tests.support.browser_e2e import ok as docker_ok
 
 pytestmark = pytest.mark.docker
-NODE_IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "ai-code-change-agent/execution-node:0.1.0")
-JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "ai-code-change-agent/execution-java:0.1.0")
+NODE_IMAGE = os.environ.get("WORKSPACE_NODE_IMAGE", "adlc/execution-node:0.1.0")
+JAVA_IMAGE = os.environ.get("WORKSPACE_JAVA_IMAGE", "adlc/execution-java:0.1.0")
 
 
 @pytest.fixture(scope="module", autouse=True)

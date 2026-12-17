@@ -105,7 +105,7 @@ _EMPTY_IS_UNSET = (
 # relative value stays an error there. '..' is refused everywhere. Paths are never resolve()d, so
 # a symlinked component still reaches ensure_private_root and the credentials loader, which refuse
 # it.
-_PROJECT_NAME = "ai-code-change-agent"
+_PROJECT_NAME = "adlc"
 # Storage roots the settings may create the parent of (the git-ignored var/ of the checkout).
 _STORAGE_ROOT_SETTINGS = {"workspace_root": "WORKSPACE_ROOT", "artifact_root": "ARTIFACT_ROOT"}
 
@@ -399,7 +399,7 @@ class Settings(BaseSettings):
 
     # ---- jobs and workflow -------------------------------------------------------------------
     # automatic: PLAN and FINAL gates are decided by deterministic policy (hash-bound records,
-    # actor policy:automatic). manual: an operator decides with `ai-code-change changes approve`.
+    # actor policy:automatic). manual: an operator decides with `adlc changes approve`.
     workflow_approval_mode: Literal["automatic", "manual"] = "automatic"
     # HMAC key for approval seals. Required in staging/production and whenever GitHub credentials
     # are configured (draft PRs can then be opened). Not written to DynamoDB. Empty is unset.

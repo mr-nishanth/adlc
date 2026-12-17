@@ -40,7 +40,7 @@ from adlc.execution.docker.sandbox import (
 from tests.unit.execution.fakes import ListBaseline, spec
 
 pytestmark = pytest.mark.docker
-IMAGE = os.environ.get("WORKSPACE_IMAGE", "ai-code-change-agent/execution-python:0.3.0")
+IMAGE = os.environ.get("WORKSPACE_IMAGE", "adlc/execution-python:0.3.0")
 MB = 1024 * 1024
 FSIZE = 8 * MB
 TMPFS_MB = 16

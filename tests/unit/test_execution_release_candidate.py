@@ -106,7 +106,7 @@ def browser_docker(label: str | None = "1.64.1", chrome: str = CHROME, rc_run: i
         if "run" in cmd[:2]:
             return subprocess.CompletedProcess(cmd, rc_run, b"" if rc_run else chrome.encode(), b"")
         if "{{json .Config.Labels}}" in cmd:
-            labels = {} if label is None else {"ai-code-change-agent.playwright-version": label}
+            labels = {} if label is None else {"adlc.playwright-version": label}
             return subprocess.CompletedProcess(cmd, 0, json.dumps(labels).encode(), b"")
         body = f"{IMAGE_ID} linux/amd64 {json.dumps([BROWSER_REF])}".encode()
         return subprocess.CompletedProcess(cmd, 0, body, b"")

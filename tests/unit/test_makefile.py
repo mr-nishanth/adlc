@@ -136,7 +136,7 @@ def test_local_stack_never_starts_ngrok() -> None:
 def test_run_issue_rejects_a_missing_or_malformed_issue(issue: str) -> None:
     # the image-check prerequisite runs first: name the current execution image so a local
     # WORKSPACE_IMAGE that predates the result protocol does not decide this test
-    env = {**os.environ, "WORKSPACE_IMAGE": "ai-code-change-agent/execution-python:0.3.0"}
+    env = {**os.environ, "WORKSPACE_IMAGE": "adlc/execution-python:0.3.0"}
     result = subprocess.run(  # noqa: S603
         ["make", "-s", "-C", str(MAKEFILE.parent), "run-issue", f"ISSUE={issue}"],  # noqa: S607
         capture_output=True,
@@ -159,7 +159,7 @@ def test_run_issue_dry_run_passes_the_flag() -> None:
     assert "scripts/run_issue.py --issue KAN-123 --dry-run" in result.stdout
 
 
-# ---- repository mappings: thin wrappers over `ai-code-change mappings` ---------------------------
+# ---- repository mappings: thin wrappers over `adlc mappings` ---------------------------
 
 # quotes, $, ;, a backtick and make's own functions: all of it is text, none of it runs
 HOSTILE = (
@@ -196,7 +196,7 @@ def _repo_make(
 
 
 def _parsed(argv: list[str]) -> argparse.Namespace:
-    assert argv[:3] == ["run", "ai-code-change", "mappings"]
+    assert argv[:3] == ["run", "adlc", "mappings"]
     parser = argparse.ArgumentParser()
     add_mappings_parser(parser.add_subparsers(dest="area"))
     return parser.parse_args(argv[2:])
@@ -253,7 +253,7 @@ def test_repo_disable_and_enable_pass_the_keyword(tmp_path: Path, command: str) 
 def test_repo_list_runs_the_list_command(tmp_path: Path) -> None:
     result, argv = _repo_make(tmp_path, "repo-list")
     assert result.returncode == 0, result.stderr
-    assert argv == ["run", "ai-code-change", "mappings", "list"]
+    assert argv == ["run", "adlc", "mappings", "list"]
 
 
 @pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
@@ -289,7 +289,7 @@ DIGEST = "a" * 64
 
 def _cli(argv: list[str]) -> argparse.Namespace:
     """The real CLI parser accepts what the target sends."""
-    assert argv[:2] == ["run", "ai-code-change"]
+    assert argv[:2] == ["run", "adlc"]
     return build_parser().parse_args(argv[2:])
 
 

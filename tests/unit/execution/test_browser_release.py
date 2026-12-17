@@ -155,7 +155,7 @@ def test_without_a_usable_manifest_the_browser_does_not_start(
 
 @pytest.mark.parametrize(
     "image",
-    [None, "ai-code-change-agent/browser:0.2.0", f"{REPO}:latest", f"{REPO}@{OTHER}",
+    [None, "adlc/browser:0.2.0", f"{REPO}:latest", f"{REPO}@{OTHER}",
      f"evil.example/acca-browser@{DIGEST}", IMAGE_ID],
 )  # fmt: skip
 def test_only_the_manifest_reference_is_accepted_and_nothing_defaults(
@@ -237,7 +237,7 @@ def test_a_manifest_edited_after_start_does_not_change_what_runs(
     assert provider is not None and _image_of(provider) == IMAGE_ID
 
 
-@pytest.mark.parametrize("image", [None, "ai-code-change-agent/browser:0.2.0", f"{REPO}@{OTHER}"])
+@pytest.mark.parametrize("image", [None, "adlc/browser:0.2.0", f"{REPO}@{OTHER}"])
 def test_the_provider_itself_refuses_an_unapproved_image_in_production(
     monkeypatch: pytest.MonkeyPatch, image: str | None
 ) -> None:

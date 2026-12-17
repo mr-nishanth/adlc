@@ -444,7 +444,7 @@ class Coordinator:
                     f"   Validation: {await self._validation_outcome(c, issue_key)}",
                 ]
             else:
-                retry = "yes (ai-code-change changes retry-child " + str(c.id) + ")"
+                retry = "yes (adlc changes retry-child " + str(c.id) + ")"
                 if c.failure_code in _INTEGRITY_FAILURES:
                     # Possible corruption or tampering in the artifact store: an operator
                     # investigates before anyone retries the child.
@@ -455,7 +455,7 @@ class Coordinator:
                 if c.failure_code == "story_needs_clarification":
                     retry = (
                         "after the issue is clarified (edit the issue to answer the questions "
-                        f"below, then ai-code-change changes retry-child {c.id})"
+                        f"below, then adlc changes retry-child {c.id})"
                     )
                 lines += [f"   Reason: {c.failure_code or '-'}", f"   Retryable: {retry}"]
                 for ln in await self._child_detail(c):  # whole lines, within the total budget

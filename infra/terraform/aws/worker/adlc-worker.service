@@ -16,7 +16,7 @@ EnvironmentFile=/etc/adlc/worker.env
 EnvironmentFile=-/run/adlc/secrets.env
 # "+": run this step as root.
 ExecStartPre=+/bin/sh /opt/adlc/app/infra/terraform/aws/worker/adlc-prepare.sh
-ExecStart=/opt/adlc/venv/bin/ai-code-change worker
+ExecStart=/opt/adlc/venv/bin/adlc worker
 Restart=always
 RestartSec=30
 # The first start pulls the images.
