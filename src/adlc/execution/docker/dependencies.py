@@ -38,7 +38,7 @@ import uuid
 from collections.abc import Iterable
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, NoReturn, Protocol
 
 from adlc.application.dependencies.ports import DependencyBundle, LockedPackage
 from adlc.core.logging import get_logger
@@ -66,6 +66,11 @@ DEPENDENCY_NETWORK_ERROR = "dependency_network_error"
 # "No matching distribution" only means a missing wheel when no TLS or network marker explains it.
 WHEEL_UNAVAILABLE = DependencyFailureCode.WHEEL_UNAVAILABLE
 _NO_MATCH = "no_matching_distribution"
+# A network drop (reset, timeout, DNS) is retried in place by the pip download and by `npm ci`:
+# both start from an empty target, so a retry is idempotent. A denied or refused route is not.
+RETRYABLE_NETWORK = frozenset({"connection_reset", "timeout", "name_resolution"})
+_DOWNLOAD_ATTEMPTS = 3
+_DOWNLOAD_RETRY_DELAY_S = 3.0
 _NO_MATCH_NAME = re.compile(
     rb"No matching distribution found for ([A-Za-z0-9][A-Za-z0-9._-]{0,99})(?![A-Za-z0-9._-])"
 )
@@ -535,18 +540,31 @@ class DockerDependencyPreparer:
         return result.stdout or b""
 
     async def _download(self, tmp: Path) -> None:
-        try:
-            async with self._egress.route() as route:
-                await self._download_via(tmp, route)
-        except DependencyPolicyError as exc:
-            token, _, name = (exc.detail or "").partition(":")
-            if token != _NO_MATCH or not name:
-                raise
-            status = await asyncio.to_thread(self._verifier.project_status, name)
-            _log.warning("dependency_missing_distribution", package=name, index_status=status)
-            confirmed = _CONFIRMED.get(status) if status is not None else None
-            detail = f"{confirmed}:{name}" if confirmed else _NO_MATCH
-            raise DependencyPolicyError(exc.code, detail=detail) from None
+        for attempt in range(1, _DOWNLOAD_ATTEMPTS + 1):
+            try:
+                async with self._egress.route() as route:
+                    await self._download_via(tmp, route)
+                return
+            except DependencyPolicyError as exc:
+                if (
+                    exc.code != DEPENDENCY_NETWORK_ERROR
+                    or exc.detail not in RETRYABLE_NETWORK
+                    or attempt == _DOWNLOAD_ATTEMPTS
+                ):
+                    await self._missing_distribution(exc)
+                _log.warning("pip_download_retry", attempt=attempt, reason=exc.detail)
+                await asyncio.sleep(_DOWNLOAD_RETRY_DELAY_S * attempt)
+
+    async def _missing_distribution(self, exc: DependencyPolicyError) -> NoReturn:
+        """Re-raise a failed download, naming a wheel the index confirms is missing."""
+        token, _, name = (exc.detail or "").partition(":")
+        if token != _NO_MATCH or not name:
+            raise exc
+        status = await asyncio.to_thread(self._verifier.project_status, name)
+        _log.warning("dependency_missing_distribution", package=name, index_status=status)
+        confirmed = _CONFIRMED.get(status) if status is not None else None
+        detail = f"{confirmed}:{name}" if confirmed else _NO_MATCH
+        raise DependencyPolicyError(exc.code, detail=detail) from None
 
     async def _default_ca_bundle(self) -> bytes:
         """The execution image's default trust store, read by a --network none container."""

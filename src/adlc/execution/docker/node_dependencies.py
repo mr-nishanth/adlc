@@ -47,6 +47,7 @@ from adlc.domain.dependencies.policy import (
 from adlc.execution.docker.dependencies import (
     DEPENDENCY_NETWORK_ERROR,
     EGRESS_DENIED_DETAIL,
+    RETRYABLE_NETWORK,
     TLS_CERTIFICATE_ERROR,
     DockerDependencyPreparer,
     _freeze,
@@ -63,7 +64,6 @@ _MAX_STAGED = 16
 # idempotent (`npm ci` starts from an empty node_modules). A denied or refused route is not.
 _CI_ATTEMPTS = 3
 _CI_RETRY_DELAY_S = 3.0
-_RETRYABLE_NETWORK = frozenset({"connection_reset", "timeout", "name_resolution"})
 _CA_MOUNT = "/adlc-ca"
 _CA_FILE = f"{_CA_MOUNT}/bundle.pem"
 _PROJECT = "/project"
@@ -264,7 +264,7 @@ class NodeDependencyPreparer(DockerDependencyPreparer):
                     return
                 except DependencyPolicyError as exc:
                     retryable = (
-                        exc.code == DEPENDENCY_NETWORK_ERROR and exc.detail in _RETRYABLE_NETWORK
+                        exc.code == DEPENDENCY_NETWORK_ERROR and exc.detail in RETRYABLE_NETWORK
                     )
                     if not retryable or attempt == _CI_ATTEMPTS:
                         raise
