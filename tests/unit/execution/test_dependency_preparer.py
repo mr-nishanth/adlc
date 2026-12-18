@@ -39,9 +39,17 @@ def mounts(argv: Sequence[str]) -> dict[str, str]:
 class FakeDocker:
     """Simulates the resolver (writes wheels into /wheels) and the installer (fills /site)."""
 
-    def __init__(self, files: dict[str, bytes] | None = None, *, fail: bytes | None = None) -> None:
+    def __init__(
+        self,
+        files: dict[str, bytes] | None = None,
+        *,
+        fail: bytes | None = None,
+        fail_times: int | None = None,
+    ) -> None:
         self.files = files if files is not None else {"flask-3.1.0-py3-none-any.whl": b"FLASK"}
         self.fail = fail
+        self.fail_times = fail_times  # None: every download fails; N: only the first N do
+        self.downloads = 0
         self.calls: list[list[str]] = []
         self.reap_calls: list[list[str]] = []
         self.image_id = b"sha256:" + b"1" * 64 + b"\n"
@@ -60,7 +68,10 @@ class FakeDocker:
         self.calls.append(argv)
         m = mounts(argv)
         if "download" in argv:
-            if self.fail is not None:
+            self.downloads += 1
+            if self.fail is not None and (
+                self.fail_times is None or self.downloads <= self.fail_times
+            ):
                 return ProcessResult(
                     exit_code=1, stdout=b"", stderr=self.fail, truncated=False, timed_out=False
                 )
@@ -760,3 +771,43 @@ async def test_an_unnamed_missing_distribution_is_never_unobtainable(tmp_path: P
     with pytest.raises(DependencyPolicyError) as refused:
         await preparer(tmp_path, docker, verifier=index).prepare(req("flask"))
     assert unobtainable(refused.value) is None and index.asked == []
+
+
+async def test_a_dropped_download_connection_is_retried_in_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("adlc.execution.docker.dependencies._DOWNLOAD_RETRY_DELAY_S", 0)
+    docker = FakeDocker(fail=b"ERROR: Connection reset by peer", fail_times=2)
+    bundle = await preparer(tmp_path, docker).prepare(req("flask==3.1.0"))
+    assert bundle is not None
+    assert docker.downloads == 3
+
+
+async def test_a_download_that_keeps_dropping_gives_up_after_three_tries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("adlc.execution.docker.dependencies._DOWNLOAD_RETRY_DELAY_S", 0)
+    docker = FakeDocker(fail=b"ReadTimeoutError: Read timed out.")
+    with pytest.raises(DependencyPolicyError, match="dependency_network_error") as caught:
+        await preparer(tmp_path, docker).prepare(req("flask==3.1.0"))
+    assert caught.value.detail == "timeout"
+    assert docker.downloads == 3
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        b"ProxyError: Cannot connect to proxy. X-Acca-Deny",
+        b"ERROR: Connection refused",
+        b"ERROR: No matching distribution found for flask==9.9",
+        b"SSL: CERTIFICATE_VERIFY_FAILED",
+    ],
+)
+async def test_a_denied_or_definite_failure_is_not_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stderr: bytes
+) -> None:
+    monkeypatch.setattr("adlc.execution.docker.dependencies._DOWNLOAD_RETRY_DELAY_S", 0)
+    docker = FakeDocker(fail=stderr)
+    with pytest.raises(DependencyPolicyError):
+        await preparer(tmp_path, docker).prepare(req("flask==3.1.0"))
+    assert docker.downloads == 1
