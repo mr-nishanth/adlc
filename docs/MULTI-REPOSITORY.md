@@ -49,7 +49,7 @@ These wrap `uv run adlc mappings list|add|update|disable|enable` ([LOCAL-POC.md]
 
 ### Resolution and the snapshot
 
-The worker reads the Summary from Jira (not from the webhook payload), looks up every keyword in one consistent `BatchGetItem`, and then checks every repository live with the GitHub token. Resolution is all or nothing: one unknown, invalid or disabled keyword, or one inaccessible repository, refuses the issue. One repository after de-duplication is a single-repository run; two or more are a multi-repository issue, in declared order.
+The worker reads the Summary from Jira (not from the webhook payload), looks up every keyword in one consistent `BatchGetItem`, and then checks every repository live with the GitHub token. Resolution is all or nothing: one unknown, invalid or disabled keyword, or one inaccessible repository, refuses the issue. One repository after de-duplication is a single-repository run (a `Dependencies:` section is still validated: an undeclared source is `dependency_unknown_repository`); two or more are a multi-repository issue, in declared order.
 
 Once every repository has passed the live check, the result (Summary, keywords, repositories, roles, descriptions) is stored once on the request item as `repository_resolution`. Retries reuse it, so editing the Summary or a mapping affects only jobs that are not yet resolved. Authorisation is still checked live on every run.
 
@@ -105,7 +105,7 @@ Dependencies:            (optional, same meaning as "Depends on")
 - **Authorised target per child:** each child (DynamoDB item) and each child attempt stores its own `repository_target` (provider, owner, name, provider repository id, default branch; never a token). The child's baseline download and its publish use that stored target, the token and the live check by id, exactly like a single-repository attempt.
 - **`make run-issue`:** its preflight makes the same decision as the intake (same declaration and mappings, same shared preflight). Several repositories: every one is resolved live (read-only GETs, same cap and duplicate rules, same dependency validation), one failure refuses the run naming each failing repository with its code and fix, and the summary lists `Repositories: a (main), b (master)`. Draft PRs are looked up per repository; `issue-status` shows the parent and each child.
 - **Single- vs multi-repository:** the worker always wires the coordinator. An intake built without a coordinator refuses several repositories as `repository_selection_ambiguous` and never picks one of them.
-- **Dependencies:** they name declared repositories (key or repository name). They must form a DAG.
+- **Dependencies:** they name declared repositories (key or repository name). They must form a DAG. Each line has the form `<repository> depends on <repository>`. A Story naming one repository is checked too: a `Dependencies:` section that names a repository the Summary did not declare is refused with `dependency_unknown_repository`.
 - **Nothing is hard-coded:** no repository, owner, role or project is named in code.
 
 ## Create a multi-repository issue
