@@ -2,9 +2,13 @@
 LangGraph recursion limit end the run with stable codes, and the run's usage is counted."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
 from langchain_core.tools import tool
+from langgraph.errors import GraphRecursionError
 
 from adlc.agents.coding.agent import (
     MODEL_CALL_LIMIT_CODE,
@@ -65,6 +69,44 @@ async def test_the_recursion_limit_ends_the_run_with_a_stable_code(tmp_path: Pat
     )
     with pytest.raises(AgentRunError, match=rf"^{RECURSION_LIMIT_CODE}$"):
         await agent.plan(STORY, sandbox(tmp_path, False), thread_id="t")
+
+
+class _SubclassedModelLimitError(ModelCallLimitExceededError):
+    pass
+
+
+class _SubclassedToolLimitError(ToolCallLimitExceededError):
+    pass
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (ModelCallLimitExceededError(5, 5, 5, 5), MODEL_CALL_LIMIT_CODE),
+        (_SubclassedModelLimitError(5, 5, 5, 5), MODEL_CALL_LIMIT_CODE),
+        (ToolCallLimitExceededError(3, 3, 3, 3, "note"), TOOL_CALL_LIMIT_CODE),
+        (_SubclassedToolLimitError(3, 3, 3, 3, "note"), TOOL_CALL_LIMIT_CODE),
+        (GraphRecursionError("limit"), RECURSION_LIMIT_CODE),
+    ],
+)
+async def test_limit_errors_and_their_subclasses_map_to_the_same_codes(
+    tmp_path: Path, error: Exception, code: str
+) -> None:
+    class Raising(ScriptedChatModel):
+        def _generate(self, *a: Any, **k: Any) -> Any:
+            raise error
+
+    with pytest.raises(AgentRunError, match=rf"^{code}$"):
+        await CodingAgent(Raising(script=[])).plan(STORY, sandbox(tmp_path, False), thread_id="t")
+
+
+async def test_a_wrapped_limit_error_is_not_mistaken_for_a_budget(tmp_path: Path) -> None:
+    class Raising(ScriptedChatModel):
+        def _generate(self, *a: Any, **k: Any) -> Any:
+            raise RuntimeError("wrapped") from GraphRecursionError("limit")
+
+    with pytest.raises(AgentRunError, match=r"^agent_error_runtimeerror$"):
+        await CodingAgent(Raising(script=[])).plan(STORY, sandbox(tmp_path, False), thread_id="t")
 
 
 def test_the_repair_prompt_frames_the_requirements_and_the_feedback_as_untrusted() -> None:

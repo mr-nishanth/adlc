@@ -3,6 +3,8 @@
 import uuid
 from typing import Any
 
+from langchain_core.runnables import RunnableConfig
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
 from adlc.orchestration.langgraph.ports import checked_thread_id
@@ -15,20 +17,21 @@ class CheckpointExpiredError(Exception):
     code = "checkpoint_expired"
 
 
-def _config(attempt_id: uuid.UUID) -> dict[str, Any]:
+def _config(attempt_id: uuid.UUID) -> RunnableConfig:
     return {"configurable": {"thread_id": checked_thread_id(f"attempt:{attempt_id}")}}
 
 
 class WorkflowRunner:
-    def __init__(self, graph: Any) -> None:
+    def __init__(self, graph: CompiledStateGraph[Any, Any, Any, Any]) -> None:
         self._graph = graph
 
     async def start(self, attempt_id: uuid.UUID) -> dict[str, Any]:
         state = await self._graph.aget_state(_config(attempt_id))
-        if state.values:  # already started: never run twice; resume instead
-            return await self.resume(attempt_id)
+        # An existing thread (finished, half-run after a crash, or waiting at a gate) continues
+        # from its checkpoint with no input; a gate node reads its decision again when entered.
+        graph_input = None if state.values else {"attempt_id": str(attempt_id)}
         result: dict[str, Any] = await self._graph.ainvoke(
-            {"attempt_id": str(attempt_id)}, config=_config(attempt_id)
+            graph_input, config=_config(attempt_id), durability="sync"
         )
         return result
 
@@ -36,8 +39,13 @@ class WorkflowRunner:
         state = await self._graph.aget_state(_config(attempt_id))
         if not state.values:  # resuming an empty thread would fail in an undefined way
             raise CheckpointExpiredError
+        # The wake-up value only answers a pending interrupt; a thread that is not waiting
+        # (a crash between nodes) just continues.
+        wake_up: Command[Any] | None = None
+        if await self.waiting_for(attempt_id) is not None:
+            wake_up = Command(resume=True)
         result: dict[str, Any] = await self._graph.ainvoke(
-            Command(resume=True), config=_config(attempt_id)
+            wake_up, config=_config(attempt_id), durability="sync"
         )
         return result
 
