@@ -42,8 +42,8 @@ On AWS, the worker reads its secrets from Secrets Manager and sends its logs to 
 | Independent validation | Do not trust the agent's own report | A fresh container rebuilds the change and checks it (scope, protected paths, size limits, compile); it alone decides whether a PR is allowed |
 | Tests on request | Your repository has tests, or you want them | Tick **Add tests**: the agent writes tests and the repository's tests must pass (if the packages cannot be installed at all, the draft PR says tests were not run). Otherwise no test file is touched and no test runs |
 | Repair cycles | A first attempt does not compile or fails its tests | The failure goes back to the agent (3 cycles by default) |
-| Approval gates | Control what gets published | Plan and final gate, automatic by default; in staging and production a person approves the final one |
-| Draft PR only | A human stays in charge | Never merges, never force-pushes, never writes the default branch |
+| Approval gates | Control what gets published | Plan and final gate, always decided by automatic policy (there is no manual approval) |
+| Draft PR only | A person reviews and merges, outside the pipeline | Never merges, never force-pushes, never writes the default branch |
 | Your branch names | Match your team's convention | Optional `GIT_BRANCH_FORMAT`, used exactly as written: `feature/{key}` gives `feature/KAN-67`. An existing branch is never overwritten ([details](docs/CONFIGURATION.md#branch-names)) |
 | Jira report | See the outcome where you asked | One comment: PR link, summary and checks, or why it stopped. Retried if Jira is down |
 | Review changes with `/revise` | Ask for a fix on the open PR | The reporter or assignee comments `/revise <feedback>`; one commit is added to the same PR (3 times by default; single-repository issues) |
@@ -60,7 +60,6 @@ Only **Python** repositories are supported.
 | Feature | Default | How to switch it | Why that is the default |
 |---|---|---|---|
 | Write and run tests | Off | Tick **Add tests** on the issue ([setup](#tests-are-opt-in)) | Most company repositories have no tests, and requiring them blocked the pull request |
-| A person approves the plan and the result | Off (policy decides). In staging and production the final approval is always a person | `WORKFLOW_APPROVAL_MODE=manual` | The result is only a draft PR, which a person still reviews and merges |
 | `/revise` comments on the open PR | Off | Tick **Comment: created** on the Jira webhook ([setup](docs/SETUP-JIRA-WEBHOOK.md#review-revisions-revise)) | The webhook only needs "issue created" to work; reacting to comments is your choice |
 | Your own branch names | Off (`aica/<key>-a<attempt>-<id>`) | `GIT_BRANCH_FORMAT=feature/{key}` | The built-in name never collides with an existing branch |
 | A fallback model when a model call fails | Off (but `.env.example` fills it in) | `LLM_FALLBACK_MODEL=<model>`, empty for none | Another model can cost and behave differently, so you pick it |

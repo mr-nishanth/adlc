@@ -28,9 +28,9 @@ Jira issue created (Summary: "[keyword] Title")
                given to both agent phases as untrusted evidence (ADR-017)
   2 plan       Deep Agent in a read-only, offline sandbox -> structured ImplementationPlan
                (may use search_docs / fetch_reference, which run in the worker)
-  3 PLAN gate  automatic policy, unless WORKFLOW_APPROVAL_MODE=manual: safe paths, no protected
+  3 PLAN gate  automatic policy: safe paths, no protected
                files, limits, valid dependency request; without "Add tests" no test file in
-               the plan, with it a test command exists -> approved (bound to the plan's hash). Staging/production delivery does not change this gate
+               the plan, with it a test command exists -> approved (bound to the plan's hash)
   4 deps       only with "Add tests", for the repository's and the plan's packages: a trusted resolver container on an internal network
                downloads hash-locked wheels -> read-only bundle mounted into the offline sandbox
                (ADR-010, DYNAMIC-DEPENDENCY-PROVISIONING.md); packages that cannot be obtained
@@ -43,8 +43,8 @@ Jira issue created (Summary: "[keyword] Title")
                -> FAILED -> bounded correction runs (AGENT_MAX_REPAIR_CYCLES) -> validate again
                -> BLOCKED (could not prove anything) -> attempt BLOCKED, no correction run
                -> Git host outage during the baseline fetch -> retried inside this step
-  7 FINAL gate development/test: the approval mode. staging/production with GitHub configured:
-               a person must approve. policy:automatic cannot publish
+   7 FINAL gate automatic policy in every environment (no person decides): a passed, eligible
+                validation report approves the manifest hash; anything else rejects it
   8 deliver    the same FINAL check runs again, then create branch + commit + DRAFT PR
                (create-only, never merge). An unknown write outcome retries the job
   9 report     one Jira comment with the PR link; LLM cost printed in the worker terminal

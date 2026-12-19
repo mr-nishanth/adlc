@@ -454,7 +454,7 @@ class SessionSpy(FakeAgent):
 
 
 async def rig_with(tmp_path: Path, s: Site, agent: SessionSpy) -> Any:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     rig.deps.jira = _StoryJira(f"Website: {s.base}/\nAcceptance criteria:\n- greet returns Goodbye")
     rig.deps.browser = provider(artifacts=rig.artifacts)
     rig.agent = rig.deps.agent = agent

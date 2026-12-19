@@ -30,7 +30,14 @@ from adlc.validation.schemas import (
     ValidationReport,
 )
 from tests.support.result_frames import captured, honest
-from tests.support.workflow import GOOD, UNTESTED_FILES, Rig, StubReader, make_rig
+from tests.support.workflow import (
+    GOOD,
+    UNTESTED_FILES,
+    Rig,
+    StubReader,
+    make_rig,
+    run_to_final_gate,
+)
 from tests.unit.execution.fakes import runs_tests
 
 S = AttemptStatus
@@ -70,7 +77,6 @@ async def rig_with(
 ) -> Rig:
     rig = await make_rig(
         tmp_path,
-        approval_mode="automatic",
         max_repairs=max_repairs,
         reader=StubReader(files) if files is not None else None,
     )
@@ -283,17 +289,10 @@ async def test_a_validation_workspace_left_by_a_crashed_run_is_cleaned_before_va
 # ----- delivery: only a passed report, whatever the approval -----------------------------------
 
 
-async def test_a_blocked_attempt_cannot_be_approved_or_delivered_by_a_person(
-    tmp_path: Path,
-) -> None:
-    rig = await make_rig(tmp_path, max_repairs=1)  # manual gates
+async def test_a_blocked_attempt_cannot_be_approved_or_delivered(tmp_path: Path) -> None:
+    rig = await make_rig(tmp_path, max_repairs=1)
     rig.deps.runtime._runner.on_run = on_test(NO_TESTS)  # type: ignore[attr-defined]
     await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, str(att.plan_sha256), ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
     assert att.status is S.BLOCKED and att.manifest_sha256 is None
     with pytest.raises(InvalidTransitionError):
@@ -312,14 +311,7 @@ async def test_a_manifest_naming_a_report_that_did_not_pass_never_publishes(
     SKIPPED), even approved by a person, is rejected by the automatic FINAL policy and refused by
     the publish step before any GitHub write."""
     rig = await make_rig(tmp_path, max_repairs=1)
-    await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, str(att.plan_sha256), ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is S.AWAITING_FINAL_APPROVAL
+    att = await run_to_final_gate(rig)
     scope = CodeChangeSteps._scope(att)
     manifest = await load_verified(
         rig.artifacts, scope, str(att.manifest_ref), str(att.manifest_sha256), DeliveryManifest
@@ -347,7 +339,9 @@ async def test_a_manifest_naming_a_report_that_did_not_pass_never_publishes(
     await rig.deps.changes.decide(
         att.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED, "cli:op"
     )
-    await rig.runner.resume(rig.attempt_id)
+    steps = CodeChangeSteps(rig.deps)  # an approval record exists; delivery re-checks the report
+    await steps.deliver(att.id)
+    await steps.cleanup(att.id)
     after = await rig.deps.changes.get_attempt(att.id)
     assert after.status is S.FAILED and after.failure_code == "validation_not_passed"
     assert rig.publisher.requests == []
@@ -357,13 +351,7 @@ async def test_the_final_policy_requires_each_test_outcome_to_have_passed(tmp_pa
     """A test command that exited 0 but executed nothing has status PASSED and outcome BLOCKED:
     it is not "tests executed and passed"."""
     rig = await make_rig(tmp_path, max_repairs=1)
-    await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, str(att.plan_sha256), ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
+    att = await run_to_final_gate(rig)
     scope = CodeChangeSteps._scope(att)
     manifest = await load_verified(
         rig.artifacts, scope, str(att.manifest_ref), str(att.manifest_sha256), DeliveryManifest

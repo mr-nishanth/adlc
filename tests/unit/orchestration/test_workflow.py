@@ -1,5 +1,5 @@
-"""The parent LangGraph workflow end to end on test doubles: two human gates, independent
-validation, bounded repair, delivery and reporting."""
+"""The parent LangGraph workflow end to end on test doubles: two automatic policy gates,
+independent validation, bounded repair, delivery and reporting."""
 
 import uuid
 from typing import Any
@@ -7,13 +7,12 @@ from typing import Any
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
 from adlc.domain.changes.states import AttemptStatus
 from adlc.domain.repositories.profile import RepositoryProfile
 from adlc.orchestration.langgraph.graph import build_graph
 from adlc.orchestration.langgraph.ports import GateState, StepResult
 from adlc.orchestration.langgraph.runner import WorkflowRunner
-from adlc.orchestration.steps import dependency_preparation
+from adlc.orchestration.steps import CodeChangeSteps, dependency_preparation
 from tests.support.changes import python_profile
 from tests.support.workflow import make_rig
 
@@ -21,31 +20,16 @@ S = AttemptStatus
 PY = frozenset({"python"})
 
 
-async def approve(rig: Any, gate: ApprovalGate) -> None:
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    digest = att.plan_sha256 if gate is ApprovalGate.PLAN else att.manifest_sha256
-    await rig.deps.changes.decide(att.id, gate, digest, ApprovalDecision.APPROVED, "cli:op")
-
-
 async def status(rig: Any) -> AttemptStatus:
     return AttemptStatus((await rig.deps.changes.get_attempt(rig.attempt_id)).status)
 
 
-async def test_story_to_draft_pull_request_with_two_human_gates(tmp_path: Any) -> None:
+async def test_story_to_draft_pull_request_with_two_automatic_gates(tmp_path: Any) -> None:
     rig = await make_rig(tmp_path)
     await rig.runner.start(rig.attempt_id)
-    assert await status(rig) is S.AWAITING_PLAN_APPROVAL
-    assert await rig.runner.waiting_for(rig.attempt_id) == "PLAN"
-    await rig.runner.resume(rig.attempt_id)  # woken without a decision: stays paused
-    assert await rig.runner.waiting_for(rig.attempt_id) == "PLAN"
-    await approve(rig, ApprovalGate.PLAN)
-    await rig.runner.resume(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is S.AWAITING_FINAL_APPROVAL and att.manifest_sha256
-    assert rig.publisher.requests == []  # nothing is published before the final approval
-    await approve(rig, ApprovalGate.FINAL)
-    await rig.runner.resume(rig.attempt_id)
     assert await status(rig) is S.COMPLETED
+    att = await rig.deps.changes.get_attempt(rig.attempt_id)
+    assert att.manifest_sha256
     (request,) = rig.publisher.requests
     assert [(c.path, c.op.value) for c in request.changes] == [("app/greeting.py", "modify")]
     assert request.base_commit_sha == "c" * 40 and request.pull_request is not None
@@ -64,10 +48,8 @@ async def test_a_validation_failure_is_repaired_once_with_feedback(tmp_path: Any
         {"app/greeting.py": b"def greet():\n    return 'Goodbye'\n"},
     ]
     await rig.runner.start(rig.attempt_id)
-    await approve(rig, ApprovalGate.PLAN)
-    await rig.runner.resume(rig.attempt_id)
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is S.AWAITING_FINAL_APPROVAL and att.repair_count == 1
+    assert att.status is S.COMPLETED and att.repair_count == 1
     assert rig.agent.feedback[0] is None and "plan_scope" in str(rig.agent.feedback[1])
 
 
@@ -75,70 +57,17 @@ async def test_validation_failure_without_budget_fails_the_attempt(tmp_path: Any
     rig = await make_rig(tmp_path, max_repairs=0)
     rig.agent.edits = [{"app/greeting.py": b"x = 1\n", ".github/workflows/ci.yml": b"x"}]
     await rig.runner.start(rig.attempt_id)
-    await approve(rig, ApprovalGate.PLAN)
-    await rig.runner.resume(rig.attempt_id)
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
     assert att.status is S.FAILED and att.failure_code == "validation_failed"
     assert rig.publisher.requests == []
 
 
-async def test_a_rejected_plan_ends_the_workflow(tmp_path: Any) -> None:
-    rig = await make_rig(tmp_path)
-    await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.plan_sha256 is not None
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, att.plan_sha256, ApprovalDecision.REJECTED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
-    assert await status(rig) is S.REJECTED
-    assert [s.writable for s in rig.sandboxes.started] == [False]  # never implemented
-    ((_, text),) = rig.reporter.reports
-    assert "REJECTED at the plan approval gate" in text
-    assert "Reason: plan rejected by an operator (no rejection reason is recorded)\n" in text
-    assert "automatic policy" not in text and "Reason: rejected\n" not in text
-    assert "Retryable: no, an operator rejected" in text
-
-
-@pytest.mark.parametrize(
-    ("reason", "shown"),
-    [("wrong module, use billing/", "wrong module, use billing/")],
-    ids=["plain"],
-)  # fmt: skip
-async def test_an_operator_rejection_reason_is_shown_in_jira(
-    tmp_path: Any, reason: str, shown: str
+async def test_a_gate_entered_without_its_artifact_is_rejected_and_records_nothing(
+    tmp_path: Any,
 ) -> None:
-    rig = await make_rig(tmp_path)
-    await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.plan_sha256 is not None
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, att.plan_sha256, ApprovalDecision.REJECTED, "cli:op",
-        reason=reason,
-    )  # fmt: skip
-    await rig.runner.resume(rig.attempt_id)
-    ((_, text),) = rig.reporter.reports
-    assert "Reason: plan rejected by an operator\n" in text
-    assert f"Reason given by the operator: {shown}\n" in text
-    assert "no rejection reason is recorded" not in text
-    assert "Retryable: no, an operator rejected" in text
-
-
-async def test_an_operator_rejection_at_the_final_gate_names_that_gate(tmp_path: Any) -> None:
-    rig = await make_rig(tmp_path)
-    await rig.runner.start(rig.attempt_id)
-    await approve(rig, ApprovalGate.PLAN)
-    await rig.runner.resume(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.manifest_sha256 is not None
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.FINAL, att.manifest_sha256, ApprovalDecision.REJECTED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
-    assert await status(rig) is S.REJECTED and rig.publisher.requests == []
-    ((_, text),) = rig.reporter.reports
-    assert "REJECTED at the final approval gate" in text
-    assert "Reason: final change rejected by an operator" in text
+    rig = await make_rig(tmp_path)  # the attempt has not planned: nothing exists to approve
+    assert await CodeChangeSteps(rig.deps).gate(rig.attempt_id, "PLAN") is GateState.REJECTED
+    assert await rig.deps.changes.approvals(rig.attempt_id) == []
 
 
 async def test_a_profile_without_the_python_toolchain_blocks_the_attempt(tmp_path: Any) -> None:
@@ -184,9 +113,12 @@ class ScriptedSteps:
         self.outcomes = outcomes
         self.calls: list[str] = []
         self.gates: dict[str, GateState] = {"PLAN": GateState.APPROVED, "FINAL": GateState.APPROVED}
+        self.crash_in: str | None = None  # a step name that raises, as a dying worker would
 
     def _next(self, name: str) -> StepResult:
         self.calls.append(name)
+        if name == self.crash_in:
+            raise RuntimeError("worker died")
         return self.outcomes[name].pop(0)
 
     async def prepare(self, attempt_id: uuid.UUID) -> StepResult:
@@ -253,17 +185,28 @@ async def test_any_other_outcome_goes_to_cleanup(stop_at: str) -> None:
     assert stop_at in steps.calls and "report" not in steps.calls
 
 
-async def test_a_paused_workflow_resumes_in_a_new_process_from_the_checkpoint() -> None:
+async def test_a_half_run_workflow_continues_in_a_new_process_from_the_checkpoint() -> None:
     saver = MemorySaver()
     steps = ScriptedSteps(happy())
-    steps.gates["PLAN"] = GateState.PENDING
+    steps.crash_in = "implement"
+    attempt = uuid.uuid4()
+    with pytest.raises(RuntimeError, match="worker died"):
+        await WorkflowRunner(build_graph(steps, saver)).start(attempt)
+    assert steps.calls == ["prepare", "plan", "gate:PLAN", "implement"]
+    steps.crash_in = None
+    restarted = WorkflowRunner(build_graph(steps, saver))  # e.g. after a worker restart
+    await restarted.start(attempt)  # start on an existing thread continues, never re-runs
+    assert steps.calls.count("prepare") == 1 and steps.calls[-1] == "cleanup"
+
+
+async def test_start_on_a_finished_thread_runs_nothing_again() -> None:
+    saver = MemorySaver()
+    steps = ScriptedSteps(happy())
     attempt = uuid.uuid4()
     await WorkflowRunner(build_graph(steps, saver)).start(attempt)
-    assert steps.calls == ["prepare", "plan", "gate:PLAN"]
-    steps.gates["PLAN"] = GateState.APPROVED
-    restarted = WorkflowRunner(build_graph(steps, saver))  # e.g. after a worker restart
-    await restarted.start(attempt)  # start on an existing thread resumes, never re-runs
-    assert steps.calls.count("prepare") == 1 and steps.calls[-1] == "cleanup"
+    calls = list(steps.calls)
+    await WorkflowRunner(build_graph(steps, saver)).start(attempt)
+    assert steps.calls == calls
 
 
 async def test_validation_can_route_back_to_implementation() -> None:
@@ -281,8 +224,6 @@ async def test_validation_can_route_back_to_implementation() -> None:
 async def test_each_agent_run_is_indexed_under_its_attempt(tmp_path: Any) -> None:
     rig = await make_rig(tmp_path)
     await rig.runner.start(rig.attempt_id)
-    await approve(rig, ApprovalGate.PLAN)
-    await rig.runner.resume(rig.attempt_id)
     planning, implementation = rig.agent.threads
     assert planning.startswith(f"attempt:{rig.attempt_id}:planning:")
     assert implementation.startswith(f"attempt:{rig.attempt_id}:implementation:0:")
@@ -299,6 +240,6 @@ async def test_a_thread_index_failure_never_fails_the_phase(
 
     monkeypatch.setattr(rig.deps.changes, "record_agent_thread", unavailable)
     await rig.runner.start(rig.attempt_id)
-    assert await status(rig) is S.AWAITING_PLAN_APPROVAL
-    assert len(rig.agent.threads) == 1
+    assert await status(rig) is S.COMPLETED
+    assert len(rig.agent.threads) == 2
     assert await rig.deps.changes.agent_threads(rig.attempt_id) == []

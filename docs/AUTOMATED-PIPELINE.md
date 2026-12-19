@@ -1,6 +1,6 @@
 # Automated Jira-to-draft-PR pipeline
 
-An Ops user creates a Jira issue that names a repository. The platform plans, prepares dependencies, implements, validates, opens a **draft** pull request and comments on the issue. In development and test, `WORKFLOW_APPROVAL_MODE=automatic` can do that with no human step. In staging and production, when GitHub credentials are configured, a person must approve FINAL before any GitHub write. The only human decision after a draft exists is reviewing and merging it. Nothing is ever merged automatically.
+An Ops user creates a Jira issue that names a repository. The platform plans, prepares dependencies, implements, validates, opens a **draft** pull request and comments on the issue. It does that with no human step in every environment (owner decision, [ADR-025](decisions/ADR-025-fully-autonomous-no-manual-approval.md)). The only human decision after a draft exists is reviewing and merging it. Nothing is ever merged automatically.
 
 ## Flow
 
@@ -20,7 +20,7 @@ Jira issue_created ─► webhook Lambda (HMAC, dedupe) ─► intake job (Dynam
       With the "Add tests" checkbox: profile commands, tests must run and pass)
         ├─ FAILED ─► bounded repair (AGENT_MAX_REPAIR_CYCLES) ─► still failing ─► FAILED ─► Jira comment
         └─ BLOCKED (could not prove anything) ─► BLOCKED, no repair ─► Jira comment
-   ─► FINAL gate (automatic in development/test; manual in staging/production when GitHub is configured)
+   ─► FINAL gate (automatic policy, in every environment)
    ─► DELIVER: the FINAL check again, then create-only branch, commit, draft PR
       (unknown write outcome retries the job; never force-pushes)
    ─► REPORT: one Jira comment with repository, branch, draft PR URL, summary, checks
@@ -35,7 +35,7 @@ Gate decisions are recorded exactly like operator approvals: bound to the plan o
 | PLAN | the dependency request is invalid (URL, path, VCS, extras, markers, duplicates, over limit); a planned path is unsafe or protected (`.git`, `.github`, CI, secrets…); more files than the profile allows; without "Add tests", a test file in the plan; **with "Add tests", the profile defines no test command** |
 | FINAL | independent validation did not pass (without "Add tests": the static and compile checks); with "Add tests", no test command ran or a test command's outcome is not PASSED (a run that exited 0 without executing a test is BLOCKED); the manifest does not match the approved plan |
 
-`WORKFLOW_APPROVAL_MODE=manual` restores operator gates (`make change-approve` / `make change-reject`, which run `adlc changes approve|reject`). In staging and production with GitHub credentials configured, FINAL is manual even when the mode is `automatic`. The PLAN gate still follows the mode. `deliver` refuses to publish while the latest FINAL approval is missing or is `policy:automatic`. Worker startup logs `manual_final_approval_required` in that case. Development and test are unchanged. There is no `local` value of `APP_ENV`. `changes reject --reason TEXT` (optional, one line, at most 500 characters) records why; the Jira comment shows it as "Reason given by the operator: ...", otherwise "(no rejection reason is recorded)". The comment shows up to 500 characters of it; a multi-repository issue comment shows up to 300 per child, within that comment's detail budget.
+Both gates are always decided by the policy (owner decision, [ADR-025](decisions/ADR-025-fully-autonomous-no-manual-approval.md)): there is no manual mode, no variable that turns the policy off, and no person decides a gate in any environment. `deliver` still refuses to publish without a valid, unrevoked FINAL approval for the exact manifest hash, and `make change-revoke` is the operator kill switch for one approval. There is no `local` value of `APP_ENV`.
 
 ## What is checked independently (validation engine)
 
@@ -90,7 +90,6 @@ Every model call is recorded and priced from provider-reported usage. The worker
 Draft pull requests and the Jira comment need no switch: they happen whenever GitHub credentials and Jira REST are configured.
 
 ```env
-WORKFLOW_APPROVAL_MODE=automatic
 DEPENDENCY_INDEX_URL=https://pypi.org/simple
 DEPENDENCY_MAX_PACKAGES=60
 DEPENDENCY_MAX_BYTES=314572800
@@ -100,7 +99,7 @@ DEEP_AGENT_RUN_TIMEOUT_SECONDS=5400
 AGENT_MAX_REPAIR_CYCLES=2
 ```
 
-There is no switch that turns delivery or reporting off. When evaluating a new model or repository, set `WORKFLOW_APPROVAL_MODE=manual` and do not approve FINAL: nothing is published, and the attempt waits at the FINAL gate.
+There is no switch that turns delivery or reporting off. To evaluate a new model or repository without publishing, disable its repository mapping (`make repo-disable`) or run without a GitHub token in development; nothing waits for a person.
 
 ## Onboarding a repository (no registration, no redeploy)
 

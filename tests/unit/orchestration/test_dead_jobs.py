@@ -50,12 +50,12 @@ def recovery(changes: MemoryChanges, rec: Recorded, coordinator: Any = None) -> 
                            coordinator=coordinator)  # fmt: skip
 
 
-async def test_a_dead_resume_job_fails_its_attempt_once_and_reports_it() -> None:
+async def test_a_dead_job_fails_its_attempt_once_and_reports_it() -> None:
     changes, rec = MemoryChanges(), Recorded()
     req, attempt = await attempt_in(changes, S.IMPLEMENTING)
     hooks = recovery(changes, rec)
     for _ in range(2):  # the hook may run twice (worker + dispatcher): nothing changes twice
-        await hooks.resume_dead(dead("code_change.resume", attempt_id=attempt.id))
+        await hooks.end_attempt(attempt.id)
     after = await changes.service().get_attempt(attempt.id)
     assert after.status is S.FAILED and after.failure_code == DEAD_JOB_CODE
     request = await changes.service().get_request(req.id)
@@ -63,7 +63,6 @@ async def test_a_dead_resume_job_fails_its_attempt_once_and_reports_it() -> None
     assert rec.reported == [attempt.id, attempt.id]  # the once-per-attempt report dedupes
     # the active-attempt guard is released: a new attempt can start for the request
     assert (await changes.service().start_attempt(req.id)).id != attempt.id
-    await hooks.resume_dead(dead("code_change.resume"))  # a bad payload: nothing to end
 
 
 async def test_an_attempt_in_reporting_is_completed_through_the_report_step() -> None:
@@ -402,9 +401,7 @@ async def test_an_attempt_whose_retries_ran_out_on_the_rate_limit_fails_with_tha
     """The Jira note then says GitHub's rate limit stopped the run and when to try again."""
     changes, rec = MemoryChanges(), Recorded()
     _, attempt = await attempt_in(changes, S.IMPLEMENTING)
-    await recovery(changes, rec).resume_dead(
-        dead("code_change.resume", last_error, attempt_id=attempt.id)
-    )
+    await recovery(changes, rec).end_attempt(attempt.id, last_error)
     after = await changes.service().get_attempt(attempt.id)
     assert after.status is S.FAILED and after.failure_code == "github_rate_limited"
     assert rec.reported == [attempt.id]

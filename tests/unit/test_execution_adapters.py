@@ -24,7 +24,6 @@ from adlc.composition import (
     validation_engine,
 )
 from adlc.core.config import Settings
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
 from adlc.domain.changes.states import AttemptStatus
 from adlc.domain.dependencies.manifests import ManifestDiscoveryResult
 from adlc.domain.repositories.command_policy import CommandKind
@@ -502,13 +501,6 @@ async def test_a_second_adapter_runs_through_the_unchanged_workflow(tmp_path: Pa
 
     rig.sandboxes.start = recording  # type: ignore[method-assign]
     await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is AttemptStatus.AWAITING_PLAN_APPROVAL
-    assert att.plan_sha256 is not None
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, att.plan_sha256, ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
     assert [name for name, _ in deps.calls][:1] == ["discover"] and ("bundle", ()) in deps.calls
     assert ("merge", ()) in deps.calls

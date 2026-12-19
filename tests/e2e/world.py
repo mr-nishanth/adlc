@@ -131,7 +131,6 @@ def settings_document(
         "workspace_root": str(root / "workspaces"),
         "artifact_root": str(root / "artifacts"),
         "workspace_image": image,
-        "workflow_approval_mode": "manual",
         "llm_provider": "anthropic",
         "llm_model": MODEL,
         "anthropic_api_key": "sk-test-never-used",

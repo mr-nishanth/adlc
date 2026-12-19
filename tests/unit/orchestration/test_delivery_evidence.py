@@ -21,7 +21,7 @@ from adlc.execution.docker.process import ProcessResult
 from adlc.orchestration.steps import CodeChangeSteps
 from adlc.validation.schemas import CheckKind, ValidationReport
 from tests.support.result_frames import OTHER_NONCE, captured, focus, frame, honest
-from tests.support.workflow import FILES, GOOD, Rig, StubReader, make_rig
+from tests.support.workflow import FILES, GOOD, Rig, StubReader, make_rig, run_to_final_gate
 from tests.unit.execution.fakes import runs_tests
 
 S = AttemptStatus
@@ -46,7 +46,7 @@ def on_test(*results: Any) -> Any:
 
 
 async def automatic(tmp_path: Path, *results: Any, max_repairs: int = 1) -> Rig:
-    rig = await make_rig(tmp_path, approval_mode="automatic", max_repairs=max_repairs)
+    rig = await make_rig(tmp_path, max_repairs=max_repairs)
     rig.deps.runtime._runner.on_run = on_test(*results)  # type: ignore[attr-defined]
     return rig
 
@@ -186,18 +186,6 @@ async def test_a_stale_execution_image_ends_outdated_with_fix_first_advice(
 # ----- missing or invalid evidence never reaches the publisher -------------------------------
 
 
-async def awaiting_final(rig: Rig) -> Any:
-    await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, str(att.plan_sha256), ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is S.AWAITING_FINAL_APPROVAL
-    return att
-
-
 async def forge(rig: Rig, att: Any, mutate: Callable[[ValidationReport], ValidationReport]) -> str:
     """Point the attempt's manifest at a mutated copy of its own validation report."""
     scope = CodeChangeSteps._scope(att)
@@ -274,11 +262,11 @@ def _without_source_coverage(report: ValidationReport) -> ValidationReport:
     ],
     ids=["legacy_report", "unverified", "other_attempt", "other_changeset", "no_source_coverage"],
 )
-async def test_a_person_approving_ineligible_evidence_still_publishes_nothing(
+async def test_an_approval_of_ineligible_evidence_still_publishes_nothing(
     tmp_path: Path, mutate: Callable[[ValidationReport], ValidationReport], code: str
 ) -> None:
     rig = await make_rig(tmp_path, max_repairs=1)
-    att = await awaiting_final(rig)
+    att = await run_to_final_gate(rig)
     sha = await forge(rig, att, mutate)
     reasons = await CodeChangeSteps(rig.deps)._final_policy(
         await rig.deps.changes.get_attempt(att.id)
@@ -287,7 +275,9 @@ async def test_a_person_approving_ineligible_evidence_still_publishes_nothing(
     await rig.deps.changes.decide(
         att.id, ApprovalGate.FINAL, sha, ApprovalDecision.APPROVED, "cli:op"
     )
-    await rig.runner.resume(rig.attempt_id)
+    steps = CodeChangeSteps(rig.deps)  # an approval record exists; delivery re-checks the evidence
+    await steps.deliver(att.id)
+    await steps.cleanup(att.id)
     after = await rig.deps.changes.get_attempt(att.id)
     assert after.status is S.FAILED and after.failure_code == code
     assert rig.publisher.requests == []
@@ -320,9 +310,7 @@ async def test_a_source_change_no_passing_test_imports_is_blocked_without_repair
 ) -> None:
     # the only passing test file does not import the module the agent changes
     unlinked = {**FILES, "tests/test_existing.py": b"def test_other():\n    assert True\n"}
-    rig = await make_rig(
-        tmp_path, approval_mode="automatic", max_repairs=2, reader=StubReader(unlinked)
-    )
+    rig = await make_rig(tmp_path, max_repairs=2, reader=StubReader(unlinked))
     rig.deps.runtime._runner.on_run = on_test(honest)  # type: ignore[attr-defined]
     att = await run(rig)
     assert att.status is S.BLOCKED and att.failure_code == "source_change_unvalidated"

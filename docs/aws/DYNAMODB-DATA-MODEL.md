@@ -86,7 +86,7 @@ The webhook Lambda has no access. The result of a resolution is stored once as t
 | Attempt pointer | `ATTEMPT#<aid>` | `PTR` | - | Immutable `request_id`, `number`. Cache forever in-process |
 | Agent thread index | `ATTEMPT#<aid>` | `THREAD#<thread_id>` | - | `THREAD#attempt:<aid>:planning:9f3a1c2e` |
 | Active-attempt guard | `REQ#<rid>` | `ACTIVE#<repo>` | - | Exists while a non-terminal attempt exists for that repository (at most one live attempt per request and repository) |
-| Approval | `REQ#<rid>` | `APR#<aid>#<decided_at>#<approval_id>` | - | Append-only; optional `reason` (operator rejections only; absent = none) |
+| Approval | `REQ#<rid>` | `APR#<aid>#<decided_at>#<approval_id>` | - | Append-only; optional `reason` (kept for old rows; absent = none) |
 | Approval revocation | `APRX#<aid>` | `<approval_id>` | - | Create-only. Own partition so worker `DeleteItem` on `REQ#*` cannot remove it. A damaged seal still revokes |
 | Approval consumption | `APRU#<aid>` | `<approval_id>` | - | Create-only claim of one manifest. Same `DeleteItem` boundary as a revocation |
 | Multi-repo parent | `REQ#<rid>` | `PARENT` | - | One per request by construction; `declaration_json`, report lifecycle fields, `row_version` |
@@ -245,7 +245,6 @@ idempotent (conditional writes), so an overlap of the two paths changes nothing 
 | Kind | Hook |
 |---|---|
 | `code_change.intake` | No attempt: the request becomes BLOCKED and, when the hook blocked it (not a refusal, which reported itself), Jira gets one "could not start" comment with the code (report `intake-<rid>`). An attempt was started: as for resume. A multi-repository parent exists: it advances |
-| `code_change.resume` | The attempt becomes FAILED (`job_attempts_exhausted`), releasing its active guard, and is reported once (`attempt-<aid>`); REPORTING completes through the report step instead (its pull request exists). An old child attempt reports nothing alone |
 | `code_change.child` | Its attempt as above, then `Coordinator.child_finished` (the parent advances, finishes and reports once); a child without an attempt becomes FAILED and its parent advances |
 | `code_change.parent_report` | `Coordinator.settle_report`: the parent's report projection takes the durable report's state (POSTED -> SUCCEEDED, FAILED_PERMANENT -> PERMANENT_FAILURE, still pending -> RETRYABLE_FAILURE `report_delivery_pending`), so it never stays IN_PROGRESS |
 
@@ -319,8 +318,8 @@ attempt was started" while an attempt started meanwhile) is cancelled: FAILED_PE
   and tests a payload at exactly 358,400 bytes (stays in DynamoDB), one byte over (goes to S3), and
   states of 600 KB and 1.3 MB (offloaded, round-tripped, deleted with the thread).
 - `consistent_read` (keyword, default `False`): "Enable this when a different worker or process may
-  resume a thread immediately after a checkpoint is written". This applies to the resume job after
-  an approval, so `True`.
+  resume a thread immediately after a checkpoint is written". This applies to a retried job after
+  a crash (the checkpoint is read by another worker), so `True`.
 - The async methods are `run_in_executor` wrappers around boto3 (`saver.py:232-242, 296-319, 357-377,
   466-494, 519-529`): thread-pool I/O, fine at worker concurrency 2 to 32.
 - Implements `get_tuple`, `put`, `put_writes`, `list`, `delete_thread`, but not `delete_for_runs`,
@@ -334,7 +333,7 @@ attempt was started" while an attempt started meanwhile) is cancelled: FAILED_PE
 | Check | Result |
 |---|---|
 | Official `langgraph-checkpoint-conformance` 0.0.2 suite, `DynamoDBSaver` default and `consistent_read=True` | **Both FULL (5/5 base capabilities)**: put, put_writes, get_tuple, list (incl. metadata filters, before, limit), delete_thread; 2 passed in 2.3 s. Extended: copy_thread, delete_for_runs, prune "not implemented" |
-| Graph with `interrupt()` gate: `ainvoke` on saver instance A, `aget_state` + `Command(resume=True)` on a new instance B | Interrupt `{"awaiting": "plan_approval"}` seen by B, resume completed, 5 checkpoints, `adelete_thread` left 0 |
+| Graph with an `interrupt()` node (a LangGraph library check; the app itself has no interrupt): `ainvoke` on saver instance A, `aget_state` + `Command(resume=True)` on a new instance B | Interrupt seen by B, resume completed, 5 checkpoints, `adelete_thread` left 0 |
 | 600 KB state, no S3 offload | Failed: `ValidationException ... Item size has exceeded the maximum allowed size` |
 | 600 KB state, S3 offload to a Floci bucket | Passed (interrupt, resume, 600,000-byte value intact); `adelete_thread` also removed the S3 objects (0 left) |
 
@@ -495,7 +494,7 @@ never will with a 30-day TTL. The class can be switched with `UpdateTable` (AWS 
 **Point-in-time recovery and deletion protection** are set by the AWS Terraform stack
 (`infra/terraform/aws`, never applied to AWS); the local bootstrap does not enable them. Deletion protection has no charge and should be on for both production tables. Point-in-time recovery is
 charged per GB-month of table size: worth it for `adlc-app` (the only copy of requests, attempts and the
-ledger), optional for `adlc-checkpoints` (30-day TTL; re-creatable only for finished attempts: an attempt paused at an approval gate cannot resume without its checkpoint and fails with `checkpoint_expired`).
+ledger), optional for `adlc-checkpoints` (30-day TTL; re-creatable: a retried job without its checkpoint starts the graph afresh).
 
 **Indexes: three, each serving real queries.** GSI1: U3 (cost report by issue: issue key -> request ids). GSI2: recent attempts and Jira
 reports. GSI3: the outbox relay and the sweep (J8). Merging GSI2 into GSI1 would not

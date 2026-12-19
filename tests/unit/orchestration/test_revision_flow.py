@@ -7,6 +7,7 @@ failure without a push, revoked GitHub access, a head that changes, concurrency,
 budget, crash recovery, duplicate events, and the human approval boundary."""
 
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,10 @@ import pytest
 from adlc.agents.coding.configuration import StoryContext
 from adlc.agents.coding.prompts import implementation_task, planning_task
 from adlc.agents.coding.schemas import ImplementationPlan
+from adlc.application.artifacts.hashing import load_verified, store_model
+from adlc.application.artifacts.models import ArtifactKind
 from adlc.application.delivery.errors import DeliveryError
+from adlc.application.delivery.manifest import DeliveryManifest
 from adlc.application.git_providers.delivery import (
     DeliveryOutcome,
     DeliveryReceipt,
@@ -30,12 +34,13 @@ from adlc.application.jira.errors import (
 )
 from adlc.application.jira.models import JiraIssue
 from adlc.application.jobs.queue import Job, JobFailedError, JobRetryableError
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.models import AUTOMATIC_ACTOR, ApprovalDecision, ApprovalGate
 from adlc.domain.changes.revisions import Revision, RevisionStatus
 from adlc.domain.changes.states import AttemptStatus
 from adlc.orchestration.dead_jobs import AttemptRecovery
 from adlc.orchestration.revision import REVISE, ReviseHandler
 from adlc.orchestration.steps import CodeChangeSteps
+from adlc.validation.schemas import Decision, ValidationReport
 from tests.support.revisions import (
     ALLOWED,
     ASSIGNEE,
@@ -144,8 +149,8 @@ async def delivered(
     **kw: Any,
 ) -> Ctx:
     """The first attempt delivered (automatic gates), then `then` applied to the step
-    dependencies for the revision (for example manual gates)."""
-    rig = await make_rig(tmp_path, approval_mode="automatic", **kw)
+    dependencies for the revision."""
+    rig = await make_rig(tmp_path, **kw)
     rig.deps.jira = TypedJira(issue_type)
     store, reporter, agent, publisher = (
         MemoryRevisionStore(), RecordingReporter(), RevisionAgent(), RevisionPublisher()
@@ -496,10 +501,23 @@ async def test_an_edited_comment_is_refused_and_never_runs(tmp_path: Path) -> No
 # ----- concurrency, budget, recovery, duplicates ---------------------------------------------
 
 
+async def crash_on_start(ctx: Ctx) -> Revision:
+    """A revision whose worker died right after its attempt started: the attempt stays active."""
+
+    async def die(attempt_id: uuid.UUID) -> Any:
+        raise RuntimeError("worker died")
+
+    ctx.handler._start = die
+    revision = ctx.store.add(ctx.request_id)
+    with pytest.raises(RuntimeError):
+        await ctx.handler(ctx.job(revision))
+    assert (await ctx.stored(revision)).status is R.REVISION_RUNNING
+    return revision
+
+
 async def test_a_second_request_while_one_runs_is_refused(tmp_path: Path) -> None:
-    ctx = await delivered(tmp_path, then={"approval_mode": "manual"})
-    first = await ctx.revise("20001")  # pauses at the plan gate: its attempt stays active
-    assert first.status is R.REVISION_RUNNING
+    ctx = await delivered(tmp_path)
+    await crash_on_start(ctx)
     second = await ctx.revise("20002")
     assert second.status is R.REVISION_REJECTED and second.reason == "revision_already_running"
     assert len(await ctx.attempts()) == 2
@@ -557,9 +575,8 @@ async def test_a_crash_after_the_attempt_started_resumes_it_and_never_starts_ano
 
 
 async def test_a_dead_job_after_the_attempt_started_ends_and_reports_it(tmp_path: Path) -> None:
-    ctx = await delivered(tmp_path, then={"approval_mode": "manual"})
-    revision = await ctx.revise()
-    assert revision.status is R.REVISION_RUNNING
+    ctx = await delivered(tmp_path)
+    revision = await crash_on_start(ctx)
     await ctx.handler.on_dead(ctx.job(revision, attempts=3, last_error="boom"))
     stored = await ctx.stored(revision)
     assert stored.status is R.REVISION_FAILED
@@ -578,23 +595,39 @@ async def test_a_duplicate_job_for_a_finished_revision_changes_nothing(tmp_path:
     assert len(await ctx.attempts()) == 2
 
 
-# ----- the human approval boundary ----------------------------------------------------------
+# ----- the automatic gates ---------------------------------------------------------------------
 
 
-async def test_the_final_approval_gate_still_holds_a_revision(tmp_path: Path) -> None:
-    """Staging/production with delivery on: FINAL needs a person; a revision is no exception."""
-    ctx = await delivered(tmp_path, then={"manual_final_approval": True})
+async def test_a_revision_passes_both_automatic_gates_and_updates_the_same_pull_request(
+    tmp_path: Path,
+) -> None:
+    """No person decides: the policy records PLAN and FINAL for the revision attempt like for the
+    first one, and the delivery guard lets exactly one update reach the existing pull request."""
+    ctx = await delivered(tmp_path)
     revision = await ctx.revise()
     _, second = await ctx.attempts()
-    assert second.status is S.AWAITING_FINAL_APPROVAL and ctx.publisher.updates == []
-    assert (await ctx.stored(revision)).status is R.REVISION_VALIDATING
-    await ctx.rig.deps.changes.decide(
-        second.id, ApprovalGate.FINAL, str(second.manifest_sha256), ApprovalDecision.APPROVED,
-        "operator:alice",
-    )  # fmt: skip
-    await ctx.rig.runner.resume(second.id)
-    assert (await ctx.stored(revision)).status is R.REVISION_DELIVERED
-    assert len(ctx.publisher.updates) == 1
+    assert (
+        second.status is S.COMPLETED and (await ctx.stored(revision)).status is R.REVISION_DELIVERED
+    )
+    approvals = await ctx.rig.deps.changes.approvals(second.id)
+    assert [(a.gate, a.actor) for a in approvals] == [
+        (ApprovalGate.PLAN, AUTOMATIC_ACTOR),
+        (ApprovalGate.FINAL, AUTOMATIC_ACTOR),
+    ]
+    assert len(ctx.publisher.updates) == 1 and len(ctx.publisher.requests) == 1
+
+
+def before_delivery(
+    monkeypatch: pytest.MonkeyPatch, action: Callable[[uuid.UUID], Awaitable[None]]
+) -> None:
+    """Run `action` between the FINAL gate and the delivery step, as a concurrent change would."""
+    real = CodeChangeSteps.deliver
+
+    async def deliver(self: CodeChangeSteps, attempt_id: uuid.UUID) -> Any:
+        await action(attempt_id)
+        return await real(self, attempt_id)
+
+    monkeypatch.setattr(CodeChangeSteps, "deliver", deliver)
 
 
 async def test_a_stale_parent_is_refused_before_any_model_run(tmp_path: Path) -> None:
@@ -630,18 +663,6 @@ async def test_start_attempt_refuses_a_parent_that_is_not_the_newest_delivery(
         await ctx.rig.deps.changes.start_attempt(ctx.request_id, revision=old)
 
 
-async def paused_at_final(tmp_path: Path) -> tuple[Ctx, Revision, Any]:
-    ctx = await delivered(tmp_path, then={"manual_final_approval": True})
-    revision = await ctx.revise()
-    _, second = await ctx.attempts()
-    assert second.status is S.AWAITING_FINAL_APPROVAL
-    await ctx.rig.deps.changes.decide(
-        second.id, ApprovalGate.FINAL, str(second.manifest_sha256), ApprovalDecision.APPROVED,
-        "operator:alice",
-    )  # fmt: skip
-    return ctx, revision, second
-
-
 @pytest.mark.parametrize(
     ("change", "code", "final"),
     [
@@ -653,10 +674,24 @@ async def paused_at_final(tmp_path: Path) -> tuple[Ctx, Revision, Any]:
     ],
 )
 async def test_author_and_pr_are_rechecked_right_before_the_push(
-    tmp_path: Path, change: str, code: str, final: RevisionStatus
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str, code: str, final: RevisionStatus
 ) -> None:
-    """Security review L4: a revision held at a gate is re-checked before any GitHub write."""
-    ctx, revision, second = await paused_at_final(tmp_path)
+    """Security review L4: a revision is re-checked right before any GitHub write."""
+    ctx = await delivered(tmp_path)
+
+    async def change_world(_: uuid.UUID) -> None:
+        mutate(ctx, change)
+
+    before_delivery(monkeypatch, change_world)
+    revision = await ctx.revise()
+    _, second = await ctx.attempts()
+    assert (await ctx.stored(revision)).status is final
+    after = await ctx.rig.deps.changes.get_attempt(second.id)
+    assert after.status is S.FAILED and after.failure_code == code
+    assert ctx.publisher.updates == []  # nothing written to GitHub
+
+
+def mutate(ctx: Ctx, change: str) -> None:
     if change == "author_removed":  # reassigned and reported by someone else meanwhile
         ctx.comments.reporter, ctx.comments.assignee = "557058:new-reporter", None
     elif change == "comment_deleted":
@@ -667,18 +702,20 @@ async def test_author_and_pr_are_rechecked_right_before_the_push(
         ctx.prs.state = replace(ctx.prs.state, state="closed")
     else:
         ctx.prs.state = replace(ctx.prs.state, head_sha="9" * 40)
-    await ctx.rig.runner.resume(second.id)
-    after = await ctx.rig.deps.changes.get_attempt(second.id)
-    assert after.status is S.FAILED and after.failure_code == code
-    assert ctx.publisher.updates == []  # nothing written to GitHub
-    assert (await ctx.stored(revision)).status is final
 
 
-async def test_a_transient_error_in_the_push_recheck_retries_the_job(tmp_path: Path) -> None:
-    ctx, _, second = await paused_at_final(tmp_path)
-    ctx.comments.error = JiraServiceUnavailableError()
+async def test_a_transient_error_in_the_push_recheck_retries_the_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx = await delivered(tmp_path)
+
+    async def jira_down(_: uuid.UUID) -> None:
+        ctx.comments.error = JiraServiceUnavailableError()
+
+    before_delivery(monkeypatch, jira_down)
     with pytest.raises(JobRetryableError):
-        await ctx.rig.runner.resume(second.id)
+        await ctx.revise()
+    _, second = await ctx.attempts()
     assert (await ctx.rig.deps.changes.get_attempt(second.id)).status is S.DELIVERING
     assert ctx.publisher.updates == []
 
@@ -722,40 +759,56 @@ async def test_a_blocked_revision_leaves_the_pull_request_untouched_and_spends_n
     assert "validation_failed" not in text
 
 
-async def test_a_revision_never_pushes_a_report_that_did_not_pass(tmp_path: Path) -> None:
-    """Defence in depth: even a manifest that names a BLOCKED report, approved by a person, is
-    refused before any GitHub write (a revision builds no pull request body, so the publish
-    step checks the report itself)."""
-    from adlc.application.artifacts.hashing import load_verified, store_model
-    from adlc.application.artifacts.models import ArtifactKind
-    from adlc.application.delivery.manifest import DeliveryManifest
-    from adlc.validation.schemas import Decision, ValidationReport
+def forge_before_delivery(
+    ctx: Ctx,
+    monkeypatch: pytest.MonkeyPatch,
+    mutate: Callable[[ValidationReport], ValidationReport],
+) -> None:
+    """Between the FINAL gate and delivery the revision's manifest is pointed at a mutated copy
+    of its own validation report and a FINAL approval is recorded for that forged manifest."""
 
-    ctx, revision, second = await paused_at_final(tmp_path)
-    scope = CodeChangeSteps._scope(second)
-    artifacts = ctx.rig.artifacts
-    manifest = await load_verified(
-        artifacts, scope, str(second.manifest_ref), str(second.manifest_sha256), DeliveryManifest
+    async def forge(attempt_id: uuid.UUID) -> None:
+        attempt = await ctx.rig.deps.changes.get_attempt(attempt_id)
+        scope, artifacts = CodeChangeSteps._scope(attempt), ctx.rig.artifacts
+        manifest = await load_verified(
+            artifacts, scope, str(attempt.manifest_ref), str(attempt.manifest_sha256),
+            DeliveryManifest,
+        )  # fmt: skip
+        real = await load_verified(
+            artifacts, scope, manifest.validation_report_ref, manifest.validation_report_sha256,
+            ValidationReport,
+        )  # fmt: skip
+        stored = await store_model(artifacts, scope, ArtifactKind.VALIDATION_REPORT, mutate(real))
+        forged = await store_model(
+            artifacts, scope, ArtifactKind.DELIVERY_MANIFEST,
+            manifest.model_copy(
+                update={
+                    "validation_report_ref": stored.ref,
+                    "validation_report_sha256": stored.sha256,
+                }
+            ),
+        )  # fmt: skip
+        ctx.rig.changes.force(attempt.id, manifest_ref=forged.ref, manifest_sha256=forged.sha256)
+        await ctx.rig.deps.changes.decide(
+            attempt.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED,
+            "operator:alice",
+        )  # fmt: skip
+
+    before_delivery(monkeypatch, forge)
+
+
+async def test_a_revision_never_pushes_a_report_that_did_not_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Defence in depth: even a manifest that names a BLOCKED report, with an approval recorded
+    for it, is refused before any GitHub write (a revision builds no pull request body, so the
+    publish step checks the report itself)."""
+    ctx = await delivered(tmp_path)
+    forge_before_delivery(
+        ctx, monkeypatch, lambda report: report.model_copy(update={"decision": Decision.BLOCKED})
     )
-    real = await load_verified(
-        artifacts, scope, manifest.validation_report_ref, manifest.validation_report_sha256,
-        ValidationReport,
-    )  # fmt: skip
-    blocked = await store_model(
-        artifacts, scope, ArtifactKind.VALIDATION_REPORT,
-        real.model_copy(update={"decision": Decision.BLOCKED}),
-    )  # fmt: skip
-    forged = await store_model(
-        artifacts, scope, ArtifactKind.DELIVERY_MANIFEST,
-        manifest.model_copy(
-            update={"validation_report_ref": blocked.ref, "validation_report_sha256": blocked.sha256}
-        ),
-    )  # fmt: skip
-    ctx.rig.changes.force(second.id, manifest_ref=forged.ref, manifest_sha256=forged.sha256)
-    await ctx.rig.deps.changes.decide(
-        second.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED, "operator:alice"
-    )
-    await ctx.rig.runner.resume(second.id)
+    revision = await ctx.revise()
+    _, second = await ctx.attempts()
     after = await ctx.rig.deps.changes.get_attempt(second.id)
     assert after.status is S.FAILED and after.failure_code == "validation_not_passed"
     assert ctx.publisher.updates == []  # nothing written to GitHub
@@ -763,44 +816,24 @@ async def test_a_revision_never_pushes_a_report_that_did_not_pass(tmp_path: Path
 
 
 async def test_a_revision_whose_report_lacks_verified_evidence_is_never_pushed(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The shared delivery eligibility rule also guards revisions: a PASSED report of the
     revision attempt without verified platform test evidence (an older worker's report) is
-    refused before any GitHub write, even with a person's FINAL approval."""
-    from adlc.application.artifacts.hashing import load_verified, store_model
-    from adlc.application.artifacts.models import ArtifactKind
-    from adlc.application.delivery.manifest import DeliveryManifest
-    from adlc.validation.schemas import ValidationReport
-
-    ctx, revision, second = await paused_at_final(tmp_path)
-    scope = CodeChangeSteps._scope(second)
-    artifacts = ctx.rig.artifacts
-    manifest = await load_verified(
-        artifacts, scope, str(second.manifest_ref), str(second.manifest_sha256), DeliveryManifest
-    )
-    real = await load_verified(
-        artifacts, scope, manifest.validation_report_ref, manifest.validation_report_sha256,
-        ValidationReport,
-    )  # fmt: skip
-    legacy = real.model_copy(
-        update={
-            "evidence_version": 0,
-            "commands": [c.model_copy(update={"evidence": None}) for c in real.commands],
-        }
-    )
-    stored = await store_model(artifacts, scope, ArtifactKind.VALIDATION_REPORT, legacy)
-    forged = await store_model(
-        artifacts, scope, ArtifactKind.DELIVERY_MANIFEST,
-        manifest.model_copy(
-            update={"validation_report_ref": stored.ref, "validation_report_sha256": stored.sha256}
+    refused before any GitHub write, even with a FINAL approval recorded for it."""
+    ctx = await delivered(tmp_path)
+    forge_before_delivery(
+        ctx,
+        monkeypatch,
+        lambda report: report.model_copy(
+            update={
+                "evidence_version": 0,
+                "commands": [c.model_copy(update={"evidence": None}) for c in report.commands],
+            }
         ),
-    )  # fmt: skip
-    ctx.rig.changes.force(second.id, manifest_ref=forged.ref, manifest_sha256=forged.sha256)
-    await ctx.rig.deps.changes.decide(
-        second.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED, "operator:alice"
     )
-    await ctx.rig.runner.resume(second.id)
+    revision = await ctx.revise()
+    _, second = await ctx.attempts()
     after = await ctx.rig.deps.changes.get_attempt(second.id)
     assert after.status is S.FAILED and after.failure_code == "validation_evidence_missing"
     assert ctx.publisher.updates == []

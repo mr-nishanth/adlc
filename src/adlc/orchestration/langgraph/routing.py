@@ -14,18 +14,6 @@ def after(expected: str, nxt: str) -> Callable[[WorkflowState], str]:
     return route
 
 
-def after_gate(gate: str, approved: str, nxt: str) -> Callable[[WorkflowState], str]:
-    """Approved: go on. Still pending after a wake-up: this gate again. Anything else: STOP."""
-
-    def route(state: WorkflowState) -> str:
-        status = state.get("status")
-        if status == approved:
-            return nxt
-        return gate if status == approved.replace("_APPROVED", "_PENDING") else STOP
-
-    return route
-
-
 def after_validate(state: WorkflowState) -> str:
     status = state.get("status")
     if status == "AWAITING_FINAL_APPROVAL":

@@ -18,11 +18,7 @@ def open_change_service(settings: Settings, uow: UowFactory) -> CodeChangeServic
         raw = secret.get_secret_value().encode()
         if len(raw) < 32:
             raise ConfigurationError("APPROVAL_SIGNING_KEY must be at least 32 bytes")
-        authority = ApprovalAuthority(
-            raw,
-            ttl=timedelta(seconds=settings.approval_ttl_seconds),
-            extra_actors=settings.approval_authorized_actors,
-        )
+        authority = ApprovalAuthority(raw, ttl=timedelta(seconds=settings.approval_ttl_seconds))
     if settings.approval_seal_required() and authority is None:
         raise ConfigurationError(
             "APPROVAL_SIGNING_KEY is required when APP_ENV is staging or production, "

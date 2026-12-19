@@ -94,7 +94,7 @@ with in-process capture: code running inside pytest can read the nonce and the p
 from memory and forge a frame, rewrite reports through hooks, or assert nothing. A verified frame is
 therefore recorded as attestation `in_process`: evidence of an honest run, not proof against a
 hostile change. The authoritative controls for deliberate forgery stay the static rules (including
-the tamper-risk check), the hash-bound FINAL gate (manual for staging/production delivery) and
+the tamper-risk check), the hash-bound automatic FINAL gate and
 draft-PR review. Both known forgeries are pinned by tests
 (`tests/integration/test_result_capture_docker.py`, `tests/unit/validation/test_launcher_runs.py`).
 

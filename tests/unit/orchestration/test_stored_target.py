@@ -27,9 +27,9 @@ from adlc.application.git_providers.delivery import (
 from adlc.application.git_providers.ports import RepositoryAccessError
 from adlc.application.jira.models import JiraIssue, JiraRichText
 from adlc.application.workspaces.errors import BaselineError
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
 from adlc.domain.changes.states import AttemptStatus
 from adlc.domain.repositories.templates import BUILTIN_PROFILE_KEY
+from adlc.orchestration.langgraph.ports import GateState
 from adlc.orchestration.steps import CodeChangeSteps, TransientStepError
 from adlc.orchestration.transient import transient_cause
 from tests.support import workflow
@@ -94,7 +94,7 @@ async def run(rig: Any) -> AttemptStatus:
 
 
 async def test_every_step_uses_the_stored_target_and_nothing_else(tmp_path: Path) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     rig.deps.jira = EditedStoryJira()  # edited after intake: never re-read for the target
     assert await run(rig) is S.COMPLETED
     attempt = await rig.deps.changes.get_attempt(rig.attempt_id)
@@ -114,7 +114,7 @@ async def test_every_step_uses_the_stored_target_and_nothing_else(tmp_path: Path
 async def test_an_attempt_without_a_stored_target_fails_closed(tmp_path: Path) -> None:
     """No stored target (no fallback to anything else): the attempt stops before any baseline
     read, with a fixed code, and nothing is published."""
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     state = rig.changes.state
     state.attempts[rig.attempt_id] = replace(state.attempts[rig.attempt_id], target=None)
     assert await run(rig) in (S.BLOCKED, S.FAILED)
@@ -125,7 +125,7 @@ async def test_an_attempt_without_a_stored_target_fails_closed(tmp_path: Path) -
 
 
 async def test_the_agent_and_its_tools_cannot_name_a_repository(tmp_path: Path) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     assert await run(rig) is S.COMPLETED
     story = rig.agent.stories[0]
     for task in (planning_task(story), implementation_task(story, workflow.PLAN)):
@@ -160,7 +160,7 @@ async def test_the_agent_and_its_tools_cannot_name_a_repository(tmp_path: Path) 
 async def test_a_grant_revoked_before_the_baseline_stops_without_a_workspace(
     tmp_path: Path,
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic", reader=RevocableReader(revoked=True))
+    rig = await make_rig(tmp_path, reader=RevocableReader(revoked=True))
     assert await run(rig) is S.FAILED
     attempt = await rig.deps.changes.get_attempt(rig.attempt_id)
     assert attempt.failure_code == "repository_operation_not_authorized"
@@ -173,21 +173,17 @@ async def test_a_grant_revoked_before_the_baseline_stops_without_a_workspace(
 
 async def test_a_grant_revoked_before_publishing_reaches_no_publisher(tmp_path: Path) -> None:
     reader = RevocableReader()
-    rig = await make_rig(
-        tmp_path, approval_mode="automatic", manual_final_approval=True, reader=reader
-    )
-    assert await run(rig) is S.AWAITING_FINAL_APPROVAL
-    attempt = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert attempt.manifest_sha256
+    rig = await make_rig(tmp_path, reader=reader)
+    steps, attempt_id = CodeChangeSteps(rig.deps), rig.attempt_id
+    await steps.prepare(attempt_id)
+    await steps.plan(attempt_id)
+    assert await steps.gate(attempt_id, "PLAN") is GateState.APPROVED
+    await steps.implement(attempt_id, None)
+    await steps.validate(attempt_id)
+    assert await steps.gate(attempt_id, "FINAL") is GateState.APPROVED
     reader.revoked = True  # removed from the token's selected repositories meanwhile
-    await rig.deps.changes.decide(
-        attempt.id,
-        ApprovalGate.FINAL,
-        attempt.manifest_sha256,
-        ApprovalDecision.APPROVED,
-        "cli:operator",
-    )
-    await rig.runner.resume(rig.attempt_id)
+    await steps.deliver(attempt_id)
+    await steps.cleanup(attempt_id)
     attempt = await rig.deps.changes.get_attempt(rig.attempt_id)
     assert attempt.status is S.FAILED
     assert attempt.failure_code == "repository_operation_not_authorized"
@@ -206,7 +202,7 @@ async def test_a_grant_revoked_before_publishing_reaches_no_publisher(tmp_path: 
 async def test_a_missing_write_permission_is_terminal_and_names_the_permission(
     tmp_path: Path, operation: str, line: str
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     refusing = RefusingPublisher(
         "github_required_permission_missing", operation, branch=operation == "pull_requests"
     )
@@ -221,7 +217,7 @@ async def test_a_missing_write_permission_is_terminal_and_names_the_permission(
 
 
 async def test_a_rate_limited_publish_is_retried_not_failed(tmp_path: Path) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     rig.deps.publishers.register("github", RefusingPublisher("github_rate_limited", branch=False))
     with pytest.raises(TransientStepError):
         await run(rig)
@@ -290,7 +286,7 @@ async def test_a_target_that_is_not_the_attempts_repository_is_refused() -> None
 async def test_a_failure_after_the_branch_was_pushed_names_the_branch(
     tmp_path: Path, code: str
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     refusing = RefusingPublisher(code, branch=True)
     rig.deps.publishers.register("github", refusing)
     assert await run(rig) is S.FAILED
@@ -308,7 +304,7 @@ async def test_a_branch_pushed_by_an_earlier_delivery_run_is_still_named(tmp_pat
     from adlc.application.artifacts.models import ArtifactKind, ArtifactScope
     from adlc.orchestration.steps import DeliveryResultDoc
 
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     att = await rig.deps.changes.get_attempt(rig.attempt_id)
     earlier = DeliveryResultDoc(outcome="GITHUB_BRANCH_PUBLISHED", branch="adlc/earlier-run")
     await rig.artifacts.put(
@@ -324,7 +320,7 @@ async def test_a_branch_pushed_by_an_earlier_delivery_run_is_still_named(tmp_pat
 
 
 async def test_a_failure_before_any_branch_still_says_no_branch_exists(tmp_path: Path) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     rig.deps.publishers.register(
         "github", RefusingPublisher("repository_operation_not_authorized", branch=False)
     )
@@ -340,7 +336,7 @@ async def test_the_minimal_report_also_names_the_branch(
         raise ArtifactIntegrityError("artifact_hash_mismatch")
 
     monkeypatch.setattr(CodeChangeSteps, "_failure_text", unreadable)
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     refusing = RefusingPublisher("pull_request_rejected", branch=True)
     rig.deps.publishers.register("github", refusing)
     assert await run(rig) is S.FAILED

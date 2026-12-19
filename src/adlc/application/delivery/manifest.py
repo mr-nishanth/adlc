@@ -1,4 +1,4 @@
-"""The delivery manifest: what the operator approves at the final gate (by its hash) and what the
+"""The delivery manifest: what the automatic final gate approves (by its hash) and what the
 delivery step re-verifies before any write to the hosted repository."""
 
 from datetime import datetime

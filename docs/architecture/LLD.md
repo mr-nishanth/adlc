@@ -62,7 +62,7 @@ src/adlc/
   orchestration/
     langgraph/            graph.py, nodes.py, routing.py, state.py, runner.py, checkpointer.py, ports.py
     steps.py              CodeChangeSteps: the logic of every workflow node
-    intake.py             job handlers: intake, resume, child, parent_report
+    intake.py             job handlers: intake, child, parent_report
     dead_jobs.py          AttemptRecovery (dead-job hooks)
     revision.py, repair.py, transient.py, browser.py  review revisions, repair feedback, transient errors, browser sessions
   agents/coding/          the one Deep Agent: agent.py, configuration.py, prompts.py, schemas.py, tools.py, untrusted.py
@@ -272,7 +272,7 @@ Attempt items carry the ADR-022 fields (absent = None): `parent_attempt_id`, `re
 |---|---|
 | `DELIVERY#<id>` | processing the same webhook delivery twice |
 | `JIRAISSUE#<id>/GUARD` | two requests for one issue (permanent) |
-| `JOBKEY#<dedupe_key>/GUARD` | two jobs for one logical step: `code_change.intake:<rid>`, `code_change.resume:<aid>:<approval_id>`, `code_change.child:<cid>:<runs>`, `code_change.parent_report:<pid>:<round>` |
+| `JOBKEY#<dedupe_key>/GUARD` | two jobs for one logical step: `code_change.intake:<rid>`, `code_change.child:<cid>:<runs>`, `code_change.parent_report:<pid>:<round>` |
 | `REQ#<rid>/ACTIVE#<repo_id>` | two live attempts for one request and repository |
 | `JIRACOMMENT#<comment_id>/GUARD` | one revision per Jira comment, ever; a redelivered body that differs is a recorded conflict (an edited comment is refused by the worker: `revision_comment_edited`) |
 | `REQ#<rid>/REVSLOT#<n>` | two revisions with one number; the slots are the durable revision count (`AGENT_MAX_REVIEW_REVISIONS`); start and release are transactions over slot and record, so exactly one wins |
@@ -346,7 +346,6 @@ Messages reach the DLQ only through `maxReceiveCount` (malformed body, unknown j
 | Kind | Producer | Dedupe key | Handler | Dead hook |
 |---|---|---|---|---|
 | `code_change.intake` | webhook Lambda transaction | `code_change.intake:<rid>` | `IntakeHandler` (`orchestration/intake.py:58-135`) | `IntakeHandler.on_dead` (`intake.py:137-181`) |
-| `code_change.resume` | CLI `changes approve` / `reject` | `code_change.resume:<aid>:<approval_id>` (`cli/operations.py:216-220`) | `ResumeHandler` (`intake.py:305-382`) | `AttemptRecovery.resume_dead` (`orchestration/dead_jobs.py:111`) |
 | `code_change.child` | `Coordinator.advance` | `code_change.child:<cid>:<runs>` (`application/multirepo/coordinator.py:313-316`) | `ChildHandler` (`intake.py:243-284`) | `AttemptRecovery.child_dead` (`composition.py:655`) |
 | `code_change.revise` (ADR-022) | webhook Lambda transaction | `code_change.revise:<revision_id>` | `ReviseHandler` (`orchestration/revision.py`) | `ReviseHandler.on_dead`: ends a started attempt through `AttemptRecovery`, else `REVISION_REJECTED` `revision_job_failed` with a reply |
 | `code_change.parent_report` | `Coordinator.report` | `code_change.parent_report:<pid>:<round>` (`coordinator.py:384-387`) | `ParentReportHandler` (`intake.py:287-302`) | `parent_report_dead` -> `settle_report` (`composition.py:667-677`) |
@@ -385,21 +384,19 @@ State: `{attempt_id: str, status?: str, feedback?: str | None, failure_code?: st
 | `START -> prepare` | always | `graph.py:33` |
 | `prepare -> plan` | status `PLANNING`, else `cleanup` | `graph.py:34` |
 | `plan -> plan_gate` | status `AWAITING_PLAN_APPROVAL`, else `cleanup` | `graph.py:35-37` |
-| `plan_gate -> implement` | `PLAN_APPROVED`, else `cleanup` | `graph.py`; `routing.py` `after_gate` |
-| `plan_gate -> plan_gate` | `PLAN_PENDING` (woken up, still undecided) | same |
+| `plan_gate -> implement` | `PLAN_APPROVED`, else `cleanup` | `graph.py`; `routing.py` `after` |
 | `implement -> validate` | `VALIDATING`, else `cleanup` | `graph.py:39` |
 | `validate -> implement` | `IMPLEMENTING` (repair) | `graph.py:40`; `routing.py:17-23` |
 | `validate -> final_gate` | `AWAITING_FINAL_APPROVAL` | same |
 | `validate -> cleanup` | otherwise | same |
-| `final_gate -> deliver` | `FINAL_APPROVED`, else `cleanup` | `graph.py`; `routing.py` `after_gate` |
-| `final_gate -> final_gate` | `FINAL_PENDING` (woken up, still undecided) | same |
+| `final_gate -> deliver` | `FINAL_APPROVED`, else `cleanup` | `graph.py`; `routing.py` `after` |
 | `deliver -> report` | `REPORTING`, else `cleanup` | `graph.py:42` |
 | `report -> cleanup` | always | `graph.py:43` |
 | `cleanup -> END` | always | `graph.py:44` |
 
-Nodes are thin adapters over `WorkflowSteps` (`orchestration/langgraph/nodes.py:1-65`). Gate nodes call `steps.gate`: approved returns `<GATE>_APPROVED`, rejected returns `REJECTED`, pending calls `interrupt({"attempt_id", "awaiting": gate})` once and returns `<GATE>_PENDING`, which routes back to the same gate node. The resume value is only a wake-up; every entry of the gate node re-reads the decision from DynamoDB, so a stale or duplicate wake-up never approves.
+Nodes are thin adapters over `WorkflowSteps` (`orchestration/langgraph/nodes.py`). Gate nodes call `steps.gate`: approved returns `<GATE>_APPROVED`, rejected returns `REJECTED`. The gate decides at once through the automatic policy; nothing pauses or waits (ADR-025). The decision is read from DynamoDB on every entry of the gate node.
 
-Runner (`orchestration/langgraph/runner.py:11-42`): thread `attempt:<aid>`; `start` on an existing thread (finished, half-run or waiting) continues it with `ainvoke(None)` instead of running twice; `resume` sends `Command(resume=True)` only while the thread waits at a gate (otherwise `ainvoke(None)`) and raises `CheckpointExpiredError` (`checkpoint_expired`) on an empty thread. Both invoke with `durability="sync"`.
+Runner (`orchestration/langgraph/runner.py`): thread `attempt:<aid>`; `start` on an existing thread (finished or half-run after a crash) continues it with `ainvoke(None)` instead of running twice, and on an empty (expired) thread runs the graph afresh, where every step short-circuits on the attempt's persisted status. It invokes with `durability="sync"`.
 
 ### 6.2 Steps (`orchestration/steps.py`)
 
@@ -407,10 +404,10 @@ Runner (`orchestration/langgraph/runner.py:11-42`): thread `attempt:<aid>`; `sta
 |---|---|---|
 | prepare | `PENDING -> PREPARING`; the profile toolchain needs an image and no network/INSTALL commands, else `BLOCKED` (`no_execution_image_for_toolchain`, `dependency_preparation_requires_network`); pin the baseline commit; `-> PLANNING` | `:289-296`, `:502-522` |
 | plan | read-only workspace and sandbox; with "Add tests" only (`needs_packages`), discover dependencies and inventory the repository (7.5; log `repository_dependencies_discovered`, or `repository_dependencies_refused` with the inventory counts and codes, and `BLOCKED`; packages that cannot be obtained do not block: `dependency_unavailable` is stored and no test runs, 7.4.7); `agent.plan` (fresh thread); complete plan scope; store `repository_dependencies` (when discovered) and `implementation_plan`; clarification needed: `FAILED` `story_needs_clarification`; record plan hash; `-> AWAITING_PLAN_APPROVAL` | `CodeChangeSteps.plan` |
-| gate | valid approval for the current hash: approved, unless it is a `policy:automatic` FINAL approval while `manual_final_approval` is set; rejected or terminal: rejected; automatic mode calls `_decide_automatically` except for FINAL when that flag is set; otherwise pending | `CodeChangeSteps.gate` |
+| gate | valid approval for the current hash: approved; otherwise, while the attempt waits at that gate (its artifact exists), `_decide_automatically` runs the policy and records `policy:automatic`; any other state: rejected (fail closed) | `CodeChangeSteps.gate` |
 | implement | `-> IMPLEMENTING` (domain re-checks approval); with "Add tests", the dependency bundle and `dependency_lock`; if the packages cannot be obtained, a `dependency_unavailable` artifact instead and the run continues without tests (7.4.7); writable workspace; `agent.implement`; disk check; changeset extracted from baseline vs work manifests; store `implementation_report`, `changeset`; `-> VALIDATING` | `:669-741` |
 | validate | `ValidationEngine` with a fresh baseline (Git host retries 2 s, 8 s); store `validation_report`; a report that did not pass is routed by `_not_passed` (section 7.4.3): infrastructure (`BLOCKED` `validation_infrastructure_unavailable`), a workspace limit (`BLOCKED` with the limit code), `command_not_found` (`BLOCKED` `validation_command_not_found`), any other `BLOCKED` decision (`BLOCKED` with its first blocking reason code), all without a repair cycle; a `FAILED` decision goes to `_repair_or_fail`: an actionable failure with cycles left (`AGENT_MAX_REPAIR_CYCLES`, first cycle included): `-> IMPLEMENTING` with repair feedback and `RepairEvidence` (`orchestration/repair.py`); the same failure fingerprint and the same changeset as the previous cycle: `FAILED` `repair_no_progress`; no cycle left or nothing actionable: `FAILED` `validation_failed`; pass: `delivery_manifest`, record its hash, `-> AWAITING_FINAL_APPROVAL`. A `dependency_*` policy failure in any step ends the attempt `BLOCKED` (`_fail`) | `CodeChangeSteps.validate`, `_not_passed`, `_repair_or_fail` |
-| deliver | while `AWAITING_FINAL_APPROVAL`, `_final_publish_blocked` returns before `DELIVERING` and before `_publish` when the override is on and the latest FINAL approval is missing or `policy:automatic`; if already `DELIVERING` and that check fails: `FAILED` `manual_final_approval_required` and `_publish` does not run; else publish and store `delivery_result`; `PULL_REQUEST_CREATED -> REPORTING`; `DELIVERY_OUTCOME_UNKNOWN` raises `DeliveryOutcomeUnknownError` (attempt stays `DELIVERING`, job retried); GitHub transient read codes raise `TransientStepError`; any other receipt fails the attempt | `CodeChangeSteps.deliver`, `_publish` |
+| deliver | while `AWAITING_FINAL_APPROVAL`, transition to `DELIVERING` (the domain re-checks the FINAL approval) and publish; store `delivery_result`; `PULL_REQUEST_CREATED -> REPORTING`; `DELIVERY_OUTCOME_UNKNOWN` raises `DeliveryOutcomeUnknownError` (attempt stays `DELIVERING`, job retried); GitHub transient read codes raise `TransientStepError`; any other receipt fails the attempt | `CodeChangeSteps.deliver`, `_publish` |
 | report | Jira text with branch, draft PR URL, each validation command's outcome; `-> COMPLETED` | `:972-1007` |
 | cleanup | a terminal, non-`COMPLETED` attempt is reported once | `:1009-1019` |
 
@@ -418,7 +415,7 @@ Automatic gate policy reasons (`steps.py:606-655`):
 
 - PLAN: dependency policy error, `plan_exceeds_changed_file_limit`, `plan_path_invalid`, `plan_touches_protected_path`, `profile_defines_no_test_command` (only with "Add tests"), `plan_violates_task_option` (only without it).
 - FINAL: `independent_validation_not_passed`, `manifest_plan_mismatch`, `tests_not_executed_and_passed` (no test command, or a test command whose outcome is not `PASSED`; a run that exited 0 without executing a test is `BLOCKED`), and the delivery eligibility refusals. A `NOT_VALIDATED` report (no tests asked for, 7.4.7) skips the first and third and is judged by eligibility alone.
-- Publishing (`_publish`) refuses a manifest whose validation report is not eligible, that is did not pass and is not an eligible `NOT_VALIDATED` report (`FAILED` `validation_not_passed`, no GitHub write), for a revision too; a manual FINAL approval cannot override it, and a report that did not pass never gets a manifest to approve.
+- Publishing (`_publish`) refuses a manifest whose validation report is not eligible, that is did not pass and is not an eligible `NOT_VALIDATED` report (`FAILED` `validation_not_passed`, no GitHub write), for a revision too; no approval can override it, and a report that did not pass never gets a manifest to approve.
 
 An automatic decision stores an `automatic_decision` artifact and an approval with actor `policy:automatic` (`steps.py:572-604`).
 
@@ -428,7 +425,7 @@ An automatic decision stores an `automatic_decision` artifact and an approval wi
 
 ### 6.3 Approvals
 
-- `CodeChangeService.decide` binds a decision to the exact artifact hash; a rejection makes the attempt `REJECTED` at once; a `code_change.resume` job is enqueued (`application/changes/service.py:246-273`; `cli/operations.py:210-223`).
+- `CodeChangeService.decide` binds a decision to the exact artifact hash (the automatic policy gate is its only caller); a rejection makes the attempt `REJECTED` at once (`application/changes/service.py`). `revoke` records a signed revocation (`adlc changes revoke`).
 - Domain invariants: `IMPLEMENTING` from the plan gate requires a valid PLAN approval for the current plan hash; `DELIVERING` requires a valid FINAL approval; repair budget enforced (`repair_budget_exhausted`), and the repair transition records the cycle's `RepairEvidence` (`repair_fingerprint`, `repair_changeset_sha256`, `repair_note`); `record_usage` adds a phase run's `model_call_count` / `tool_call_count` (refused on a terminal attempt); `FAILED`/`BLOCKED` require a `failure_code` (`domain/changes/models.py:121-165`).
 - Actor pattern `[a-z]{2,16}:...`. CLI actor stays `cli:<os user>` (`cli/operations.py` `_actor`). `caller_identity` is a separate optional field: the STS Arn, or `unverified:<os user>` in development and test when STS fails. `actor_verified` is true only when `caller_identity` starts with `arn:`. Staging and production raise `ApproverIdentityError` and write nothing when STS fails (`_approver`). `AwsClients.sts` uses the same session, region and `endpoint_url` as the other clients (`integrations/aws/clients.py`, `integrations/aws/identity.py` `caller_arn`). Delivery does not require `actor_verified`. When `APPROVAL_SIGNING_KEY` is configured, a DynamoDB writer without that key cannot forge a seal `authorize_delivery` accepts (F1).
 
@@ -474,7 +471,7 @@ Optional fallback (`LLM_FALLBACK_MODEL`, same provider): `composition.build_fall
 - `UsageCallbackHandler` captures every model call (`on_llm_end`/`on_llm_error`) and persists it to DynamoDB as an attempt copy and a session copy, guarded by `LLMCALL#` and `LLMMSG#` (`application/costs/usage.py:136-216`; `persistence/dynamodb/usage_store.py:1-22`).
 - Built-in prices for `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` (`PRICING_VERSION` `anthropic-api-2026-11-25`); Bedrock ids map to the base model; `LLM_PRICING_FILE` overrides (`application/costs/pricing.py:29-30`, `:101-127`). The ledger provider is `bedrock-floci` for the local proxy (`core/config.py:482-488`). An unpriced model logs a warning and costs are "unknown" (`composition.py:538-544`).
 - `BudgetGuard` raises `BudgetExceededError` (`agent_cost_budget_exceeded`) before the next model call once priced spend reaches `LLM_MAX_COST_PER_PHASE_USD` (2.0); web searches count against the budget and are refused when it is spent (`usage.py:226-249`, `:288-314`, `:345-346`).
-- `CostReporter` wraps `runner.start`/`resume` and prints per-attempt reports and a session summary recomputed from the ledger (`composition.py:460-486`, `:624`, `:637-640`). See [../LLM-COST-TRACKING.md](../LLM-COST-TRACKING.md).
+- `CostReporter` wraps `runner.start` and prints per-attempt reports and a session summary recomputed from the ledger (`composition.py:460-486`, `:624`, `:637-640`). See [../LLM-COST-TRACKING.md](../LLM-COST-TRACKING.md).
 
 ### 6.7 Tracing
 
@@ -858,7 +855,6 @@ stateDiagram-v2
     REJECTED --> [*]
 ```
 
-`FAILED` from a gate state happens with `checkpoint_expired` (`states.py:47`).
 
 ### 11.4 Durable Jira report lifecycle (`ReportState`)
 
@@ -1059,7 +1055,6 @@ The tables below are not complete. Jira attachment, browser, approval (`APPROVAL
 
 | Env var | Default | Required | Secret | Process | Purpose |
 |---|---|---|---|---|---|
-| `WORKFLOW_APPROVAL_MODE` | `automatic` | no | no | W | `automatic` or `manual` gates (:224) |
 | `MAX_CONCURRENT_JOBS` | `2` | no | no | W | claim slots per worker (:225) |
 | `JOB_LEASE_SECONDS` | `300` | no | no | W | lease and SQS visibility (:227) |
 | `JOB_HEARTBEAT_SECONDS` | `60` | no | no | W | heartbeat interval, at most lease / 2 (:228) |
@@ -1093,8 +1088,6 @@ Program `adlc`, global `--json` (`cli/main.py:65-73`). There is no HTTP admin AP
 | `jobs dlq [--max 1..10]` | peek at DLQ messages (no redrive) | `cli/operations.py:54-61`, `:256-271` |
 | `costs [--issue K] [--attempt U] [--session U]` | LLM cost reports from the ledger | `cli/operations.py:62-65`, `:167-183` |
 | `changes show <attempt>` | an attempt and its approvals | `cli/operations.py:73-74` |
-| `changes approve <attempt> --gate PLAN or FINAL --sha256 H` | record a hash-bound approval and enqueue a resume job | `cli/operations.py:75-85`, `:210-223` |
-| `changes reject <attempt> --gate PLAN or FINAL --sha256 H [--reason R]` | record a rejection; the reason is refused if it looks like a secret | `cli/operations.py:75-96` |
 | `changes retry-child <child>` | re-run a failed, rejected or blocked child | `cli/operations.py:68-72`, `:189-192` |
 | `changes revoke <attempt> <approval>` | revoke one sealed approval so delivery cannot use it | `cli/operations.py` |
 | `github verify` | read-only PAT check: owner, expiry, accessible repositories | `cli/github.py` |

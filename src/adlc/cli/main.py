@@ -62,7 +62,6 @@ def main(
         ChangeError,
         ConfigurationError,
         MultiRepoBlockedError,
-        operations.ApproverIdentityError,
     ) as exc:
         err_out.write(f"error: {exc}\n")
         return 1

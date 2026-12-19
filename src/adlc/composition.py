@@ -132,11 +132,9 @@ from adlc.orchestration.intake import (
     CHILD,
     INTAKE,
     PARENT_REPORT,
-    RESUME,
     ChildHandler,
     IntakeHandler,
     ParentReportHandler,
-    ResumeHandler,
 )
 from adlc.orchestration.langgraph.checkpointer import dynamodb_checkpointer
 from adlc.orchestration.langgraph.graph import build_graph
@@ -1183,8 +1181,6 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
             max_repairs=settings.max_repair_attempts,
             dependencies=preparer,
             dependency_toolchains={family: a.dependencies for family, a in adapters.items()},
-            approval_mode=settings.workflow_approval_mode,
-            manual_final_approval=settings.manual_final_approval_required(),
             max_dependency_packages=settings.dependency_max_packages,
             dependency_index_url=settings.dependency_index_url,
             multirepo=coordinator,
@@ -1229,13 +1225,6 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
         deps.revision_check = revise.precheck  # author and PR re-checked right before the push
         handlers: dict[str, Any] = {
             INTAKE: intake,
-            RESUME: ResumeHandler(
-                runner.resume,
-                changes=changes,
-                coordinator=coordinator,
-                report=steps.cleanup,  # the once-per-attempt Jira report (checkpoint_expired)
-                around=costs.around,
-            ),
             CHILD: ChildHandler(
                 coordinator=coordinator, changes=changes, start=costs.around(runner.start)
             ),
@@ -1252,7 +1241,6 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
             sweep_seconds=settings.job_sweep_seconds,
             on_dead={
                 INTAKE: intake.on_dead,
-                RESUME: recovery.resume_dead,
                 CHILD: recovery.child_dead,
                 PARENT_REPORT: parent_report_dead(coordinator),
                 REVISE: revise.on_dead,
@@ -1264,7 +1252,6 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
             # every job gets its own GitHub request budget (GITHUB_MAX_REQUESTS_PER_JOB)
             job_context=lambda _job: request_budget(settings.github_max_requests_per_job),
         )
-        note_manual_final_approval(settings)
         yield WorkerApp(worker, runner, changes, costs)
     finally:
         if not await drain_teardowns(
@@ -1272,20 +1259,6 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
         ):  # a cancelled phase's cleanup, not abandoned
             _log.warning("sandbox_teardown_unfinished_at_shutdown")
         await jira.aclose()
-
-
-def note_manual_final_approval(settings: Settings) -> None:
-    """Startup warning: automatic mode does not approve FINAL when a draft PR can be opened."""
-    if settings.workflow_approval_mode != "automatic":
-        return
-    if not settings.manual_final_approval_required():
-        return
-    _log.warning(
-        "manual_final_approval_required",
-        app_env=settings.app_env,
-        note="FINAL stays manual while GitHub credentials are configured; "
-        "WORKFLOW_APPROVAL_MODE=automatic does not apply to FINAL",
-    )
 
 
 def parent_report_dead(coordinator: Coordinator) -> Callable[[Job], Coroutine[Any, Any, None]]:

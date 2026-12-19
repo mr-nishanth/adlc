@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 from adlc.agents.coding.schemas import ImplementationReport
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
 from adlc.domain.changes.states import AttemptStatus
 from adlc.orchestration.steps import IMPLEMENTATION_BLOCKED
 from tests.support.workflow import FakeAgent, make_rig
@@ -31,12 +30,6 @@ async def _implement(tmp_path: Path, outcome: str, edits: dict[str, bytes]) -> A
     rig = await make_rig(tmp_path, max_repairs=0)
     rig.deps.agent = _Reports(outcome, edits)
     await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.plan_sha256 is not None
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, att.plan_sha256, ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
     return rig, await rig.deps.changes.get_attempt(rig.attempt_id)
 
 
@@ -67,7 +60,7 @@ async def _summary(rig: Any) -> str:
 async def test_blocked_with_changes_still_goes_to_validation(tmp_path: Path) -> None:
     good = {"app/greeting.py": b"def greet():\n    return 'Goodbye'\n"}
     rig, att = await _implement(tmp_path, "blocked", good)
-    assert att.status is S.AWAITING_FINAL_APPROVAL and att.failure_code is None
+    assert att.status is S.COMPLETED and att.failure_code is None
     assert [c for c in rig.commands if len(c) > 1 and c[1] == "run"]  # validation ran
 
 

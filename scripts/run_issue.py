@@ -23,7 +23,7 @@ Steps, all through the existing components:
     require `accepted`;
  6. start the background worker if none runs (`make worker-start`); it relays the outbox, takes the
     job from SQS, re-reads the issue from Jira and runs the workflow (Deep Agent, Docker sandbox,
-    validation, draft PR, Jira report) under its own approval policy and caps;
+    validation, draft PR, Jira report) under its own automatic policy and caps;
  7. follow the request and attempt states until a terminal state or the timeout (Ctrl-C stops only
     the monitoring; the worker keeps going), then print the result: status, failure code, the draft
     PR the worker recorded (cross-checked read-only with `gh` when available), Jira report state
@@ -121,7 +121,6 @@ TERMINAL = frozenset(
         AttemptStatus.REJECTED,
     }
 )
-AWAITING = frozenset({AttemptStatus.AWAITING_PLAN_APPROVAL, AttemptStatus.AWAITING_FINAL_APPROVAL})
 WORKER_PATTERN = "adlc worker"
 REPORT_DIR = PROJECT_ROOT / "var" / "run-issue"
 
@@ -144,7 +143,6 @@ class Plan:
     model: str
     max_model_calls: int
     max_cost_per_phase_usd: Decimal
-    approval_mode: str
     draft_pr_enabled: bool
     jira_report_enabled: bool
     attachments: tuple[str, ...] = ()  # preview lines: what the worker would send or skip
@@ -278,7 +276,6 @@ async def preflight(settings: Settings, stores: CliStores, raw: dict[str, Any]) 
         model=str(settings.llm_model),
         max_model_calls=settings.deep_agent_max_model_calls,
         max_cost_per_phase_usd=Decimal(str(settings.llm_max_cost_per_phase_usd)),
-        approval_mode=str(settings.workflow_approval_mode),
         draft_pr_enabled=settings.github_configured,
         jira_report_enabled=settings.jira_rest_configured,
         attachments=attachment_preview(settings, issue),
@@ -368,7 +365,6 @@ def summary(plan: Plan) -> list[str]:
         else f"Repository:   {plan.repository}, base branch {plan.base_branch}",
         f"Model:        {plan.provider} {plan.model}; at most {plan.max_model_calls} calls per "
         f"phase, USD {plan.max_cost_per_phase_usd} per phase",
-        f"Approvals:    workflow approval mode {plan.approval_mode}",
         f"Draft PR:     {yes[plan.draft_pr_enabled]}",
         f"Jira report:  {yes[plan.jira_report_enabled]}",
         "Webhook:      local Floci HTTP API only (no ngrok, no public URL)",
@@ -563,8 +559,6 @@ async def monitor(
         if current.line != last:
             out(f"[{time.strftime('%H:%M:%S')}] {current.line}")
             last = current.line
-            if current.attempt_status in AWAITING:
-                out(f"  waiting for an approval: uv run adlc changes show {current.attempt_id}")
         if current.finished or clock() >= deadline:
             return current
         await sleep(poll_seconds)
@@ -741,8 +735,7 @@ def run(args: argparse.Namespace) -> int:
         return EXIT_OK
 
     # The ISSUE argument is the target; the summary above is printed before anything is sent.
-    # Use --dry-run to stop here. Delivery, the Jira report and the approval gates stay governed
-    # by configuration and the worker's own approvals.
+    # Use --dry-run to stop here. Delivery and the Jira report stay governed by configuration.
     writes = [
         label
         for label, enabled in (

@@ -11,7 +11,6 @@ from adlc.application.git_providers.baseline import (
     OPAQUE_PATH_TOUCHED,
     OpaqueEntry,
 )
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
 from adlc.domain.changes.states import AttemptStatus as S
 from tests.support.workflow import GOOD, StubReader, make_rig
 
@@ -40,20 +39,14 @@ async def _run(
     rig.agent.plan_result = _plan(plan_path).model_copy(update={"tests": list(tests)})
     rig.agent.edits = [edits]
     await rig.runner.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.plan_sha256 is not None
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, att.plan_sha256, ApprovalDecision.APPROVED, "cli:op"
-    )
-    await rig.runner.resume(rig.attempt_id)
     return rig, await rig.deps.changes.get_attempt(rig.attempt_id)
 
 
-async def test_a_repository_with_opaque_entries_is_worked_on_and_reaches_final_approval(
+async def test_a_repository_with_opaque_entries_is_worked_on_and_reaches_delivery(
     tmp_path: Path,
 ) -> None:
     rig, att = await _run(tmp_path, plan_path="app/greeting.py", edits={"app/greeting.py": GOOD})
-    assert att.status is S.AWAITING_FINAL_APPROVAL and att.failure_code is None
+    assert att.status is S.COMPLETED and att.failure_code is None
     assert all(
         not (s.work / "link").exists() for s in rig.sandboxes.started
     )  # never in the sandbox

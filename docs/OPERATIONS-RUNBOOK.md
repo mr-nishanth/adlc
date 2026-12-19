@@ -232,14 +232,14 @@ A revision is a new attempt on the same issue (`make issue-status` shows attempt
 | reply `revision_command_invalid` | not `/revise <feedback>`, empty or too long feedback | post a corrected comment |
 | reply `revision_pr_closed` / `revision_pr_missing` | the PR is closed or merged, or the issue has no recorded PR (delivered before ADR-022, or never delivered) | file a new issue |
 | `AWAITING_HUMAN_INTERVENTION`, `pr_head_changed` | someone pushed to the PR branch (before or during the revision); nothing was written | review the branch; continue by hand or file a new issue; ADLC never overwrites it |
-| reply `revision_already_running` | an attempt or another revision of the issue is still running (or paused at a gate) | wait for it (or approve/reject it), then comment again |
+| reply `revision_already_running` | an attempt or another revision of the issue is still running | wait for it, then comment again |
 | `REVISION_LIMIT_REACHED` (reason `revision_limit_reached`) | `AGENT_MAX_REVIEW_REVISIONS` slots consumed (revisions whose agent started, plus slots claimed before the slot lifecycle) | a person takes over; raising the limit only for new revisions |
 | reply `revision_comment_edited` | the comment was edited after it was posted (before the claim, an agent run or the push) | post a new `/revise` comment; never edit one |
 | attempt FAILED `revision_reservation_lost` | the revision no longer held its slot when the agent was about to start; no model call | check the record and slots; comment again |
 | attempt FAILED `revision_check_unavailable` | the worker has no revision revalidation wired; fail closed | fix the worker configuration or deployment; comment again |
 | job failed `jira_response_invalid` | Jira returned a comment without `created`/`updated` | check the Jira response; comment again |
 | reply `revision_parent_stale` | another revision of the PR was delivered while this one was checked; no model run happened | comment again if still needed |
-| revision attempt FAILED with `revision_not_authorized` / `revision_comment_*` / `revision_pr_closed`, or `pr_head_changed`, and no push | the push-time re-check (`revision_push_refused` log): the author is no longer reporter or assignee, the comment changed or went away, or the PR moved while the attempt waited at a gate | fix the cause; comment again |
+| revision attempt FAILED with `revision_not_authorized` / `revision_comment_*` / `revision_pr_closed`, or `pr_head_changed`, and no push | the push-time re-check (`revision_push_refused` log): the author is no longer reporter or assignee, the comment changed or went away, or the PR moved while the attempt ran | fix the cause; comment again |
 | reply `revision_multirepo_unsupported` | a multi-repository issue | file a new issue per follow-up |
 | `REVISION_FAILED`, result comment says "NOT applied" | validation failed or was BLOCKED, or the agent failed; nothing was pushed and the pull request is untouched | read the attempt's validation report like any failed attempt; the slot is consumed only if the agent started (else the report says "No revision slot was used.") |
 | `revision_job_failed` | Jira or GitHub unavailable through every job retry | check the services; comment again |

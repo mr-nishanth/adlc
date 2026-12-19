@@ -2,7 +2,7 @@
 not (agents/coding/agent.py).
 
 `dynamodb_checkpointer` is the DynamoDB saver (`langgraph-checkpoint-aws`, DM 9.4): the checkpoint
-table, strongly consistent reads (a resume job may run on another worker right after the checkpoint
+table, strongly consistent reads (a retried job may run on another worker right after the checkpoint
 was written) and mandatory S3 offload for payloads over the library's 358,400-byte threshold, under
 the `checkpoints/` key prefix of the application bucket.
 

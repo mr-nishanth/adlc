@@ -526,7 +526,7 @@ async def test_an_invalid_mapping_in_a_multi_story_names_the_keyword_not_its_val
 def test_single_repository_output_is_unchanged() -> None:
     plan = run_issue.Plan(
         "KAN-123", "10123", "Add VIN", "KAN", "o/r", "main", "anthropic", "m", 80,
-        Decimal("2.0"), "automatic", True, True,
+        Decimal("2.0"), True, True,
     )  # fmt: skip
     text = run_issue.summary(plan)
     assert "Repository:   o/r, base branch main" in text
@@ -537,7 +537,7 @@ def test_single_repository_output_is_unchanged() -> None:
 def _plan(*repos: str) -> run_issue.Plan:
     return run_issue.Plan(
         "KAN-65", "1", "Many", "KAN", repos[0], "main", "anthropic", "m", 80,
-        Decimal("2.0"), "automatic", True, True,
+        Decimal("2.0"), True, True,
         repositories=tuple((r, "main") for r in repos) if len(repos) > 1 else (),
     )  # fmt: skip
 
@@ -809,7 +809,7 @@ async def test_snapshot_reads_the_parent_of_a_multi_repository_request(
 def test_summary_states_model_budget_and_authorisations() -> None:
     plan = run_issue.Plan(
         "KAN-123", "10123", "Add VIN", "KAN", "o/r", "main", "anthropic", "claude-haiku-5-5",
-        80, Decimal("2.0"), "automatic", True, False,
+        80, Decimal("2.0"), True, False,
     )  # fmt: skip
     text = "\n".join(run_issue.summary(plan))
     assert "at most 80 calls per phase, USD 2.0 per phase" in text and "claude-haiku-5-5" in text
@@ -879,7 +879,7 @@ async def test_monitor_prints_changes_and_stops_at_a_terminal_state() -> None:
             _snap(None, "RECEIVED"),
             _snap(AttemptStatus.PLANNING),
             _snap(AttemptStatus.PLANNING),
-            _snap(AttemptStatus.AWAITING_FINAL_APPROVAL),
+            _snap(AttemptStatus.VALIDATING),
             _snap(AttemptStatus.COMPLETED, "COMPLETED"),
         ]
     )
@@ -894,7 +894,6 @@ async def test_monitor_prints_changes_and_stops_at_a_terminal_state() -> None:
     result = await run_issue.monitor(take, timeout_seconds=60, out=lines.append, sleep=no_sleep)
     assert result.attempt_status is AttemptStatus.COMPLETED
     assert sum("PLANNING" in line for line in lines) == 1  # printed once per change
-    assert any("waiting for an approval" in line for line in lines)
 
 
 async def test_monitor_stops_at_the_timeout_and_on_a_refused_intake() -> None:
@@ -925,7 +924,7 @@ def wired(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     calls: dict[str, Any] = {"sent": 0, "started": 0}
     plan = run_issue.Plan(
         "KAN-123", "10123", "Add VIN", "KAN", "o/r", "main", "anthropic", "m", 80,
-        Decimal("2.0"), "automatic", True, True,
+        Decimal("2.0"), True, True,
     )  # fmt: skip
     monkeypatch.setattr(run_issue, "load_settings", _settings)
     monkeypatch.setattr(run_issue, "CliStores", lambda settings: object())

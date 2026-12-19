@@ -75,7 +75,7 @@ class _StoryJira(FakeJira):
 
 
 async def rig_for(tmp_path: Path, text: str | None, provider: FakeProvider | None) -> Rig:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     if text is not None:
         rig.deps.jira = _StoryJira(text)
     rig.deps.browser = provider

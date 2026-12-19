@@ -23,7 +23,6 @@ from tests.integration.floci.test_change_store_dynamo import PLAN, attempt_at_pl
 from tests.integration.floci.test_usage_dynamo import ledger
 from tests.support import cost_ledger as fx
 from tests.support.dynamo import JobQueues
-from tests.support.floci import unique_name
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]
 
@@ -81,57 +80,12 @@ async def _job(table: Table, job_id: str) -> dict[str, object]:
 
 
 @pytest.mark.usefixtures("cli_env")
-async def test_changes_approve_is_hash_bound_and_sends_the_resume_job(
-    app_table: Table, job_queues: JobQueues
-) -> None:
+async def test_changes_show_reads_the_attempt_and_its_approvals(app_table: Table) -> None:
     _, aid = await attempt_at_plan_approval(app_table)
-    code, _, err = await acli(
-        "changes", "approve", str(aid), "--gate", "PLAN", "--sha256", "b" * 64
-    )
-    assert code == 1 and "artifact_changed" in err  # a stale hash is refused, nothing enqueued
-    code, out, err = await acli("changes", "approve", str(aid), "--gate", "PLAN", "--sha256", PLAN)
-    assert code == 0 and err == "" and out.startswith(f"APPROVED PLAN for attempt {aid}")
-    code, out, _ = await acli("changes", "show", str(aid))
+    code, out, err = await acli("changes", "show", str(aid))
     shown = json.loads(out)
-    assert code == 0 and shown["attempt_id"] == str(aid)
-    row = shown["approvals"][0]
-    assert (row["gate"], row["decision"], row["sha256"]) == ("PLAN", "APPROVED", PLAN)
-    assert row["actor"].startswith("cli:")
-    # Floci may or may not implement STS. Either way the stored identity matches the flag.
-    if row["actor_verified"]:
-        assert str(row["caller_identity"]).startswith("arn:")
-    else:
-        assert str(row["caller_identity"]).startswith("unverified:")
-    # sent directly to SQS by the CLI (worker-side producer); exactly one message
-    messages = job_queues.sqs.receive_message(
-        QueueUrl=job_queues.url, MaxNumberOfMessages=10, WaitTimeSeconds=1
-    ).get("Messages", [])
-    assert len(messages) == 1
-    job = await _job(app_table, json.loads(messages[0]["Body"])["job_id"])
-    assert job["kind"] == "code_change.resume" and job["status"] == "QUEUED"
-    assert json.loads(str(job["payload_json"])) == {"attempt_id": str(aid)}
-    assert job["GSI3PK"] == keys.GSI_SWEEP  # sent: the relay will not send it again
-
-
-async def test_without_the_queue_the_resume_job_waits_for_the_relay(
-    floci: str, app_table: Table, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _env(monkeypatch, floci, app_table.name, unique_name("s2116-missing"))
-    try:
-        _, aid = await attempt_at_plan_approval(app_table)
-        code, out, err = await acli(
-            "changes", "approve", str(aid), "--gate", "PLAN", "--sha256", PLAN
-        )
-    finally:
-        get_settings.cache_clear()
-    assert code == 0 and err == "" and "APPROVED" in out
-    rows = await app_table.query(
-        key_condition="GSI3PK = :p", values={":p": keys.GSI_DISPATCH}, index="GSI3"
-    )
-    jobs = [await app_table.get(keys.Key(str(r["PK"]), str(r["SK"]))) for r in rows]  # KEYS_ONLY
-    assert [(j["kind"], json.loads(str(j["payload_json"]))) for j in jobs if j] == [
-        ("code_change.resume", {"attempt_id": str(aid)})
-    ]
+    assert code == 0 and err == "" and shown["attempt_id"] == str(aid)
+    assert shown["plan_sha256"] == PLAN and shown["approvals"] == []
 
 
 @pytest.mark.usefixtures("cli_env")

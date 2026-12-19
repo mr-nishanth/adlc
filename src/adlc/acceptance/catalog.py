@@ -92,7 +92,7 @@ CATALOG: tuple[GateSpec, ...] = (
         "LangGraph checkpoint recovery",
         (
             "tests/unit/orchestration/test_checkpointer.py",
-            "tests/unit/orchestration/test_checkpoint_expiry.py",
+            "tests/unit/orchestration/test_workflow.py",
             "tests/integration/floci/test_checkpointer_dynamo.py",
         ),
     ),

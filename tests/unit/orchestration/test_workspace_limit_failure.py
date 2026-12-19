@@ -23,7 +23,7 @@ def small(rig: Any, **limits: Any) -> None:
 async def test_a_breach_during_implementation_cancels_the_agent_and_fails_the_attempt(
     tmp_path: Path,
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     small(rig, max_workspace_bytes=2_000_000)
     cancelled: list[bool] = []
 
@@ -51,7 +51,7 @@ async def test_a_breach_during_implementation_cancels_the_agent_and_fails_the_at
 async def test_a_validation_command_over_the_entry_cap_fails_without_a_repair(
     tmp_path: Path,
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic", max_repairs=1)
+    rig = await make_rig(tmp_path, max_repairs=1)
     small(rig, max_entries=200)
     runner: Any = rig.deps.runtime._runner  # type: ignore[attr-defined]
 
@@ -84,7 +84,7 @@ def test_limit_codes_are_permanent(error: e.WorkspaceLimitError) -> None:
 async def test_a_breach_reported_as_the_plan_finishes_never_yields_a_plan(tmp_path: Path) -> None:
     from adlc.execution.docker.workspace_monitor import LimitBreach
 
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     real_plan = rig.agent.plan
 
     async def plan_then_breach(story: Any, sandbox: Any, **kw: Any) -> Any:

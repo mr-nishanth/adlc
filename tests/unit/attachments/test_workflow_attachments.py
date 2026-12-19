@@ -55,7 +55,7 @@ def _record(rig: Any) -> list[StoryContext]:
 async def test_both_phases_receive_the_validated_attachments_downloaded_once(
     tmp_path: Path,
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     jira = _JiraWithAttachments()
     rig.deps.jira = jira
     rig.deps.attachments = AttachmentCollector(jira, rig.artifacts, LIMITS, model_supported=True)
@@ -78,7 +78,7 @@ async def test_both_phases_receive_the_validated_attachments_downloaded_once(
 
 
 async def test_without_a_collector_the_story_is_text_only_as_before(tmp_path: Path) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     seen = _record(rig)
     await rig.runner.start(rig.attempt_id)
     assert seen and all(s.attachments == () and s.unavailable_attachments == () for s in seen)

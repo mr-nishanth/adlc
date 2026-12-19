@@ -213,7 +213,7 @@ class Settings(BaseSettings):
     sqs_job_queue_name: str = Field(default="adlc-local-jobs")
     s3_bucket_name: str = Field(default="adlc-local-artifacts")
     # Retention (DynamoDB TTL; checkpoints also an S3 lifecycle rule on their offloaded payloads).
-    # Checkpoints are only needed to resume a paused attempt; a Jira delivery record only has to
+    # Checkpoints only continue an interrupted attempt; a Jira delivery record only has to
     # outlive Jira's redelivery window (hours) because the Story guard is permanent.
     checkpoint_ttl_days: int = Field(default=30, ge=1, le=365)
     jira_delivery_retention_days: int = Field(default=30, ge=1, le=365)
@@ -398,23 +398,16 @@ class Settings(BaseSettings):
     browser_max_screenshots_per_attempt: int = Field(default=10, ge=1, le=50)
 
     # ---- jobs and workflow -------------------------------------------------------------------
-    # automatic: PLAN and FINAL gates are decided by deterministic policy (hash-bound records,
-    # actor policy:automatic). manual: an operator decides with `adlc changes approve`.
-    workflow_approval_mode: Literal["automatic", "manual"] = "automatic"
+    # The PLAN and FINAL gates are always decided by the deterministic policy (hash-bound records,
+    # actor policy:automatic); there is no manual mode (ADR-025).
     # HMAC key for approval seals. Required in staging/production and whenever GitHub credentials
     # are configured (draft PRs can then be opened). Not written to DynamoDB. Empty is unset.
     approval_signing_key: SecretStr | None = None
     approval_ttl_seconds: int = Field(default=86_400, ge=60, le=604_800)
-    approval_authorized_actors: Annotated[frozenset[str], NoDecode] = frozenset()
 
     def approval_seal_required(self) -> bool:
         """A missing key must stop the process before it can treat a table row as an approval."""
         return self.app_env in ("staging", "production") or self.github_configured
-
-    def manual_final_approval_required(self) -> bool:
-        """Staging and production with GitHub configured: the FINAL gate is a person, even when
-        WORKFLOW_APPROVAL_MODE is automatic. development and test are unchanged."""
-        return self.app_env in ("staging", "production") and self.github_configured
 
     max_concurrent_jobs: int = Field(default=2, ge=1, le=5)  # architecture rule: at most five
     # at most 3,600 s, well under the SQS visibility-timeout cap of 43,200 s
@@ -451,7 +444,6 @@ class Settings(BaseSettings):
 
     @field_validator(
         "jira_project_keys",
-        "approval_authorized_actors",
         "jira_attachment_allowed_types",
         "browser_deny_hosts",
         "browser_deny_ports",

@@ -91,7 +91,6 @@ async def _node_rig(
     rig = await make_rig(
         tmp_path,
         profile=node_profile_document(),
-        approval_mode="automatic",
         reader=StubReader(files, opaque),
     )
     rig.deps.jira = OptionsJira(*labels)

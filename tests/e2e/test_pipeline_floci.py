@@ -4,22 +4,20 @@ Signed synthetic Jira webhook -> Lambda handler (API Gateway HTTP API v2 events)
 outbox) -> dispatcher relay -> SQS -> worker claim -> intake with fake Jira REST -> the Summary's
 '[acme-shop-service]' keyword looked up in the mapping table, authorised live against the fake GitHub
 and stored on the request and attempt -> workflow with a scripted tool-calling model (planning in a read-only
-Docker sandbox) -> plan gate interrupt -> CLI approve -> resume job -> implementation in a writable
-Docker sandbox on a real (local, bare) Git repository -> independent validation (pytest in the
-execution image) -> final gate -> CLI approve -> delivery to the real GitHub publisher over FakeGitHub.
+Docker sandbox) -> automatic plan gate -> implementation in a writable Docker sandbox on a real
+(local, bare) Git repository -> independent validation (pytest in the execution image) -> automatic
+final gate -> delivery to the real GitHub publisher over FakeGitHub.
 
 Reliability on the way, in the same run: a duplicate webhook is `duplicate`; a duplicate SQS message
-is a no-op; the worker is SIGKILLed in the middle of the resume job (inside the implementation run,
-sandbox running) and a restarted worker completes that same job once; the final resume message is
-deleted out of band and the sweep re-sends it; the planning run's checkpoint is over 400 KB and is
-offloaded to S3 and read back intact by a fresh saver. A second test sends poison messages to the DLQ.
-A third runs a two-repository Story in manual approval mode: both children pause at their plan gates,
-are approved through the CLI, finish through their RESUME jobs, and the parent completes with one
-aggregated Jira comment (two repositories behind one fake PAT, `MultiHub`, each authorised by the
+is a no-op; the worker is SIGKILLed in the middle of the intake job (inside the planning run,
+sandbox running) and a restarted worker completes that same job once; the planning run's checkpoint
+is over 400 KB and is offloaded to S3 and read back intact by a fresh saver. A second test sends
+poison messages to the DLQ. A third runs a two-repository Story: both children run through their
+automatic gates and the parent completes with one aggregated Jira comment (two repositories behind one fake PAT, `MultiHub`, each authorised by the
 same live check).
 Repository authorisation (simplified PAT resolution): a Story without a repository declaration and one
 naming a repository the token cannot read are refused at intake with no attempt and no workspace; a grant
-revoked between the final approval and publishing stops the attempt before any write; the fake PAT
+revoked between validation and publishing stops the attempt before any write; the fake PAT
 never appears in a DynamoDB item, an S3 object, an SQS message or the captured logs.
 A fourth (S2119) kills the intake job's only attempt and dead-letters its message: the sweep and the
 claim record it DEAD, its on_dead hook blocks the request, and the durable Jira report survives
@@ -62,6 +60,7 @@ from adlc.integrations.aws import AwsClients
 from adlc.orchestration.langgraph.checkpointer import (
     CHECKPOINT_S3_PREFIX,
 )
+from adlc.orchestration.steps import CodeChangeSteps
 from adlc.persistence.dynamodb.multirepo_store import DynamoMultiRepoStore
 from adlc.persistence.dynamodb.usage_store import DynamoUsageStore
 from tests.e2e import capacity
@@ -328,36 +327,29 @@ async def test_the_whole_pipeline_survives_a_crash_a_lost_message_and_a_large_ch
         QueueUrl=rig.res.queue_url, MessageBody=json.dumps({"job_id": intake["id"]["S"]})
     )
 
-    # 2. Worker A: relay -> claim -> intake -> prepare -> plan (big checkpoint) -> plan gate.
-    async def attempt_in(status: AttemptStatus) -> Any:
-        listings = [
-            a for a in await changes.recent_attempts(10) if a.attempt.request_id == request_id
-        ]
-        return listings[0].attempt if listings and listings[0].attempt.status is status else None
+    # 2. SIGKILL in the middle of the intake job: relay -> claim -> intake -> prepare -> planning
+    #    run started (read-only sandbox running); the job is leased and nothing is released.
+    world_file = dump(rig.document, rig.bare, rig.res.root / "world.json")
+    crashed = await asyncio.to_thread(
+        subprocess.run,
+        [sys.executable, "-m", "tests.e2e.crash_worker", str(world_file)],
+        cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
+    )  # fmt: skip
+    assert crashed.returncode == -signal.SIGKILL, crashed.stdout[-3000:]
+    assert "model-called" in crashed.stdout
+    held = rig.job_by_id(intake["id"]["S"])
+    assert (held["status"]["S"], held["attempts"]["N"]) == ("RUNNING", "1")
+    (listing,) = [
+        a for a in await changes.recent_attempts(10) if a.attempt.request_id == request_id
+    ]
+    attempt = listing.attempt
+    assert attempt.status is AttemptStatus.PLANNING
+    rig.attempts.append(attempt.id)  # teardown removes any sandbox of it, whatever happens
+    orphans = sandboxes_of(attempt.id)
+    assert len(orphans) == 1  # the dead worker's planning sandbox is still running
 
-    async with running_worker(settings):
-        attempt = await until(
-            lambda: attempt_in(AttemptStatus.AWAITING_PLAN_APPROVAL), "the plan gate"
-        )
-
-        async def intake_done() -> bool:
-            return (
-                rig.job_by_id(intake["id"]["S"])["status"]["S"] == "SUCCEEDED"
-                and rig.queues_empty()
-            )
-
-        await until(intake_done, "the intake job and both messages to finish")
-    intake_item = rig.job_by_id(intake["id"]["S"])
-    assert intake_item["attempts"]["N"] == "1"  # the duplicate message never started a second run
-    assert len(rig.world.model.script) == 2  # planning consumed exactly its two turns
-    assert attempt.plan_sha256 and attempt.base_commit_sha
-
-    # the Story's repository was authorised live (one GET with the PAT) and its canonical target
-    # stored on the request and the attempt before the workflow ran; the workspace baseline is
-    # that repository's default branch head, read by its numeric id and archive
-    hub = rig.world.hub
-    assert hub.calls[0] == ("GET", "/repos/acme/shop-service")
-    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 1
+    # the Story's repository was authorised live and its canonical target stored on the request
+    # and the attempt before the workflow ran
     request_item, attempt_item = (
         next(i for i in change_items(rig, request_id) if i["SK"]["S"] == sk)
         for sk in ("REQUEST", f"ATT#{attempt.id}")
@@ -368,101 +360,42 @@ async def test_the_whole_pipeline_survives_a_crash_a_lost_message_and_a_large_ch
     assert [r["repository"] for r in snapshot["repositories"]] == ["acme/shop-service"]
     assert attempt.target is not None and attempt.target.full_name == "acme/shop-service"
     assert attempt.repository_id == attempt.target.repository_id
-    assert attempt.base_commit_sha == hub.ref("main")
-    assert ("GET", f"/repositories/{REPO_ID}") in hub.calls
-    assert hub.downloads and all(
-        "/acme/shop-service/" in d.url.path and attempt.base_commit_sha in d.url.path
-        for d in hub.downloads
-    )
-    assert all(
-        p.startswith(("/repos/acme/shop-service", f"/repositories/{REPO_ID}")) for _, p in hub.calls
-    )  # no other repository was ever touched
-    by_id_before_crash = hub.calls.count(("GET", f"/repositories/{REPO_ID}"))
+    hub = rig.world.hub
 
-    # 3. CLI approve PLAN -> resume job (the CLI writes the job and sends it to SQS itself).
-    shown = json.loads(await cli("changes", "show", str(attempt.id)))
-    assert (
-        shown["status"] == "AWAITING_PLAN_APPROVAL" and shown["plan_sha256"] == attempt.plan_sha256
-    )
-    await cli(
-        "changes", "approve", str(attempt.id), "--gate", "PLAN", "--sha256", attempt.plan_sha256
-    )
-    resume_plan = rig.job("code_change.resume", 0)
+    async def attempt_in(status: AttemptStatus) -> Any:
+        listings = [
+            a for a in await changes.recent_attempts(10) if a.attempt.request_id == request_id
+        ]
+        return listings[0].attempt if listings and listings[0].attempt.status is status else None
 
-    # 4. SIGKILL in the middle of the resume job: implementation run started, sandbox running.
-    world_file = dump(rig.document, rig.bare, rig.res.root / "world.json")
-    crashed = await asyncio.to_thread(
-        subprocess.run,
-        [sys.executable, "-m", "tests.e2e.crash_worker", str(world_file)],
-        cwd=REPO, capture_output=True, text=True, timeout=180, check=False,
-    )  # fmt: skip
-    assert crashed.returncode == -signal.SIGKILL, crashed.stdout[-3000:]
-    assert "model-called" in crashed.stdout
-    held = rig.job_by_id(resume_plan["id"]["S"])
-    assert (held["status"]["S"], held["attempts"]["N"]) == ("RUNNING", "1")
-    assert (await changes.get_attempt(attempt.id)).status is AttemptStatus.IMPLEMENTING
-    rig.attempts.append(attempt.id)  # teardown removes any sandbox of it, whatever happens
-    orphans = sandboxes_of(attempt.id)
-    assert len(orphans) == 1  # the dead worker's implementation sandbox is still running
-
-    # 5. Worker B (a restart): the lease expires, the same job is reclaimed and completes once.
+    # 3. Worker B (a restart): the lease expires, the same job is reclaimed and the workflow
+    #    continues from its checkpoint through both automatic gates to the draft pull request.
     async with running_worker(settings):
-        attempt = await until(
-            lambda: attempt_in(AttemptStatus.AWAITING_FINAL_APPROVAL), "the final gate", 180
-        )
-
-        async def resumed() -> bool:
-            return bool(rig.job_by_id(resume_plan["id"]["S"])["status"]["S"] == "SUCCEEDED")
-
-        await until(resumed, "the reclaimed resume job")
-    done = rig.job_by_id(resume_plan["id"]["S"])
-    assert (done["status"]["S"], done["attempts"]["N"]) == ("SUCCEEDED", "2")
-    # the retried job kept the stored identity and re-authorised live (fresh GETs by id)
-    assert attempt.target is not None and attempt.target.provider_repository_id == str(REPO_ID)
-    assert hub.calls.count(("GET", f"/repositories/{REPO_ID}")) > by_id_before_crash
-    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 1  # intake never re-ran
-    assert sandboxes_of(attempt.id) == []  # crash recovery removed the orphan with its workspace
-    assert rig.world.model.script == []
-    assert attempt.manifest_sha256
-
-    # 6. CLI approve FINAL, then the message is deleted out of band: the sweep must re-send it.
-    await cli(
-        "changes",
-        "approve",
-        str(attempt.id),
-        "--gate",
-        "FINAL",
-        "--sha256",
-        attempt.manifest_sha256,
-    )
-    resume_final = rig.job("code_change.resume", 1)
-    got = rig.inspect.sqs.receive_message(
-        QueueUrl=rig.res.queue_url, MaxNumberOfMessages=1, WaitTimeSeconds=5
-    )["Messages"]
-    assert json.loads(got[0]["Body"]) == {"job_id": resume_final["id"]["S"]}
-    sqs_bodies.extend(m["Body"] for m in got)
-    rig.inspect.sqs.delete_message(
-        QueueUrl=rig.res.queue_url, ReceiptHandle=got[0]["ReceiptHandle"]
-    )
-    assert depth(rig.inspect, rig.res.queue_url) == 0
-    assert rig.job_by_id(resume_final["id"]["S"])["GSI3PK"]["S"] == "SWEEP"
-
-    async with running_worker(settings):
-        attempt = await until(lambda: attempt_in(AttemptStatus.COMPLETED), "delivery", 120)
+        attempt = await until(lambda: attempt_in(AttemptStatus.COMPLETED), "delivery", 240)
 
         async def settled() -> bool:
             jobs = rig.jobs()
             return all(j["status"]["S"] == "SUCCEEDED" for j in jobs) and rig.queues_empty()
 
         await until(settled, "every job SUCCEEDED and both queues empty")
+    done = rig.job_by_id(intake["id"]["S"])
+    assert (done["status"]["S"], done["attempts"]["N"]) == ("SUCCEEDED", "2")
+    # the retried job kept the stored identity and re-authorised live (a fresh GET by id)
+    assert attempt.target is not None and attempt.target.provider_repository_id == str(REPO_ID)
+    assert ("GET", f"/repositories/{REPO_ID}") in hub.calls
+    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 0  # intake never re-ran
+    assert sandboxes_of(attempt.id) == []  # crash recovery removed the orphan with its workspace
+    assert rig.world.model.script == []
+    assert attempt.plan_sha256 and attempt.manifest_sha256 and attempt.base_commit_sha
+    assert attempt.base_commit_sha == hub.ref("main")
+    assert all(
+        p.startswith(("/repos/acme/shop-service", f"/repositories/{REPO_ID}")) for _, p in hub.calls
+    )  # no other repository was ever touched
     elapsed = time.monotonic() - started
 
     # ---- assertions -----------------------------------------------------------------------------
     jobs = rig.jobs()
-    assert sorted(j["kind"]["S"] for j in jobs) == [
-        "code_change.intake",
-        *["code_change.resume"] * 2,
-    ]
+    assert [j["kind"]["S"] for j in jobs] == ["code_change.intake"]
     assert all(j["status"]["S"] == JobStatus.SUCCEEDED.value for j in jobs)
     assert all("GSI3PK" not in j for j in jobs)  # terminal jobs leave the outbox index
     assert rig.queues_empty()
@@ -507,7 +440,7 @@ async def test_the_whole_pipeline_survives_a_crash_a_lost_message_and_a_large_ch
     threads = await changes.agent_threads(attempt.id)
     planning = [t for t in threads if ":planning:" in t]
     implementation = [t for t in threads if ":implementation:" in t]
-    assert len(planning) == 1 and len(implementation) == 2  # the crashed run and its re-run
+    assert len(planning) == 2 and len(implementation) == 1  # the crashed run and its re-run
     pks = {i["PK"]["S"] for i in scan(rig.inspect, rig.res.checkpoint_table)}
     assert f"CHECKPOINT_attempt:{attempt.id}" in pks
     assert not any(t in pk for t in threads for pk in pks)
@@ -585,8 +518,8 @@ async def test_a_grant_revoked_before_publishing_stops_without_any_write(
     rig: Rig, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Authorised at intake, planned, implemented and validated against the repository; the token's
-    grant is then removed. The FINAL approval resumes delivery: the live re-check by id refuses,
-    the attempt ends FAILED repository_operation_not_authorized and no write reaches GitHub."""
+    grant is then removed. The automatic FINAL gate approves and delivery's live re-check by id
+    refuses: the attempt ends FAILED repository_operation_not_authorized and no write reaches GitHub."""
     settings = rig.settings
     changes = build_change_service(settings, rig.inspect)
     model = ScriptedChatModel(script=small_planning_script(1) + child_implementation_script(1))
@@ -601,19 +534,18 @@ async def test_a_grant_revoked_before_publishing_stops_without_any_write(
         listed = await changes.recent_attempts(10)
         return listed[0].attempt if listed and listed[0].attempt.status is status else None
 
-    async with running_worker(settings):
-        attempt = await until(lambda: attempt_in(AttemptStatus.AWAITING_PLAN_APPROVAL), "plan")
-        rig.attempts.append(attempt.id)
-        await cli("changes", "approve", str(attempt.id), "--gate", "PLAN",
-                  "--sha256", attempt.plan_sha256)  # fmt: skip
-        attempt = await until(
-            lambda: attempt_in(AttemptStatus.AWAITING_FINAL_APPROVAL), "the final gate", 240
-        )
-        assert attempt.target is not None and attempt.target.full_name == "acme/shop-service"
+    real_validate = CodeChangeSteps.validate
+
+    async def validate_then_revoke(self: CodeChangeSteps, attempt_id: uuid.UUID) -> Any:
+        result = await real_validate(self, attempt_id)
         hub.accessible = set()  # the grant is removed between validation and publishing
-        await cli("changes", "approve", str(attempt.id), "--gate", "FINAL",
-                  "--sha256", attempt.manifest_sha256)  # fmt: skip
-        attempt = await until(lambda: attempt_in(AttemptStatus.FAILED), "the refusal", 120)
+        return result
+
+    monkeypatch.setattr(CodeChangeSteps, "validate", validate_then_revoke)
+    async with running_worker(settings):
+        attempt = await until(lambda: attempt_in(AttemptStatus.FAILED), "the refusal", 300)
+        rig.attempts.append(attempt.id)
+        assert attempt.target is not None and attempt.target.full_name == "acme/shop-service"
     assert attempt.failure_code == "repository_operation_not_authorized"
     assert hub.writes() == [] and hub.pulls == {}  # no blob, tree, commit, branch or PR
     assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 1  # only the intake check
@@ -633,7 +565,7 @@ async def test_a_rate_limited_repository_check_reschedules_the_intake_and_succee
     intake job (no duplicate processing)."""
     settings = rig.settings.model_copy(update={"github_rate_limit_inline_wait_seconds": 0})
     changes = build_change_service(settings, rig.inspect)
-    model = ScriptedChatModel(script=small_planning_script(1))
+    model = ScriptedChatModel(script=small_planning_script(1) + child_implementation_script(1))
     model.profile = {"max_input_tokens": settings.llm_context_tokens}
     hub = rig.world.hub
     install(World(settings, hub, rig.world.jira, model), monkeypatch.setattr)
@@ -658,12 +590,12 @@ async def test_a_rate_limited_repository_check_reschedules_the_intake_and_succee
         assert between.target is None and between.current_attempt_id is None  # nothing stored
         assert await changes.recent_attempts(10) == []
 
-        async def planned() -> Any:
+        async def delivered() -> Any:
             listed = await changes.recent_attempts(10)
-            ok = listed and listed[0].attempt.status is AttemptStatus.AWAITING_PLAN_APPROVAL
+            ok = listed and listed[0].attempt.status is AttemptStatus.COMPLETED
             return listed[0].attempt if ok else None
 
-        attempt = await until(planned, "the retried intake resolved and planned", 180)
+        attempt = await until(delivered, "the retried intake resolved and delivered", 240)
         rig.attempts.append(attempt.id)
     item = rig.job_by_id(intake["id"]["S"])
     assert (item["status"]["S"], item["attempts"]["N"]) == ("SUCCEEDED", "2")
@@ -673,7 +605,6 @@ async def test_a_rate_limited_repository_check_reschedules_the_intake_and_succee
     assert len(await changes.recent_attempts(10)) == 1  # one attempt, no duplicate
     assert attempt.target is not None and attempt.target.full_name == "acme/shop-service"
     assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 2  # limited, then resolved
-    assert hub.writes() == []
     assert_token_never_stored(rig)
 
 
@@ -694,7 +625,7 @@ async def test_poison_messages_go_to_the_dlq_and_the_worker_keeps_running(rig: R
     assert rig.jobs() == []  # nothing was created or run for them
 
 
-# ---- multi-repository Story, manual approval ---------------------------------------------------
+# ---- multi-repository Story ---------------------------------------------------
 WEB_REPO_ID = 424243
 MULTI_STORY = (
     "Change the greeting in both services.",
@@ -728,12 +659,11 @@ def child_implementation_script(child: int) -> list[Any]:
 
 
 @pytest.mark.parametrize("revoke_second", [False, True], ids=["both-owners", "owner-b-revoked"])
-async def test_a_multi_repository_story_in_manual_mode_completes_its_parent_once(
+async def test_a_multi_repository_story_completes_its_parent_once(
     rig: Rig, monkeypatch: pytest.MonkeyPatch, revoke_second: bool
 ) -> None:
-    """A cross-owner Story (acme and globex): two children, each paused at its plan gate,
-    approved through the CLI (plan, then final); both read and publish with the one token; the
-    parent completes with one aggregated Jira comment (S2117 fix 1). With the token's access to
+    """A cross-owner Story (acme and globex): two children, each decided by the automatic gates;
+    both read and publish with the one token; the parent completes with one aggregated Jira comment (S2117 fix 1). With the token's access to
     B revoked after A's PR: B fails, publishes nothing, and the parent never reports success."""
     started = time.monotonic()
     settings = rig.settings
@@ -746,8 +676,8 @@ async def test_a_multi_repository_story_in_manual_mode_completes_its_parent_once
     jira = FakeJira(description=MULTI_STORY, repositories=MULTI_REPOSITORIES)
     model = ScriptedChatModel(
         script=small_planning_script(1)
-        + small_planning_script(2)
         + child_implementation_script(1)
+        + small_planning_script(2)
         + child_implementation_script(2)  # 2 children x 2 phases, run in this order
     )
     model.profile = {"max_input_tokens": settings.llm_context_tokens}
@@ -770,75 +700,14 @@ async def test_a_multi_repository_story_in_manual_mode_completes_its_parent_once
         return (await changes.get_attempt(attempt_id)).status
 
     async with running_worker(settings):
-        # 1. intake -> parent + two children -> each child runs up to its plan gate
-        async def both_at_plan() -> Any:
-            found = await tree()
-            if found is None or len(found[1]) != 2 or not all(c.attempt_id for c in found[1]):
-                return None
-            for c in found[1]:
-                if await status_of(c.attempt_id) is not AttemptStatus.AWAITING_PLAN_APPROVAL:
-                    return None
-            return found
+        if revoke_second:
 
-        parent, children = await until(both_at_plan, "both children at their plan gates", 300)
-        rig.attempts.extend(c.attempt_id for c in children if c.attempt_id)
+            async def a_published() -> bool:
+                return len(shop.pulls) == 1
 
-        async def children_jobs_done() -> bool:
-            kids = [j for j in rig.jobs() if j["kind"]["S"] == "code_change.child"]
-            return len(kids) == 2 and all(j["status"]["S"] == "SUCCEEDED" for j in kids)
-
-        await until(children_jobs_done, "both CHILD jobs SUCCEEDED (children paused)")
-        parent, children = await tree()
-        assert parent.status is ParentStatus.RUNNING
-        assert {c.status for c in children} == {ChildStatus.RUNNING}  # paused at their gates
-        assert jira.comments == []
-
-        # 2. approve each child through the CLI; the RESUME jobs finish it
-        for n, child in enumerate(sorted(children, key=lambda c: c.position)):
-            assert child.attempt_id is not None
-            attempt = await changes.get_attempt(child.attempt_id)
-            assert attempt.plan_sha256
-            if n == 1 and revoke_second:
-                assert len(shop.pulls) == 1  # A's PR exists, opened with acme's token
-                web.token_valid = False  # owner B's token revoked after the preflight
-                writes_before = len(web.writes())
-                await cli("changes", "approve", str(attempt.id), "--gate", "PLAN",
-                          "--sha256", attempt.plan_sha256)  # fmt: skip
-
-                async def b_ended(aid: uuid.UUID = attempt.id) -> AttemptStatus | None:
-                    status = await status_of(aid)
-                    if status is AttemptStatus.AWAITING_FINAL_APPROVAL:
-                        final = await changes.get_attempt(aid)
-                        assert final.manifest_sha256
-                        await cli("changes", "approve", str(aid), "--gate", "FINAL",
-                                  "--sha256", final.manifest_sha256)  # fmt: skip
-                        return None
-                    return status if status is AttemptStatus.FAILED else None
-
-                await until(b_ended, "child B FAILED after the token lost access to B", 240)
-                assert len(web.writes()) == writes_before and web.pulls == {}
-                continue
-            await cli("changes", "approve", str(attempt.id), "--gate", "PLAN",
-                      "--sha256", attempt.plan_sha256)  # fmt: skip
-
-            async def at_final(aid: uuid.UUID = attempt.id) -> bool:
-                return await status_of(aid) is AttemptStatus.AWAITING_FINAL_APPROVAL
-
-            await until(at_final, f"child {n} at its final gate", 240)
-            attempt = await changes.get_attempt(attempt.id)
-            assert attempt.manifest_sha256
-            await cli("changes", "approve", str(attempt.id), "--gate", "FINAL",
-                      "--sha256", attempt.manifest_sha256)  # fmt: skip
-
-            async def recorded(cid: uuid.UUID = child.id) -> bool:
-                found = await store.child(cid)
-                return found is not None and found.status is ChildStatus.COMPLETED
-
-            await until(recorded, f"child {n} recorded COMPLETED by its RESUME job", 180)
-            assert await status_of(attempt.id) is AttemptStatus.COMPLETED
-            parent, _ = await tree()
-            if n == 0:  # the other child still waits at its gate: the parent keeps running
-                assert parent.status is ParentStatus.RUNNING and jira.comments == []
+            await until(a_published, "child A's draft PR", 300)
+            web.token_valid = False  # owner B's token revoked after the preflight and A's PR
+            writes_before = len(web.writes())
 
         expected = ParentStatus.PARTIALLY_COMPLETED if revoke_second else ParentStatus.COMPLETED
 
@@ -847,8 +716,10 @@ async def test_a_multi_repository_story_in_manual_mode_completes_its_parent_once
             done = found[0].status is expected and found[0].jira_report == "SUCCEEDED"
             return found if done else None
 
-        parent, children = await until(parent_reported, f"the parent {expected} and reported")
+        parent, children = await until(parent_reported, f"the parent {expected} and reported", 600)
+        rig.attempts.extend(c.attempt_id for c in children if c.attempt_id)
         if revoke_second:
+            assert len(web.writes()) == writes_before and web.pulls == {}
             (comment,) = jira.comments
             text = json.dumps(comment)
             assert "Execution: COMPLETED" not in text and "web-app" in text
@@ -874,7 +745,6 @@ async def test_a_multi_repository_story_in_manual_mode_completes_its_parent_once
     assert kinds == [
         *["code_change.child"] * 2,
         "code_change.intake",
-        *["code_change.resume"] * 4,
     ]  # no parent_report retry job: the single report POST succeeded
     assert len(shop.pulls) == 1 and len(web.pulls) == 1  # one draft PR per repository
     # both owners' repositories saw the one token

@@ -20,7 +20,6 @@ def checked_thread_id(thread_id: str) -> str:
 
 
 class GateState(StrEnum):
-    PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"
 

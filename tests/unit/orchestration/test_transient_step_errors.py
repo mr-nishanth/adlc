@@ -265,7 +265,7 @@ CASES = [  # (step, transient failure, permanent failure, the permanent failure 
 
 
 async def rig_for(tmp_path: Path) -> Rig:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     publisher = FailingOncePublisher("unused")
     publisher.code = None
     rig.deps.publishers._publishers["github"] = publisher

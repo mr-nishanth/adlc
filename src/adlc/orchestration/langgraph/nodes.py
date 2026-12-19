@@ -3,8 +3,6 @@
 import uuid
 from typing import Any
 
-from langgraph.types import interrupt
-
 from adlc.orchestration.langgraph.ports import GateState, StepResult, WorkflowSteps
 from adlc.orchestration.langgraph.state import WorkflowState
 
@@ -32,17 +30,12 @@ class Nodes:
         return _out(await self._steps.plan(self._id(state)))
 
     async def _gate(self, state: WorkflowState, gate: str) -> dict[str, Any]:
-        """Pause until an operator decided. The resume value is only a wake-up signal: the
-        decision is read again from the domain (hash-bound approval records). A pending gate
-        interrupts once per execution of this node and reports <GATE>_PENDING; the graph then
-        enters the node again, which reads the decision again."""
+        """The automatic policy decides; the decision is read from the domain (hash-bound
+        approval records)."""
         decision = await self._steps.gate(self._id(state), gate)
         if decision is GateState.APPROVED:
             return {"status": f"{gate}_APPROVED"}
-        if decision is GateState.REJECTED:
-            return {"status": "REJECTED"}
-        interrupt({"attempt_id": state["attempt_id"], "awaiting": gate})
-        return {"status": f"{gate}_PENDING"}
+        return {"status": "REJECTED"}
 
     async def plan_gate(self, state: WorkflowState) -> dict[str, Any]:
         return await self._gate(state, "PLAN")

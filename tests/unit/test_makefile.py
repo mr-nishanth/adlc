@@ -26,7 +26,7 @@ REQUIRED = {
     "clean", "clean-floci-data",
     "repo-list", "repo-add", "repo-update", "repo-disable", "repo-enable",
     "env-sync", "approval-key", "costs", "reports", "report-show", "report-requeue", "jobs-dlq",
-    "change-show", "change-retry", "change-approve", "change-reject", "change-revoke",
+    "change-show", "change-retry", "change-revoke",
     "sandbox-check",
 }  # fmt: skip
 
@@ -309,21 +309,6 @@ def _cli(argv: list[str]) -> argparse.Namespace:
             {"command": "retry-child", "child": uuid.UUID(ATTEMPT)},
         ),
         (
-            "change-approve",
-            [f"ID={ATTEMPT}", "GATE=PLAN", f"SHA256={DIGEST}"],
-            {"command": "approve", "attempt": uuid.UUID(ATTEMPT), "gate": "PLAN", "sha256": DIGEST},
-        ),
-        (
-            "change-reject",
-            [f"ID={ATTEMPT}", "GATE=FINAL", f"SHA256={DIGEST}"],
-            {"command": "reject", "gate": "FINAL", "sha256": DIGEST, "reason": None},
-        ),
-        (
-            "change-reject",
-            [f"ID={ATTEMPT}", "GATE=FINAL", f"SHA256={DIGEST}", "REASON=wrong file"],
-            {"command": "reject", "reason": "wrong file"},
-        ),
-        (
             "change-revoke",
             [f"ID={ATTEMPT}", f"APPROVAL={APPROVAL}"],
             {"command": "revoke", "attempt": uuid.UUID(ATTEMPT), "approval": uuid.UUID(APPROVAL)},
@@ -355,7 +340,6 @@ def test_reports_filters_by_state(tmp_path: Path) -> None:
         ("costs", "ISSUE", []),
         ("reports", "STATE", []),
         ("report-show", "ID", []),
-        ("change-reject", "REASON", [f"ID={ATTEMPT}", "GATE=PLAN", f"SHA256={DIGEST}"]),
         ("change-revoke", "APPROVAL", [f"ID={ATTEMPT}"]),
     ],
 )
@@ -377,10 +361,6 @@ def test_operator_targets_never_run_a_hostile_value(
         ("report-requeue", []),
         ("change-show", []),
         ("change-retry", []),
-        ("change-approve", [f"ID={ATTEMPT}", "GATE=PLAN"]),
-        ("change-approve", [f"ID={ATTEMPT}", f"SHA256={DIGEST}"]),
-        ("change-approve", ["GATE=PLAN", f"SHA256={DIGEST}"]),
-        ("change-reject", [f"ID={ATTEMPT}"]),
         ("change-revoke", [f"ID={ATTEMPT}"]),
         ("change-revoke", [f"APPROVAL={APPROVAL}"]),
         ("env-sync", ["APPLY=yes"]),

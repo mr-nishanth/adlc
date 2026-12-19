@@ -197,7 +197,6 @@ skipped ([S2137-MULTIMODAL-ATTACHMENTS.md](S2137-MULTIMODAL-ATTACHMENTS.md)).
 ```bash
 make costs ISSUE=<KEY>                                       # LLM cost per stage, attempt, repository
 make change-show ID=<attempt-id>
-make change-reject ID=<attempt-id> GATE=PLAN SHA256=<hash> REASON="why"   # manual mode
 make change-retry ID=<child-id>                              # re-run one failed repository of an issue
 ```
 

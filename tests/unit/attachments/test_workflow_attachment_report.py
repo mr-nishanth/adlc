@@ -49,7 +49,7 @@ class _Jira(FakeJira):
 async def test_every_skip_reason_reaches_the_prompt_input_and_the_jira_report(
     tmp_path: Path,
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     jira = _Jira()
     rig.deps.jira = jira
     rig.deps.attachments = AttachmentCollector(jira, rig.artifacts, LIMITS, model_supported=True)

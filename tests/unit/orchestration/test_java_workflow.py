@@ -58,7 +58,6 @@ async def _java_rig(
     rig = await make_rig(
         tmp_path,
         profile=java_profile_document(),
-        approval_mode="automatic",
         reader=StubReader(files),
     )
     rig.deps.jira = OptionsJira(*labels)
