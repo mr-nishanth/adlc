@@ -1,6 +1,6 @@
 # Multi-repository issues
 
-One Jira issue can change several authorised repositories (for example a backend API plus a Python client, SDK or worker). Each must be in a language an execution adapter exists for: Python, and JavaScript/TypeScript (npm) when `WORKSPACE_NODE_IMAGE` is set ([NODE-EXECUTION.md](NODE-EXECUTION.md); a mixed Python and Node fan-out is not verified end to end). Other languages (Android, Kotlin/Java, Flutter, iOS/Swift) are out of scope; Java is planned, not built. Each repository is changed by its own **child execution**. A **parent execution** coordinates them deterministically; no model makes coordination or authorisation decisions.
+One Jira issue can change several authorised repositories (for example a backend API plus a Python client, SDK or worker). Each must be in a language an execution adapter exists for: Python, and JavaScript/TypeScript (npm) when `WORKSPACE_NODE_IMAGE` is set ([NODE-EXECUTION.md](NODE-EXECUTION.md); a mixed Python and Node fan-out was verified live on 2026-12-19, see below), and Java (Maven) when `WORKSPACE_JAVA_IMAGE` is set ([JAVA-EXECUTION.md](JAVA-EXECUTION.md)). Other languages (Android, Kotlin, Flutter, iOS/Swift) are out of scope. Each repository is changed by its own **child execution**. A **parent execution** coordinates them deterministically; no model makes coordination or authorisation decisions.
 
 ## Choosing repositories: Summary keywords
 
@@ -319,6 +319,10 @@ The pattern in plain terms:
 - **Per-run context:** each run gets only its own part plus a short description of its neighbours.
 
 There is no AI router that picks repositories and no static repository allowlist: the earlier registry was removed ([ADR-020](decisions/ADR-020-repository-registry-removed.md)), and the Summary keyword plus mapping table is the one selection ([ADR-023](decisions/ADR-023-summary-keyword-repository-mapping.md)).
+
+## Verified live (2026-12-19)
+
+A Python plus Node (npm) fan-out from one Jira issue, with real Jira, GitHub and model calls on local Floci: both children COMPLETED, one draft pull request each with the requested diff.
 
 ## Verified live (2026-12-11)
 

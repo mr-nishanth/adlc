@@ -7,8 +7,8 @@ Safety guarantees kept from the previous platform:
 - an approval binds a gate to the exact artifact hash; recording a different plan or manifest
   makes every earlier approval for that gate invalid (it no longer matches);
 - the baseline commit is pinned once and never changes;
-- `actor_verified` is true only when STS GetCallerIdentity supplied `caller_identity`.
-  That records who ran the CLI. It does not authenticate the caller.
+- approvals are written only by the workflow (actor `policy:automatic`); no operator identity is
+  recorded, so `caller_identity` is never set and `actor_verified` stays false.
 - when an `ApprovalAuthority` is configured, a row counts only if its HMAC seal matches.
   A table writer who does not hold the key cannot forge that seal.
 """

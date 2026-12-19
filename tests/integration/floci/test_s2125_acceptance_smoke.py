@@ -22,7 +22,6 @@ from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
 from adlc.core.config import Settings
 from adlc.integrations.aws import AwsClients
-from adlc.integrations.aws.identity import caller_arn
 from tests.support.floci import FLOCI_ENDPOINT, floci_reachable
 
 LOCAL_ACCOUNT = "000000000000"
@@ -79,7 +78,7 @@ def test_bootstrapped_floci_stays_on_loopback_and_round_trips(
     aws = _clients(monkeypatch, endpoint)
     identity = aws.sts.get_caller_identity()
     assert identity["Account"] == LOCAL_ACCOUNT
-    assert caller_arn(aws.sts) == LOCAL_ARN == identity["Arn"]
+    assert identity["Arn"] == LOCAL_ARN
 
     tables = set(aws.dynamodb.list_tables()["TableNames"])
     assert {APP_TABLE, CHECKPOINT_TABLE} <= tables
