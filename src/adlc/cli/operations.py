@@ -189,8 +189,7 @@ async def _changes(args: argparse.Namespace, out: TextIO) -> None:
             "approvals": [
                 {"gate": a.gate.value, "decision": a.decision.value,
                  "sha256": a.artifact_sha256,
-                 "actor": a.actor, "actor_verified": a.actor_verified,
-                 "caller_identity": a.caller_identity, "reason": a.reason,
+                 "actor": a.actor,
                  "sealed": a.seal is not None,
                  "expires_at": a.expires_at.isoformat() if a.expires_at else None}
                 for a in approvals

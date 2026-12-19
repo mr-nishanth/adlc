@@ -7,8 +7,8 @@ Safety guarantees kept from the previous platform:
 - an approval binds a gate to the exact artifact hash; recording a different plan or manifest
   makes every earlier approval for that gate invalid (it no longer matches);
 - the baseline commit is pinned once and never changes;
-- approvals are written only by the workflow (actor `policy:automatic`); no operator identity is
-  recorded, so `caller_identity` is never set and `actor_verified` stays false.
+- approvals are written only by the workflow (actor `policy:automatic`); no operator identity
+  exists.
 - when an `ApprovalAuthority` is configured, a row counts only if its HMAC seal matches.
   A table writer who does not hold the key cannot forge that seal.
 """
@@ -32,10 +32,7 @@ from adlc.domain.repositories.target import RepositoryTarget
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
-ACTOR = re.compile(r"[a-z]{2,16}:[A-Za-z0-9_.@-]{1,64}")
-# STS Arn, or the explicit unverified identity recorded when STS is down in development/test.
-CALLER_IDENTITY = re.compile(r"arn:[A-Za-z0-9:/=+\-_.@,]{1,2048}|unverified:[A-Za-z0-9_.@-]{1,64}")
-AUTOMATIC_ACTOR = "policy:automatic"  # the automatic approval mode's decisions, never an operator
+AUTOMATIC_ACTOR = "policy:automatic"  # the only actor: the policy decides both gates
 REASON_MAX = 500
 # One line of printable text: no C0/C1 controls, no zero-width, bidi-override or isolate marks and
 # no line or paragraph separators (they could reorder or hide text in a Jira comment).
@@ -68,11 +65,8 @@ class Approval:
     artifact_sha256: str
     decision: ApprovalDecision
     actor: str
-    actor_verified: bool = False
     id: uuid.UUID = field(default_factory=uuid.uuid4)
     decided_at: datetime = field(default_factory=lambda: datetime.now(UTC))
-    reason: str | None = None  # an operator's optional reason for a rejection (one line)
-    caller_identity: str | None = None  # STS Arn, or unverified:<os user>
     repository_id: uuid.UUID | None = None  # bound into the seal; absent on unsigned rows
     expires_at: datetime | None = None
     seal: str | None = None  # HMAC-SHA256 hex; absent when no signing key is configured
@@ -80,18 +74,8 @@ class Approval:
     def __post_init__(self) -> None:
         if not SHA256.fullmatch(self.artifact_sha256):
             raise ChangeValidationError("approval_hash_invalid")
-        if not ACTOR.fullmatch(self.actor):
+        if self.actor != AUTOMATIC_ACTOR:
             raise ChangeValidationError("actor_invalid")
-        if self.caller_identity is not None and not CALLER_IDENTITY.fullmatch(self.caller_identity):
-            raise ChangeValidationError("caller_identity_invalid")
-        if self.actor_verified and (
-            self.caller_identity is None or not self.caller_identity.startswith("arn:")
-        ):
-            raise ChangeValidationError("actor_verified_without_arn")
-        if self.reason is not None and (
-            self.decision is not ApprovalDecision.REJECTED or not REASON.fullmatch(self.reason)
-        ):
-            raise ChangeValidationError("reason_invalid")
         if self.seal is not None and not SHA256.fullmatch(self.seal):
             raise ChangeValidationError("approval_seal_invalid")
         if self.expires_at is not None and (
@@ -344,12 +328,8 @@ class CodeChangeAttempt:
         artifact_sha256: str,
         decision: ApprovalDecision,
         actor: str,
-        *,
-        reason: str | None = None,
-        caller_identity: str | None = None,
-        actor_verified: bool = False,
     ) -> Approval:
-        """An operator decision. Only for the gate the attempt is waiting at and only for the
+        """A policy decision. Only for the gate the attempt is waiting at and only for the
         artifact it currently holds: a decision about any other hash is refused as stale."""
         waiting = (
             S.AWAITING_PLAN_APPROVAL if gate is ApprovalGate.PLAN else S.AWAITING_FINAL_APPROVAL
@@ -358,13 +338,4 @@ class CodeChangeAttempt:
             raise InvalidTransitionError("not_awaiting_this_approval")
         if artifact_sha256 != self._artifact(gate):
             raise StaleApprovalError("artifact_changed")
-        return Approval(
-            self.id,
-            gate,
-            artifact_sha256,
-            decision,
-            actor,
-            actor_verified=actor_verified,
-            reason=reason,
-            caller_identity=caller_identity,
-        )
+        return Approval(self.id, gate, artifact_sha256, decision, actor)

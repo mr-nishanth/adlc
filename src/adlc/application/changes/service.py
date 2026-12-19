@@ -359,30 +359,16 @@ class CodeChangeService:
         artifact_sha256: str,
         decision: ApprovalDecision,
         actor: str,
-        *,
-        reason: str | None = None,
-        caller_identity: str | None = None,
-        actor_verified: bool = False,
     ) -> tuple[Approval, CodeChangeAttempt]:
-        """Record an operator decision bound to the exact artifact hash. A rejection ends the
+        """Record a policy decision bound to the exact artifact hash. A rejection ends the
         attempt (REJECTED); an approval leaves the transition to the workflow, which re-checks
         the approval against the current artifact before acting on it."""
         async with self._uow() as uow:
             attempt = await uow.store.lock_attempt(attempt_id)
             if attempt is None:
                 raise ChangeNotFoundError("attempt_not_found")
-            approval = attempt.decide(
-                gate,
-                artifact_sha256,
-                decision,
-                actor,
-                reason=reason,
-                caller_identity=caller_identity,
-                actor_verified=actor_verified,
-            )
+            approval = attempt.decide(gate, artifact_sha256, decision, actor)
             if self._authority is not None:
-                if not self._authority.actor_allowed(actor):
-                    raise ChangeValidationError("actor_not_authorised")
                 approval = self._authority.seal(approval, attempt.repository_id)
             await uow.store.add_approval(approval)
             if decision is ApprovalDecision.REJECTED:

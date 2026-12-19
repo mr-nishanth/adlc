@@ -50,9 +50,11 @@ async def test_transitions_project_onto_the_request() -> None:
     await svc.transition(att.id, S.AWAITING_PLAN_APPROVAL)
     assert (await svc.get_request(req.id)).status == "AWAITING_PLAN_APPROVAL"
     with pytest.raises(StaleApprovalError):
-        await svc.decide(att.id, ApprovalGate.PLAN, "b" * 64, ApprovalDecision.APPROVED, "cli:op")
+        await svc.decide(
+            att.id, ApprovalGate.PLAN, "b" * 64, ApprovalDecision.APPROVED, "policy:automatic"
+        )
     approval, current = await svc.decide(
-        att.id, ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, "cli:op"
+        att.id, ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, "policy:automatic"
     )
     assert current.status is S.AWAITING_PLAN_APPROVAL  # the workflow moves it, not the decision
     assert await svc.approvals(att.id) == [approval]
@@ -66,7 +68,7 @@ async def test_a_rejection_ends_the_attempt_and_allows_a_new_one() -> None:
     att = await svc.start_attempt(req.id)
     m.force(att.id, status=S.AWAITING_PLAN_APPROVAL, plan_sha256=A)
     _, rejected = await svc.decide(
-        att.id, ApprovalGate.PLAN, A, ApprovalDecision.REJECTED, "cli:op"
+        att.id, ApprovalGate.PLAN, A, ApprovalDecision.REJECTED, "policy:automatic"
     )
     assert rejected.status is S.REJECTED
     assert (await svc.get_request(req.id)).status == "REJECTED"
@@ -82,7 +84,9 @@ async def test_unknown_ids_and_lost_updates_are_refused() -> None:
         svc.start_attempt(uuid.uuid4()),
         svc.transition(uuid.uuid4(), S.FAILED),
         svc.assign_repository(uuid.uuid4(), uuid.uuid4(), uuid.uuid4()),
-        svc.decide(uuid.uuid4(), ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, "cli:o"),
+        svc.decide(
+            uuid.uuid4(), ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, "policy:automatic"
+        ),
     ):
         with pytest.raises(ChangeNotFoundError):
             await call

@@ -297,7 +297,7 @@ async def test_a_blocked_attempt_cannot_be_approved_or_delivered(tmp_path: Path)
     assert att.status is S.BLOCKED and att.manifest_sha256 is None
     with pytest.raises(InvalidTransitionError):
         await rig.deps.changes.decide(
-            att.id, ApprovalGate.FINAL, "a" * 64, ApprovalDecision.APPROVED, "cli:op"
+            att.id, ApprovalGate.FINAL, "a" * 64, ApprovalDecision.APPROVED, "policy:automatic"
         )
     assert (await CodeChangeSteps(rig.deps).deliver(att.id)).status == "BLOCKED"
     assert rig.publisher.requests == []
@@ -337,7 +337,7 @@ async def test_a_manifest_naming_a_report_that_did_not_pass_never_publishes(
         forged_att
     )
     await rig.deps.changes.decide(
-        att.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED, "cli:op"
+        att.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED, "policy:automatic"
     )
     steps = CodeChangeSteps(rig.deps)  # an approval record exists; delivery re-checks the report
     await steps.deliver(att.id)

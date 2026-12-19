@@ -232,20 +232,14 @@ def _listing(item: Item) -> AttemptListing:
 
 
 def _approval(item: Item) -> Approval:
-    verified = item.get("actor_verified")
-    if not isinstance(verified, bool):
-        raise CorruptItemError("actor_verified")
     return Approval(
         attempt_id=decode_uuid(item.get("attempt_id"), "attempt_id"),
         gate=decode_enum(ApprovalGate, item.get("gate"), "gate"),
         artifact_sha256=_str(item, "artifact_sha256"),
         decision=decode_enum(ApprovalDecision, item.get("decision"), "decision"),
         actor=_str(item, "actor"),
-        actor_verified=verified,
         id=decode_uuid(item.get("id"), "id"),
         decided_at=decode_timestamp(item.get("decided_at"), "decided_at"),
-        reason=_opt_str(item, "reason"),  # absent on approvals
-        caller_identity=_opt_str(item, "caller_identity"),
         repository_id=_opt_uuid(item, "repository_id"),
         expires_at=(
             decode_timestamp(item["expires_at"], "expires_at") if "expires_at" in item else None
@@ -512,11 +506,8 @@ class DynamoChangeStore:
             "artifact_sha256": approval.artifact_sha256,
             "decision": approval.decision.value,
             "actor": approval.actor,
-            "actor_verified": approval.actor_verified,
             "decided_at": encode_timestamp(approval.decided_at),
         }
-        _set_optional(item, "reason", approval.reason)
-        _set_optional(item, "caller_identity", approval.caller_identity)
         _set_optional(item, "repository_id", approval.repository_id)
         _set_optional(item, "seal", approval.seal)
         if approval.expires_at is not None:

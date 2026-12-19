@@ -25,7 +25,6 @@ from adlc.integrations.aws import AwsClients
 from tests.support.floci import FLOCI_ENDPOINT, floci_reachable
 
 LOCAL_ACCOUNT = "000000000000"
-LOCAL_ARN = "arn:aws:iam::000000000000:root"
 APP_TABLE = "adlc-local-app"
 CHECKPOINT_TABLE = "adlc-local-checkpoints"
 JOB_QUEUE = "adlc-local-jobs"
@@ -60,7 +59,7 @@ def _clients(monkeypatch: pytest.MonkeyPatch, endpoint: str) -> AwsClients:
         S3_BUCKET_NAME=ARTIFACT_BUCKET,
     )
     aws = AwsClients(settings)
-    for client in (aws.dynamodb, aws.sqs, aws.s3, aws.sts):
+    for client in (aws.dynamodb, aws.sqs, aws.s3):
         assert client.meta.endpoint_url == endpoint
     assert aws.session.get_credentials().access_key == "test"
     return aws
@@ -76,10 +75,6 @@ def test_bootstrapped_floci_stays_on_loopback_and_round_trips(
 ) -> None:
     endpoint = _require_floci()
     aws = _clients(monkeypatch, endpoint)
-    identity = aws.sts.get_caller_identity()
-    assert identity["Account"] == LOCAL_ACCOUNT
-    assert identity["Arn"] == LOCAL_ARN
-
     tables = set(aws.dynamodb.list_tables()["TableNames"])
     assert {APP_TABLE, CHECKPOINT_TABLE} <= tables
     app = aws.dynamodb.describe_table(TableName=APP_TABLE)["Table"]

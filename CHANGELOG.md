@@ -20,3 +20,4 @@
 ### Removed
 
 - Dead code: the unused Jira comment-list reader and the settings `JIRA_COMMENT_PAGE_SIZE` and `JIRA_MAX_COMMENTS`, the STS caller-identity helper, `h2_status`, `requests_left`, `revocation_authentic` and other unused symbols.
+- Approval fields nothing can set since manual approval went: `Approval.caller_identity`, `actor_verified` and the operator rejection `reason` (and their `decide` parameters, DynamoDB attributes, `changes show` keys, `CALLER_IDENTITY`/`ACTOR` patterns, the `cli:<name>` operator actor, `actor_allowed`, `AwsClients.sts`). `Approval.actor` must be `policy:automatic`. The HMAC seal payload is unchanged. Old dev rows may keep the unknown attributes; readers ignore them.
