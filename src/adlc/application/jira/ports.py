@@ -2,13 +2,11 @@
 
 from typing import Protocol
 
-from adlc.application.jira.models import JiraCommentList, JiraIssue
+from adlc.application.jira.models import JiraIssue
 
 
 class JiraIssueReader(Protocol):
     async def get_issue(self, issue_ref: str) -> JiraIssue: ...
-
-    async def get_comments(self, issue_ref: str) -> JiraCommentList: ...
 
 
 class JiraAttachmentReader(Protocol):

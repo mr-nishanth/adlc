@@ -109,6 +109,3 @@ class RepositoryJira(FakeJira):
                 "description": JiraRichText(text=self.text),
             }
         )
-
-    async def get_comments(self, issue_ref: str) -> Any:  # pragma: no cover - unused
-        raise NotImplementedError

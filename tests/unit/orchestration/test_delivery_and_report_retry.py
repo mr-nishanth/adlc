@@ -125,7 +125,7 @@ async def test_an_intake_retry_after_an_unknown_delivery_resumes_deliver_without
     assert attempt.status is S.DELIVERING
     handler = IntakeHandler(
         changes=rig.deps.changes,
-        jira=UnreachableJira(),  # type: ignore[arg-type]
+        jira=UnreachableJira(),
         resolver=None,  # type: ignore[arg-type]
         mappings=None,  # type: ignore[arg-type]
         start=rig.runner.start,

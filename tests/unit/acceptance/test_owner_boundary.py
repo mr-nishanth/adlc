@@ -10,7 +10,7 @@ from tests.unit.acceptance.test_pipeline import FakeRunner, git_info, settings
 
 from adlc.acceptance.catalog import CATALOG
 from adlc.acceptance.decide import decide
-from adlc.acceptance.owner import checkbox_state, h2_status, owner_authorization
+from adlc.acceptance.owner import checkbox_state, owner_authorization
 from adlc.acceptance.pipeline import run_local
 from adlc.domain.changes.models import AUTOMATIC_ACTOR
 
@@ -53,7 +53,6 @@ def test_a_passing_report_does_not_authorize_anthropic_github_aws_or_h2(tmp_path
     assert owner["sandbox_story"] == "UNAUTHORIZED"
     assert owner["h2_design_acceptance"] == "UNAUTHORIZED"
     assert report["h2"] == "OPEN"
-    assert h2_status() == "OPEN"
     assert owner_authorization() == owner
     assert AUTOMATIC_ACTOR not in owner.values()
     assert report["synthetic_approval_is_owner_authorization"] is False

@@ -245,8 +245,6 @@ unless the host provides one (docs/OPERATIONS-RUNBOOK.md, optional xfs project q
 | `JIRA_READ_TIMEOUT_SECONDS` | `20` |  | worker, CLI | REST read timeout (also the outcome-comment timeout). |
 | `JIRA_MAX_RETRIES` | `3` |  | worker | REST retries (0..10). |
 | `JIRA_MAX_RESPONSE_BYTES` | `5242880` |  | worker | Largest REST response. |
-| `JIRA_COMMENT_PAGE_SIZE` | `100` |  | worker | Comments per page (1..100). |
-| `JIRA_MAX_COMMENTS` | `500` |  | worker | Comments read per issue (1..5000). |
 | `JIRA_ATTACHMENTS_ENABLED` | `true` |  | worker | Give the coding agent the issue's validated image and PDF attachments ([S2137-MULTIMODAL-ATTACHMENTS.md](S2137-MULTIMODAL-ATTACHMENTS.md)). Off: issue text only, as before. |
 | `JIRA_ATTACHMENT_ALLOWED_TYPES` | `image/png,image/jpeg,image/gif,image/webp,application/pdf` |  | worker | Accepted MIME types (comma-separated subset of these five); content must also match the type's file signature. |
 | `JIRA_ATTACHMENT_MAX_BYTES` | `5242880` |  | worker | Largest single attachment (1024..52428800); never above `ARTIFACT_MAX_BYTES`. The model input limits apply on top of it: images 3.75 MB and at most 8000 px per side, PDFs 4.5 MB. |

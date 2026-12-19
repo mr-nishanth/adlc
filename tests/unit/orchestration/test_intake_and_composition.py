@@ -286,9 +286,7 @@ def _jira_answering(
         return response()
 
     return (
-        JiraCloudIssueReader(
-            make_client(handler), field_map={}, comment_page_size=2, max_comments=10
-        ),
+        JiraCloudIssueReader(make_client(handler), field_map={}),
         calls,
     )
 

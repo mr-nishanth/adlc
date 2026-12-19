@@ -213,9 +213,6 @@ class FakeJira:
             project=JiraProject(key="SHOP"),
         )
 
-    async def get_comments(self, issue_ref: str) -> Any:  # pragma: no cover - unused
-        raise NotImplementedError
-
 
 class NoRepositoryJira(FakeJira):
     """A Story whose Summary declares no repository (`repository_declaration_missing`); its

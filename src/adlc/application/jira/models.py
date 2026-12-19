@@ -99,10 +99,3 @@ class JiraComment(_Model):
     # True when Jira restricts the comment to a role or group (its `visibility`): such a comment
     # never triggers a revision (its text must not reach a public pull request or report).
     restricted: bool = False
-
-
-class JiraCommentList(_Model):
-    items: tuple[JiraComment, ...] = ()
-    total: int | None = None
-    truncated: bool = False
-    warnings: tuple[str, ...] = ()

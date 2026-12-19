@@ -9,12 +9,10 @@ from adlc.application.jira.errors import (
 )
 from adlc.application.jira.models import (
     JiraComment,
-    JiraCommentList,
     JiraIssue,
 )
 from adlc.integrations.jira.client import JiraHttpClient
-from adlc.integrations.jira.mapper import comment_page_items, map_comment, map_issue
-from adlc.integrations.jira.pagination import Page, collect_pages
+from adlc.integrations.jira.mapper import map_comment, map_issue
 
 # Canonical upper-case issue key (e.g. ABC-123) or a numeric issue id. Anything else is refused
 # before a URL is built, so a reference can never alter the request path or query.
@@ -47,13 +45,9 @@ class JiraCloudIssueReader:
         client: JiraHttpClient,
         *,
         field_map: dict[str, str],
-        comment_page_size: int,
-        max_comments: int,
     ) -> None:
         self._client = client
         self._field_map = dict(field_map)
-        self._page_size = comment_page_size
-        self._max_comments = max_comments
         self._account_id: str | None = None
 
     @property
@@ -121,29 +115,3 @@ class JiraCloudIssueReader:
                 raise JiraResponseError("malformed_myself", operation="myself")
             self._account_id = account
         return self._account_id
-
-    async def get_comments(self, issue_ref: str) -> JiraCommentList:
-        path = self._path(issue_ref, "/comment")
-
-        async def fetch(start: int, size: int) -> Page[object]:
-            raw = await self._client.get_json(
-                path,
-                params={"startAt": start, "maxResults": size, "orderBy": "created"},
-                operation="get_comments",
-            )
-            items, total = comment_page_items(raw)
-            return Page(items=list(items), total=total)
-
-        collected, total, truncated = await collect_pages(
-            fetch, page_size=self._page_size, max_items=self._max_comments
-        )
-        comments: list[JiraComment] = []
-        warnings: list[str] = []
-        for index, raw_comment in enumerate(collected):
-            try:
-                comments.append(map_comment(raw_comment))
-            except JiraResponseError:
-                warnings.append(f"comment_malformed:{index}")
-        return JiraCommentList(
-            items=tuple(comments), total=total, truncated=truncated, warnings=tuple(warnings)
-        )

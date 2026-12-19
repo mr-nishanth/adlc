@@ -232,8 +232,6 @@ def build_jira_reader(settings: Settings) -> JiraCloudIssueReader | None:
     return JiraCloudIssueReader(
         client,
         field_map=field_map,
-        comment_page_size=settings.jira_comment_page_size,
-        max_comments=settings.jira_max_comments,
     )
 
 

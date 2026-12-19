@@ -244,7 +244,7 @@ def map_issue(raw: object, field_map: dict[str, str]) -> JiraIssue:
 
 def map_comment(raw: object) -> JiraComment:
     if not isinstance(raw, dict) or not isinstance(raw.get("id"), str):
-        raise JiraResponseError("malformed_comment", operation="get_comments")
+        raise JiraResponseError("malformed_comment", operation="get_comment")
     return JiraComment(
         id=raw["id"],
         author=map_user(raw.get("author")),
@@ -278,13 +278,3 @@ def _internal_note(raw: dict[str, Any]) -> bool:
         if value["internal"]:
             return True
     return False
-
-
-def comment_page_items(raw: dict[str, Any]) -> tuple[list[Any], int | None]:
-    comments = raw.get("comments")
-    total = raw.get("total")
-    if not isinstance(comments, list) or (
-        total is not None and (not isinstance(total, int) or isinstance(total, bool))
-    ):
-        raise JiraResponseError("malformed_comments_page", operation="get_comments")
-    return comments, total

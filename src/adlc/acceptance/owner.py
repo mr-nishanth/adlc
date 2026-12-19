@@ -33,7 +33,6 @@ DECISION_DOCUMENTS: tuple[str, ...] = (
 
 _MARKED = re.compile(r"- \[[xX]\]")
 OwnerState = Literal["UNAUTHORIZED"]
-H2State = Literal["OPEN"]
 Checkbox = Literal["unchecked", "marked", "absent"]
 
 
@@ -41,11 +40,6 @@ def owner_authorization() -> dict[str, OwnerState]:
     """Every operational item stays unauthorized. There is no approved value to return."""
     state: OwnerState = "UNAUTHORIZED"
     return dict.fromkeys(OWNER_ITEMS, state)
-
-
-def h2_status() -> H2State:
-    """H2 stays open. A technical report does not close it."""
-    return "OPEN"
 
 
 def document_hashes(root: Path) -> dict[str, str | None]:

@@ -116,16 +116,6 @@ class ApprovalAuthority:
             },
         )
 
-    def revocation_authentic(
-        self,
-        attempt_id: uuid.UUID,
-        approval_id: uuid.UUID,
-        repository_id: uuid.UUID,
-        seal: str,
-    ) -> bool:
-        expected = self.revocation_seal(attempt_id, approval_id, repository_id)
-        return hmac.compare_digest(expected, seal)
-
     def use_seal(
         self,
         attempt_id: uuid.UUID,

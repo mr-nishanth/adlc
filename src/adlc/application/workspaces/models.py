@@ -12,7 +12,6 @@ from adlc.domain.repositories.command_policy import CommandKind
 
 class WorkspaceStatus(StrEnum):
     ACTIVE = "ACTIVE"
-    DESTROYED = "DESTROYED"
 
 
 @dataclass(frozen=True)

@@ -284,7 +284,6 @@ async def _pipe(
             await writer.drain()
     except OSError:
         return False
-    return False
 
 
 def is_upgrade(request: Request) -> bool:

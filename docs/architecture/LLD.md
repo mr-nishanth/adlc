@@ -78,7 +78,7 @@ src/adlc/
   integrations/
     aws/                  AwsClients (DynamoDB, SQS, S3, STS), identity.py (GetCallerIdentity), S3 helpers
     github/               PAT auth, HTTP policy, live repository check, baseline reader, publisher, verify, gitobj
-    jira/                 REST client, issues, mapper, ADF, pagination, webhook signature, reporting
+    jira/                 REST client, issues, mapper, ADF, webhook signature, reporting
     web/                  reference fetcher, Anthropic documentation search
   persistence/dynamodb/   keys, codec, table, transactions, clock, errors and the stores:
                           change_store, job_queue, job_items, webhook_repository,
@@ -971,8 +971,6 @@ The tables below are not complete. Jira attachment, browser, approval (`APPROVAL
 | `JIRA_READ_TIMEOUT_SECONDS` | `20.0` | no | no | W | REST read timeout (:116) |
 | `JIRA_MAX_RETRIES` | `3` | no | no | W | REST retries (:117) |
 | `JIRA_MAX_RESPONSE_BYTES` | `5242880` | no | no | W | response cap (:118) |
-| `JIRA_COMMENT_PAGE_SIZE` | `100` | no | no | W | comment page size (:119) |
-| `JIRA_MAX_COMMENTS` | `500` | no | no | W | comments read at most (:120) |
 
 **GitHub**
 

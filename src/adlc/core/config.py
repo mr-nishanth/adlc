@@ -233,8 +233,6 @@ class Settings(BaseSettings):
     jira_read_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
     jira_max_retries: int = Field(default=3, ge=0, le=10)
     jira_max_response_bytes: int = Field(default=5_242_880, ge=1024, le=52_428_800)
-    jira_comment_page_size: int = Field(default=100, ge=1, le=100)
-    jira_max_comments: int = Field(default=500, ge=1, le=5000)
     # Story attachments for the coding agent (images, PDFs; docs/S2137-MULTIMODAL-ATTACHMENTS.md)
     jira_attachments_enabled: bool = True
     jira_attachment_allowed_types: Annotated[frozenset[str], NoDecode] = frozenset(

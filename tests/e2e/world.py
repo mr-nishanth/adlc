@@ -304,8 +304,6 @@ def install(world: World, setattr_: Callable[[Any, str, Any], None]) -> None:
         return JiraCloudIssueReader(
             jira_rest.make_client(world.jira.handle),
             field_map={"task_options": OPTIONS_FIELD},
-            comment_page_size=settings.jira_comment_page_size,
-            max_comments=settings.jira_max_comments,
         )
 
     def baselines(auth: Any, policy: Any = None) -> TargetBaselineProvider:

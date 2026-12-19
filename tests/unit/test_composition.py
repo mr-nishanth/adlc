@@ -230,7 +230,7 @@ async def test_the_dead_job_recovery_reports_through_the_cleanup_step_and_knows_
     assert isinstance(revise, ReviseHandler) and on_dead[REVISE] == revise.on_dead
     assert revise._max == 2
     # the comments reader is the Jira REST reader: reporter/assignee authorise (no account list)
-    assert revise._comments is intake._jira  # type: ignore[comparison-overlap]
+    assert revise._comments is intake._jira
     assert revise._reporter is intake._reporter and revise._recovery is recovery
     assert revise._changes is app.changes
     deps = report.__self__._d

@@ -20,7 +20,6 @@ from adlc.integrations.github.http import (
     GitHubRequestPolicy,
     classify,
     request_budget,
-    requests_left,
 )
 from adlc.integrations.github.repositories import GitHubRepositoryClient
 from tests.support.fake_github import FAKE_PAT, pat_auth
@@ -283,10 +282,9 @@ async def test_the_per_job_request_budget_is_enforced_and_scoped_to_the_job() ->
         with request_budget(100):  # nested: the job's (outer) budget still applies
             for _ in range(3):
                 await send(policy(clock), script)
-        assert requests_left() == 0
         with pytest.raises(GitHubRequestBudgetError):
             await send(policy(clock), script)
-    assert requests_left() is None and len(script.requests) == 3
+    assert len(script.requests) == 3
     await send(policy(clock), script)  # outside any job: unbounded
 
 
