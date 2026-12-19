@@ -1,10 +1,10 @@
 """The DynamoDB, SQS and S3 adapters the operator CLI uses, built from Settings via `AwsClients`.
 
-Everything goes through the application's ports: approvals and attempts through `CodeChangeService`,
-costs through `CostQuery`, multi-repository retries through
-`Coordinator`. The CLI is a worker-side producer: a resume (or child) job is written to the table
-with its outbox entry and sent to SQS directly; when that send fails the worker's relay sends it.
-No SQL database is involved."""
+Everything goes through the application's ports: attempts and revocations through
+`CodeChangeService`, costs through `CostQuery`, multi-repository retries through `Coordinator`.
+The CLI is a worker-side producer: a child job is written to the table with its outbox entry and
+sent to SQS directly; when that send fails the worker's relay sends it. No SQL database is
+involved."""
 
 import json
 

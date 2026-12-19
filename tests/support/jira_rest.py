@@ -66,17 +66,6 @@ def comment_payload(cid: str = "1", text: str = "hello", **over: Any) -> dict[st
     return out
 
 
-def comments_page(
-    items: list[dict[str, Any]], *, start_at: int = 0, total: int | None = None
-) -> dict[str, Any]:
-    return {
-        "startAt": start_at,
-        "maxResults": len(items),
-        "total": len(items) if total is None else total,
-        "comments": items,
-    }
-
-
 def json_response(
     body: Any, status: int = 200, headers: dict[str, str] | None = None
 ) -> httpx.Response:

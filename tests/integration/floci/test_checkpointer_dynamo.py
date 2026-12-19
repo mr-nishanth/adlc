@@ -31,7 +31,6 @@ from adlc.orchestration.langgraph.checkpointer import (
     dynamodb_checkpointer,
 )
 from adlc.orchestration.langgraph.graph import build_graph
-from adlc.orchestration.langgraph.ports import GateState
 from adlc.orchestration.langgraph.runner import WorkflowRunner
 from tests.support.dynamo import create_table
 from tests.support.floci import unique_name
@@ -112,24 +111,20 @@ async def test_the_official_conformance_suite_passes_in_full(env: Env) -> None:
     assert report.conformance_level() == "FULL", report.to_dict()
 
 
-async def test_the_runner_starts_on_one_saver_and_resumes_on_another(env: Env) -> None:
-    """The real WorkflowRunner with scripted steps: worker A stops at the plan gate; worker B (new
-    clients, new saver) sees the gate, resumes after approval and finishes; deleting the thread
-    leaves nothing behind."""
+async def test_the_runner_starts_on_one_saver_and_continues_on_another(env: Env) -> None:
+    """The real WorkflowRunner with scripted steps: worker A dies in the implementation step;
+    worker B (new clients, new saver) continues the thread from its checkpoint and finishes;
+    deleting the thread leaves nothing behind."""
     steps = ScriptedSteps(happy())
-    steps.gates["PLAN"] = GateState.PENDING
+    steps.crash_in = "implement"
     attempt = uuid.uuid4()
-    await WorkflowRunner(build_graph(steps, env.saver())).start(attempt)
-    assert steps.calls[-1] == "gate:PLAN"
+    with pytest.raises(RuntimeError, match="worker died"):
+        await WorkflowRunner(build_graph(steps, env.saver())).start(attempt)
+    assert steps.calls[-1] == "implement"
 
-    worker_b = WorkflowRunner(build_graph(steps, env.saver()))
-    assert await worker_b.waiting_for(attempt) == "PLAN"
-    await worker_b.resume(attempt)  # woken without a decision: stays paused
-    assert await worker_b.waiting_for(attempt) == "PLAN"
-    steps.gates["PLAN"] = GateState.APPROVED
-    await worker_b.resume(attempt)
+    steps.crash_in = None
+    await WorkflowRunner(build_graph(steps, env.saver())).start(attempt)
     assert steps.calls.count("prepare") == 1 and steps.calls[-1] == "cleanup"
-    assert await WorkflowRunner(build_graph(steps, env.saver())).waiting_for(attempt) is None
     await WorkflowRunner(build_graph(steps, env.saver())).start(attempt)  # never runs twice
     assert steps.calls.count("prepare") == 1
 

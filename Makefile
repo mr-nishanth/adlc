@@ -66,7 +66,7 @@ install lint typecheck test env-check github-verify acceptance infra-status lamb
 	lambda-deploy-local lambda-delete lambda-status webhook-synthetic jira-sim worker worker-start \
 	queue-status run-issue issue-status tunnel-status local-up repo-list repo-add repo-update repo-disable \
 	repo-enable env-sync costs reports report-show report-requeue jobs-dlq change-show change-retry \
-	change-approve change-reject change-revoke sandbox-check: | uv-guard
+	change-revoke sandbox-check: | uv-guard
 
 .PHONY: help
 help: ## list targets
@@ -243,19 +243,16 @@ repo-enable: ## WRITES the mapping table: register a disabled KEY=shop again
 # Thin wrappers over `adlc` and two scripts. Values are passed like the repository ones
 # above: verbatim, as environment variables. Ids come from `make issue-status` and `make change-show`.
 
-unexport ISSUE ID GATE SHA256 REASON APPROVAL STATE APPLY
+unexport ISSUE ID APPROVAL STATE APPLY
 export ARG_ISSUE    = $(value ISSUE)
 export ARG_ID       = $(value ID)
-export ARG_GATE     = $(value GATE)
-export ARG_SHA256   = $(value SHA256)
-export ARG_REASON   = $(value REASON)
 export ARG_APPROVAL = $(value APPROVAL)
 export ARG_STATE    = $(value STATE)
 export ARG_APPLY    = $(value APPLY)
 ADLC = $(UV) run adlc
 
 .PHONY: env-sync approval-key costs reports report-show report-requeue jobs-dlq
-.PHONY: change-show change-retry change-approve change-reject change-revoke sandbox-check
+.PHONY: change-show change-retry change-revoke sandbox-check
 env-sync: ## preview .env.example comments and key order for .env; APPLY=1 WRITES .env (backup .env.bak); no values printed
 	@case "$$ARG_APPLY" in "") flag= ;; 1) flag=--apply ;; *) echo "usage: make env-sync [APPLY=1]"; exit 2 ;; esac; \
 	$(UV) run python scripts/sync_env_comments.py .env $$flag
@@ -280,15 +277,6 @@ change-show: ## one attempt, its artifact hashes and approvals: ID=<attempt id> 
 change-retry: ## WRITES: re-run one failed repository of a multi-repository issue [LLM/GITHUB/JIRA]: ID=<child id>
 	@if [ -z "$$ARG_ID" ]; then echo "usage: make change-retry ID=<child id>"; exit 2; fi
 	@$(ADLC) changes retry-child -- "$$ARG_ID"
-change-approve: ## WRITES an approval, the run continues [LLM/GITHUB/JIRA]: ID= GATE=PLAN|FINAL SHA256=
-	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_GATE" ] || [ -z "$$ARG_SHA256" ]; then \
-		echo "usage: make change-approve ID=<attempt id> GATE=PLAN|FINAL SHA256=<hash from change-show>"; exit 2; fi
-	@$(ADLC) changes approve --gate="$$ARG_GATE" --sha256="$$ARG_SHA256" -- "$$ARG_ID"
-change-reject: ## WRITES a rejection, the attempt ends [JIRA]: ID= GATE=PLAN|FINAL SHA256= [REASON="why"]
-	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_GATE" ] || [ -z "$$ARG_SHA256" ]; then \
-		echo 'usage: make change-reject ID=<attempt id> GATE=PLAN|FINAL SHA256=<hash from change-show> [REASON="why"]'; exit 2; fi
-	@$(ADLC) changes reject --gate="$$ARG_GATE" --sha256="$$ARG_SHA256" \
-		$${ARG_REASON:+"--reason=$$ARG_REASON"} -- "$$ARG_ID"
 change-revoke: ## WRITES: revoke one approval so delivery cannot use it: ID=<attempt id> APPROVAL=<approval id>
 	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_APPROVAL" ]; then \
 		echo "usage: make change-revoke ID=<attempt id> APPROVAL=<approval id>"; exit 2; fi

@@ -15,10 +15,8 @@ from adlc.application.workspaces.models import FileChange
 
 
 class DeliveryOutcome(StrEnum):
-    """What a publisher reports. Older values stay so a stored row still loads."""
+    """What a publisher reports."""
 
-    LOCAL_BRANCH_DELIVERED = "LOCAL_BRANCH_DELIVERED"  # a branch in a local bare repository
-    PR_CREATED = "PR_CREATED"  # no adapter returns it; never accepted
     FAILED = "FAILED"
     GITHUB_BRANCH_PUBLISHED = "GITHUB_BRANCH_PUBLISHED"  # progress only: branch exists, no PR yet
     PULL_REQUEST_CREATED = "PULL_REQUEST_CREATED"  # confirmed by a re-read of the pull request

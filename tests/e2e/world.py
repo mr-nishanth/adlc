@@ -131,7 +131,6 @@ def settings_document(
         "workspace_root": str(root / "workspaces"),
         "artifact_root": str(root / "artifacts"),
         "workspace_image": image,
-        "workflow_approval_mode": "manual",
         "llm_provider": "anthropic",
         "llm_model": MODEL,
         "anthropic_api_key": "sk-test-never-used",
@@ -305,8 +304,6 @@ def install(world: World, setattr_: Callable[[Any, str, Any], None]) -> None:
         return JiraCloudIssueReader(
             jira_rest.make_client(world.jira.handle),
             field_map={"task_options": OPTIONS_FIELD},
-            comment_page_size=settings.jira_comment_page_size,
-            max_comments=settings.jira_max_comments,
         )
 
     def baselines(auth: Any, policy: Any = None) -> TargetBaselineProvider:

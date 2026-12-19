@@ -21,7 +21,6 @@ from adlc.composition import (
     build_job_queue,
     build_usage_store,
     build_webhook_service,
-    note_manual_final_approval,
     require_tables,
     worker_app,
 )
@@ -33,10 +32,8 @@ from adlc.orchestration.intake import (
     CHILD,
     INTAKE,
     PARENT_REPORT,
-    RESUME,
     ChildHandler,
     IntakeHandler,
-    ResumeHandler,
 )
 from adlc.orchestration.revision import REVISE, ReviseHandler
 from adlc.orchestration.steps import CodeChangeSteps
@@ -175,11 +172,11 @@ async def test_the_worker_does_not_start_with_an_unpriced_fallback_model(tmp_pat
             pytest.fail("the worker must not start")  # pragma: no cover
 
 
-async def test_the_resume_handler_reports_through_the_cleanup_step_and_knows_the_coordinator(
+async def test_the_dead_job_recovery_reports_through_the_cleanup_step_and_knows_the_coordinator(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The checkpoint_expired path reports via the workflow's own once-per-attempt report
-    (CodeChangeSteps.cleanup) and finishes children through the same coordinator the child
+    """A dead job's attempt is reported via the workflow's own once-per-attempt report
+    (CodeChangeSteps.cleanup) and its children finish through the same coordinator the child
     handler uses."""
     s = floci_settings(
         jira_base_url="https://jira.invalid",
@@ -209,32 +206,34 @@ async def test_the_resume_handler_reports_through_the_cleanup_step_and_knows_the
     intake = handlers[INTAKE]
     assert isinstance(intake, IntakeHandler)
     # every DEAD job ends what it left behind: a blocked request, a failed attempt or child
-    assert set(on_dead) == {INTAKE, RESUME, CHILD, PARENT_REPORT, REVISE}
+    assert set(on_dead) == {INTAKE, CHILD, PARENT_REPORT, REVISE}
     assert on_dead[INTAKE] == intake.on_dead
     assert intake._coordinator is not None and intake._coordinator._reporter is intake._reporter
     recovery = intake._recovery
-    assert on_dead[RESUME] == recovery.resume_dead and on_dead[CHILD] == recovery.child_dead
+    assert on_dead[CHILD] == recovery.child_dead
     (name, step), (reaper_name, _reaper) = app.worker._periodic
     assert name == "jira_report_retry" and step == intake._reporter.retry_due
     assert reaper_name == "workspace_reaper"  # every maintenance round, not only at start-up
     assert "DurableJiraReporter" in repr(intake._reporter)
-    resume, child = handlers[RESUME], handlers[CHILD]
-    assert isinstance(resume, ResumeHandler) and isinstance(child, ChildHandler)
-    report = resume._report
-    assert report is not None and getattr(report, "__func__", None) is CodeChangeSteps.cleanup
-    assert isinstance(report.__self__, CodeChangeSteps)  # type: ignore[attr-defined]
-    assert resume._coordinator is not None and resume._coordinator is child._coordinator
-    assert resume._changes is app.changes
+    assert (
+        "code_change.resume" not in handlers
+    )  # nothing wakes a paused attempt: there are no gates
+    child = handlers[CHILD]
+    assert isinstance(child, ChildHandler)
+    report = recovery._report
+    assert getattr(report, "__func__", None) is CodeChangeSteps.cleanup
+    assert isinstance(report.__self__, CodeChangeSteps)
+    assert recovery._coordinator is not None and recovery._coordinator is child._coordinator
     # ADR-022: the revise job reaches a ReviseHandler built from Settings, sharing the reporter,
     # recovery and change service; its precheck runs right before every revision push
     revise = handlers[REVISE]
     assert isinstance(revise, ReviseHandler) and on_dead[REVISE] == revise.on_dead
     assert revise._max == 2
     # the comments reader is the Jira REST reader: reporter/assignee authorise (no account list)
-    assert revise._comments is intake._jira  # type: ignore[comparison-overlap]
+    assert revise._comments is intake._jira
     assert revise._reporter is intake._reporter and revise._recovery is recovery
     assert revise._changes is app.changes
-    deps = report.__self__._d  # type: ignore[attr-defined]
+    deps = report.__self__._d
     assert deps.revision_check == revise.precheck and deps.revisions is revise._revisions
     assert deps.max_review_revisions == 2
 
@@ -253,40 +252,6 @@ def test_composition_ingress_and_cli_have_no_sql_left() -> None:
         text = (ROOT / "src" / "adlc" / path).read_text()
         for word in ("sqlalchemy", "DATABASE_URL", "database_url", "create_engine"):
             assert word not in text, (path, word)
-
-
-def test_startup_warns_when_automatic_mode_cannot_approve_final(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("APP_AWS_ENDPOINT_URL", raising=False)
-    events: list[str] = []
-
-    class Log:
-        def warning(self, event: str, **_kw: object) -> None:
-            events.append(event)
-
-    monkeypatch.setattr(composition, "_log", Log())
-    forced = Settings(
-        _env_file=None,
-        app_env="production",
-        llm_provider="bedrock",
-        jira_webhook_secret="x",
-        jira_project_keys="SHOP",
-        workflow_approval_mode="automatic",
-        app_github_token=FAKE_PAT,
-    )
-    note_manual_final_approval(forced)
-    assert events == ["manual_final_approval_required"]
-    events.clear()
-    local = Settings(
-        _env_file=None,
-        app_env="test",
-        APP_AWS_ENDPOINT_URL="http://127.0.0.1:4566",
-        workflow_approval_mode="automatic",
-        app_github_token=FAKE_PAT,
-    )
-    note_manual_final_approval(local)
-    assert events == []
 
 
 async def _worker_start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reaper: Any) -> None:

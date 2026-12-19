@@ -98,7 +98,7 @@ def _reader(handler: Any, retries: int = 0) -> JiraCloudIssueReader:
         transport=httpx.MockTransport(handler),
         sleep=no_sleep,
     )
-    return JiraCloudIssueReader(client, field_map={}, comment_page_size=10, max_comments=10)
+    return JiraCloudIssueReader(client, field_map={})
 
 
 async def test_download_uses_the_id_path_redirect_false_and_auth() -> None:

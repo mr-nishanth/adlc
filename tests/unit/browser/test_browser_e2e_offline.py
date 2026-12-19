@@ -178,7 +178,7 @@ async def workflow(
     hang: asyncio.Event | None = None,
 ) -> tuple[Rig, OfflineProvider, list[httpx2.Request]]:
     received = anthropic_over_fake_http(monkeypatch, respond)
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     rig.deps.jira = _StoryJira(text)
     provider = OfflineProvider(store(tmp_path, secret or passwords()), rig.artifacts, hang)
     rig.deps.browser = provider

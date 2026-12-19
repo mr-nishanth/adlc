@@ -131,7 +131,6 @@ from adlc.core.logging import bind_log_context, get_logger
 from adlc.domain.changes.errors import InvalidTransitionError
 from adlc.domain.changes.models import (
     AUTOMATIC_ACTOR,
-    REASON_MAX,
     ApprovalDecision,
     ApprovalGate,
     CodeChangeAttempt,
@@ -756,9 +755,6 @@ class StepDependencies:
     # toolchain family -> dependency handling (composition derives it from its adapter mapping);
     # None: the Python toolchain over `dependencies`, max_dependency_packages and the index URL
     dependency_toolchains: Mapping[str, DependencyToolchain] | None = None
-    approval_mode: str = "manual"  # composition passes WORKFLOW_APPROVAL_MODE (default automatic)
-    # Staging/production with GitHub configured: FINAL ignores policy:automatic, PLAN unchanged.
-    manual_final_approval: bool = False
     max_dependency_packages: int = 60
     dependency_index_url: str = "https://pypi.org/simple"  # the only index a manifest may name
     multirepo: Any = None  # Coordinator: child context and parent-level Jira reporting
@@ -1435,35 +1431,18 @@ class CodeChangeSteps:
         if a.status is S.REJECTED:
             return GateState.REJECTED
         approval = a.valid_approval(ApprovalGate(gate), await self._d.changes.approvals(attempt_id))
-        if approval is not None and not self._automatic_final_blocked(gate, approval.actor):
+        if approval is not None:
             return GateState.APPROVED
-        if a.status in TERMINAL:
-            return GateState.REJECTED
         waiting = S.AWAITING_PLAN_APPROVAL if gate == "PLAN" else S.AWAITING_FINAL_APPROVAL
-        if (
-            self._d.approval_mode == "automatic"
-            and a.status is waiting
-            and not (gate == "FINAL" and self._d.manual_final_approval)
-        ):
+        if a.status is waiting:  # the artifact exists: the policy decides at once
             return await self._decide_automatically(a, ApprovalGate(gate))
-        return GateState.PENDING
-
-    def _automatic_final_blocked(self, gate: str, actor: str) -> bool:
-        """A policy:automatic FINAL decision does not open a pull request when delivery
-        outside development/test requires a person."""
-        return gate == "FINAL" and self._d.manual_final_approval and actor == AUTOMATIC_ACTOR
-
-    async def _final_publish_blocked(self, a: CodeChangeAttempt) -> bool:
-        if not self._d.manual_final_approval:
-            return False
-        approval = a.valid_approval(ApprovalGate.FINAL, await self._d.changes.approvals(a.id))
-        return approval is None or approval.actor == AUTOMATIC_ACTOR
+        return GateState.REJECTED  # a gate is only entered once its artifact exists
 
     async def _decide_automatically(self, a: CodeChangeAttempt, gate: ApprovalGate) -> GateState:
-        """Deterministic policy instead of a person: the decision is recorded exactly like an
-        operator's (bound to the artifact hash, actor policy:automatic) with its reasons."""
+        """Deterministic policy: the decision is recorded bound to the artifact hash (actor
+        policy:automatic) with its reasons."""
         artifact = a.plan_sha256 if gate is ApprovalGate.PLAN else a.manifest_sha256
-        assert artifact is not None  # noqa: S101 - set before the attempt waits at this gate
+        assert artifact is not None  # noqa: S101 - set before the attempt reaches this gate
         reasons = await (
             self._plan_policy(a) if gate is ApprovalGate.PLAN else self._final_policy(a)
         )
@@ -1990,13 +1969,9 @@ class CodeChangeSteps:
     async def deliver(self, attempt_id: uuid.UUID) -> StepResult:
         a = await self._attempt(attempt_id)
         if a.status is S.AWAITING_FINAL_APPROVAL:
-            if await self._final_publish_blocked(a):
-                return StepResult(a.status.value)  # no GitHub write until a person approves
             a = await self._d.changes.transition(attempt_id, S.DELIVERING)  # re-checks approval
         if a.status is not S.DELIVERING:
             return StepResult(a.status.value)
-        if await self._final_publish_blocked(a):
-            return await self._fail(attempt_id, "manual_final_approval_required")
         try:
             return await self._publish(a)
         except DeliveryOutcomeUnknownError:
@@ -2297,26 +2272,7 @@ class CodeChangeSteps:
             S.BLOCKED: _blocked_stage(a.failure_code, planned=a.plan_sha256 is not None),
             S.REJECTED: "automatic policy gate",
         }.get(a.status) or next((s for p, s in _STAGES if reason.startswith(p)), "workflow")
-        rejection = None
-        if a.status is S.REJECTED:
-            rejected = [
-                p
-                for p in await self._d.changes.approvals(a.id)
-                if p.decision is ApprovalDecision.REJECTED
-            ]
-            rejection = max(rejected, key=lambda p: p.decided_at, default=None)
-        operator = rejection is not None and rejection.actor != AUTOMATIC_ACTOR
-        if operator and rejection is not None:
-            # An operator's decision (changes reject): name the gate and the optional reason
-            # (`--reason`), scanned like any other free text in a comment.
-            subject = "plan" if rejection.gate is ApprovalGate.PLAN else "final change"
-            stage = f"{rejection.gate.value.lower()} approval gate"
-            reason = f"{subject} rejected by an operator" + (
-                f"\nReason given by the operator: {safe_prose(rejection.reason, REASON_MAX)}"
-                if rejection.reason
-                else " (no rejection reason is recorded)"
-            )
-        elif a.status is S.REJECTED and decisions:
+        if a.status is S.REJECTED and decisions:
             latest = max(decisions, key=lambda m: (m.created_at, m.id))
             doc = await load_verified(
                 self._d.artifacts, self._scope(a), latest.id, latest.sha256, AutomaticDecisionDoc
@@ -2326,21 +2282,16 @@ class CodeChangeSteps:
         # A failure reported here is final for this attempt: nothing re-runs a terminal attempt,
         # and nothing starts another one for this Story (its webhook guard is permanent, so
         # editing or moving it creates nothing). Only a new Story starts again.
-        # An operator's own words never make the cause look temporary.
         # a classification code ("pytest_plugin_unavailable", "command_timeout") names the
         # repository's or the change's own cause, never a temporary one, whatever its words
-        transient = (
-            not operator
-            and a.failure_code not in _CLASSIFICATION_CODES
-            and any(word in reason for word in _TRANSIENT)
+        transient = a.failure_code not in _CLASSIFICATION_CODES and any(
+            word in reason for word in _TRANSIENT
         )
         advice = (
-            "no, an operator rejected this attempt"
-            if operator
-            else _EXHAUSTED_ADVICE
+            _EXHAUSTED_ADVICE
             if a.failure_code == JOB_ATTEMPTS_EXHAUSTED
             else _CODE_ADVICE[a.failure_code]
-            if not operator and a.failure_code in _CODE_ADVICE
+            if a.failure_code in _CODE_ADVICE
             else "not automatically; an operator must investigate the temporary cause. "
             + _NEW_STORY
             if transient
@@ -2563,7 +2514,7 @@ async def end_revision_record(revisions: Any, a: CodeChangeAttempt) -> None:
     only after that succeeded. `reason` is the attempt's failure code. Raises what the store
     raises (RevisionConflictError: the record is final already)."""
     if a.revision_id is None or not a.terminal:
-        return  # paused at a gate: the resume job's steps finish the record
+        return  # not ended yet: the workflow's later steps finish the record
     outcome = revision_outcome(a)
     if outcome is not RevisionStatus.REVISION_DELIVERED:
         await revisions.release_slot(a.request_id, a.revision_id, a.failure_code)

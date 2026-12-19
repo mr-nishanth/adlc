@@ -20,7 +20,6 @@ from adlc.core.config import Settings
 from adlc.domain.repositories.command_policy import CommandKind
 from adlc.domain.repositories.templates import (
     BUILTIN_PROFILE_SHA256,
-    BUILTIN_PROFILE_VERSION,
     BUILTIN_PROFILE_VERSION_ID,
 )
 from adlc.execution.docker.runtime import workspace_root_label
@@ -92,7 +91,6 @@ def test_the_builtin_profile_identity_is_pinned() -> None:
         BUILTIN_PROFILE_SHA256 == "c68705a68d01fedfbc8b27c7cb26b49610b01992a19540dc3d02255dece307db"
     )
     assert str(BUILTIN_PROFILE_VERSION_ID) == "71a5c278-85df-5cf8-a7f0-ca23241312bb"
-    assert BUILTIN_PROFILE_VERSION == 1
 
 
 def test_the_composition_image_map_is_python_only() -> None:

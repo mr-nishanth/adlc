@@ -51,7 +51,7 @@ class CostReporter:
         try:
             status, terminal = await self._status_of(attempt_id)
             if not (terminal or crashed):
-                return  # paused at a manual gate: reported when it finishes
+                return  # not finished (the job will be retried): reported when it finishes
             head = await self._query.rows(attempt_ids=[attempt_id])
             issue = next((r.issue_key for r in head if r.issue_key), None)
             rows = await self._query.rows(issue_keys=[issue]) if issue else head

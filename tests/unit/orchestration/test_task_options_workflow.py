@@ -57,7 +57,7 @@ class OptionsJira(FakeJira):
 
 
 async def rig_with(tmp_path: Path, *labels: str, **kw: Any) -> Rig:
-    rig = await make_rig(tmp_path, **({"approval_mode": "automatic"} | kw))
+    rig = await make_rig(tmp_path, **kw)
     rig.deps.jira = OptionsJira(*labels)
     return rig
 
@@ -210,17 +210,18 @@ async def test_an_unrecognised_option_blocks_before_any_agent_run(tmp_path: Path
 
 
 async def test_the_snapshot_survives_a_jira_edit(tmp_path: Path) -> None:
-    rig = await rig_with(tmp_path, "Add tests", approval_mode="manual")
+    rig = await rig_with(tmp_path, "Add tests")
+    real_plan = rig.agent.plan
+
+    async def plan(*args: Any, **kwargs: Any) -> Any:
+        planned = await real_plan(*args, **kwargs)
+        rig.deps.jira.labels = ("Bogus",)  # type: ignore[attr-defined]  # edited after planning
+        return planned
+
+    rig.agent.plan = plan  # type: ignore[method-assign]
     await rig.runner.start(rig.attempt_id)
     a = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert a.status is S.AWAITING_PLAN_APPROVAL and a.plan_sha256
-    rig.deps.jira.labels = ("Bogus",)  # type: ignore[attr-defined]
-    await rig.deps.changes.decide(
-        a.id, ApprovalGate.PLAN, a.plan_sha256, ApprovalDecision.APPROVED, "cli:operator"
-    )
-    await rig.runner.resume(rig.attempt_id)
-    a = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert a.status is S.AWAITING_FINAL_APPROVAL, a.failure_code
+    assert a.status is S.COMPLETED, a.failure_code
     assert [s.task_options for s in rig.agent.stories] == [(TaskOption.ADD_TESTS,)] * 2
     assert (await latest_report(rig)).passed
 

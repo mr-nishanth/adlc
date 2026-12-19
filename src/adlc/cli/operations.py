@@ -1,28 +1,20 @@
-"""Operator commands for the workflow: run the worker, inspect an attempt, record approvals.
+"""Operator commands: run the worker, inspect an attempt, revoke an approval, retry a child.
 
-Approvals are bound to the exact artifact hash shown by `changes show`. The actor is the OS user.
-`caller_identity` is the STS GetCallerIdentity Arn when that call succeeds (`actor_verified`);
-in development and test a failed call is stored as `unverified:<user>` and the decision still
-proceeds. Elsewhere a failed call refuses the decision. This names the caller. It does not
-authenticate them. When a signing key is configured, `decide` seals the row and the workflow
-ignores a row whose seal, actor, expiry, or repository does not match. A decision only wakes
-the workflow (a resume job); the workflow re-reads and re-checks the approval itself."""
+There is no manual approval (ADR-025): the workflow decides its gates by policy. `changes revoke`
+is the operator kill switch: the delivery guard refuses a revoked approval."""
 
 import argparse
 import asyncio
 import concurrent.futures
 import contextlib
-import getpass
 import json
 import os
-import re
 import signal
 import sys
 import threading
 import uuid
-from typing import Any, TextIO
+from typing import TextIO
 
-from adlc.application.artifacts.redaction import find_secrets
 from adlc.application.jira.reports import ReportRecord, ReportState
 from adlc.cli.stores import CliStores
 from adlc.composition import (
@@ -30,16 +22,8 @@ from adlc.composition import (
     require_execution_image,
     worker_app,
 )
-from adlc.core.config import Settings, get_settings
+from adlc.core.config import get_settings
 from adlc.core.logging import configure_logging, get_logger
-from adlc.domain.changes.models import (
-    REASON,
-    REASON_MAX,
-    ApprovalDecision,
-    ApprovalGate,
-)
-from adlc.integrations.aws.identity import CallerIdentityError, caller_arn
-from adlc.orchestration.intake import RESUME
 from adlc.persistence.dynamodb.job_queue import job_id_of_message as dlq_job_id
 from adlc.persistence.dynamodb.keys import job as job_key
 
@@ -76,7 +60,7 @@ def add_parsers(top: argparse._SubParsersAction) -> None:  # type: ignore[type-a
     costs.add_argument("--issue", action="append", default=[], help="Jira issue key (repeatable)")
     costs.add_argument("--attempt", type=uuid.UUID, action="append", default=[])
     costs.add_argument("--session", type=uuid.UUID, help="a worker session id")
-    changes = top.add_parser("changes", help="inspect attempts and record approvals")
+    changes = top.add_parser("changes", help="inspect attempts, revoke approvals, retry children")
     sub = changes.add_subparsers(dest="command", required=True)
     retry = sub.add_parser(
         "retry-child",
@@ -85,54 +69,9 @@ def add_parsers(top: argparse._SubParsersAction) -> None:  # type: ignore[type-a
     retry.add_argument("child", type=uuid.UUID)
     show = sub.add_parser("show", help="show an attempt and its approvals")
     show.add_argument("attempt", type=uuid.UUID)
-    for name in ("approve", "reject"):
-        p = sub.add_parser(name, help=f"{name} the plan or the final artifact by its hash")
-        p.add_argument("attempt", type=uuid.UUID)
-        p.add_argument("--gate", choices=("PLAN", "FINAL"), required=True)
-        p.add_argument("--sha256", required=True, help="the exact artifact hash being decided")
-        if name == "reject":
-            p.add_argument(
-                "--reason",
-                type=_reason,
-                help=f"why (one line, at most {REASON_MAX} characters; shown in the Jira comment)",
-            )
     revoke = sub.add_parser("revoke", help="revoke one sealed approval so delivery cannot use it")
     revoke.add_argument("attempt", type=uuid.UUID)
     revoke.add_argument("approval", type=uuid.UUID)
-
-
-def _reason(text: str) -> str:
-    reason = text.strip()
-    if not REASON.fullmatch(reason):
-        raise argparse.ArgumentTypeError(
-            f"one line of 1-{REASON_MAX} printable characters is required"
-        )
-    if find_secrets(reason):  # never stored: the reason is shown in Jira and kept in DynamoDB
-        raise argparse.ArgumentTypeError("the reason looks like a secret; it was not recorded")
-    return reason
-
-
-def _actor() -> str:
-    name = re.sub(r"[^A-Za-z0-9_.@-]", "_", getpass.getuser())[:64] or "unknown"
-    return f"cli:{name}"
-
-
-class ApproverIdentityError(Exception):
-    """STS could not name the operator, and this environment will not record an unverified one."""
-
-
-def _approver(settings: Settings, sts: Any) -> tuple[str, str, bool]:
-    """(actor, caller_identity, actor_verified). development and test continue when STS is down."""
-    actor = _actor()
-    try:
-        return actor, caller_arn(sts), True
-    except CallerIdentityError:
-        if settings.app_env not in ("development", "test"):
-            raise ApproverIdentityError(
-                "STS GetCallerIdentity failed; refusing to record an approval "
-                "when APP_ENV is not development or test"
-            ) from None
-        return actor, f"unverified:{actor.removeprefix('cli:')}", False
 
 
 async def _worker(once: bool) -> None:
@@ -259,26 +198,8 @@ async def _changes(args: argparse.Namespace, out: TextIO) -> None:
         }  # fmt: skip
         out.write(json.dumps(data, indent=2) + "\n")
         return
-    if args.command == "revoke":
-        await service.revoke(args.attempt, args.approval)
-        out.write(f"revoked {args.approval} on attempt {args.attempt}\n")
-        return
-    decision = ApprovalDecision.APPROVED if args.command == "approve" else ApprovalDecision.REJECTED
-    actor, caller_identity, verified = _approver(stores.settings, stores.aws.sts)
-    approval, attempt = await service.decide(
-        args.attempt, ApprovalGate(args.gate), args.sha256, decision, actor,
-        reason=getattr(args, "reason", None),
-        caller_identity=caller_identity, actor_verified=verified,
-    )  # fmt: skip
-    # the workflow re-reads and re-checks the approval itself; this only wakes it
-    await stores.job_queue().enqueue(
-        RESUME, {"attempt_id": str(attempt.id)},
-        dedupe_key=f"{RESUME}:{attempt.id}:{approval.id}",
-        max_attempts=stores.settings.job_max_attempts,
-    )  # fmt: skip
-    out.write(
-        f"{decision.value} {args.gate} for attempt {attempt.id}; status {attempt.status.value}\n"
-    )
+    await service.revoke(args.attempt, args.approval)
+    out.write(f"revoked {args.approval} on attempt {args.attempt}\n")
 
 
 async def _reports(args: argparse.Namespace, out: TextIO) -> None:

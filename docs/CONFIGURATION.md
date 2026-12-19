@@ -151,9 +151,7 @@ The Lambda builds its webhook service from these variables plus `APP_ENV`, `LOG_
 | `JOB_SWEEP_SECONDS` | `300` |  | worker | Lost-message sweep interval (10..86400); at least JOB_RELAY_SECONDS. |
 | `AGENT_MAX_REPAIR_CYCLES` | `3` |  | worker, CLI | Validated implementation cycles per attempt, the first one included (1..5): `3` is the first run plus at most two repair runs. Only a `FAILED` validation with actionable feedback spends a cycle; a `BLOCKED` validation (infrastructure, workspace limits, a missing tool, runner, plugin or module, nothing collected) and provider, credential and approval failures never do. A repair that repeats the same failure with the same change stops early with `repair_no_progress`. See [Agent loop semantics](#agent-loop-semantics). |
 | `MULTI_REPO_MAX_REPOSITORIES` | `5` |  | worker, CLI | Repositories per issue (2..20). |
-| `WORKFLOW_APPROVAL_MODE` | `automatic` |  | worker | automatic: policy decides the PLAN and FINAL gates; manual: an operator approves with the CLI. staging/production with GitHub credentials configured keep a manual FINAL gate either way. Not a bypass of the production FINAL gate: `manual_final_approval_required()` forces a person there, and there is no variable to override it. Start-up logs `manual_final_approval_required` when automatic mode cannot approve FINAL. See [architecture/HLD.md](architecture/HLD.md#61-approval-gates). |
-| `APPROVAL_TTL_SECONDS` | `86400` |  | worker, CLI | Lifetime of a sealed approval (60..604800). A later delivery of an expired seal fails closed. |
-| `APPROVAL_AUTHORIZED_ACTORS` | (empty) |  | worker, CLI | Comma-separated extra approver names besides `cli:<name>` and `policy:automatic`. Any other actor is rejected when a signing key is configured. |
+| `APPROVAL_TTL_SECONDS` | `86400` |  | worker, CLI | Lifetime of a sealed policy approval (60..604800). A later delivery of an expired seal fails closed. |
 
 #### What `APPROVAL_SIGNING_KEY` is for
 
@@ -247,8 +245,6 @@ unless the host provides one (docs/OPERATIONS-RUNBOOK.md, optional xfs project q
 | `JIRA_READ_TIMEOUT_SECONDS` | `20` |  | worker, CLI | REST read timeout (also the outcome-comment timeout). |
 | `JIRA_MAX_RETRIES` | `3` |  | worker | REST retries (0..10). |
 | `JIRA_MAX_RESPONSE_BYTES` | `5242880` |  | worker | Largest REST response. |
-| `JIRA_COMMENT_PAGE_SIZE` | `100` |  | worker | Comments per page (1..100). |
-| `JIRA_MAX_COMMENTS` | `500` |  | worker | Comments read per issue (1..5000). |
 | `JIRA_ATTACHMENTS_ENABLED` | `true` |  | worker | Give the coding agent the issue's validated image and PDF attachments ([S2137-MULTIMODAL-ATTACHMENTS.md](S2137-MULTIMODAL-ATTACHMENTS.md)). Off: issue text only, as before. |
 | `JIRA_ATTACHMENT_ALLOWED_TYPES` | `image/png,image/jpeg,image/gif,image/webp,application/pdf` |  | worker | Accepted MIME types (comma-separated subset of these five); content must also match the type's file signature. |
 | `JIRA_ATTACHMENT_MAX_BYTES` | `5242880` |  | worker | Largest single attachment (1024..52428800); never above `ARTIFACT_MAX_BYTES`. The model input limits apply on top of it: images 3.75 MB and at most 8000 px per side, PDFs 4.5 MB. |
@@ -314,7 +310,7 @@ The region and endpoint are `APP_AWS_REGION` and `APP_AWS_ENDPOINT_URL`, so the 
 
 | Variable | Default | Secret | Read by | Purpose |
 |---|---|---|---|---|
-| `CHECKPOINT_TTL_DAYS` | `30` |  | worker | Workflow checkpoint retention (DynamoDB TTL and S3 lifecycle, 1..365); the coding agent itself is not checkpointed, so screenshots and attachment images never land here. An attempt left at an approval gate longer than this cannot resume: approving it fails the attempt with `checkpoint_expired` (job DEAD, active guard released, one Jira failure comment; a multi-repository child is reported in its parent's comment instead), so start a new attempt. |
+| `CHECKPOINT_TTL_DAYS` | `30` |  | worker | Workflow checkpoint retention (DynamoDB TTL and S3 lifecycle, 1..365); the coding agent itself is not checkpointed, so screenshots and attachment images never land here. A retried job for an attempt whose checkpoint has expired starts the graph afresh; every step short-circuits on the attempt's persisted status. |
 
 
 ### Budgets and limits
@@ -376,7 +372,7 @@ The local scripts read the same Settings and add no keys:
   `JIRA_API_TOKEN` (read-only REST), and honours `JIRA_PROJECT_KEYS` (any issue type). It also reads the repository
   mapping table and sends nothing for a Summary the worker would refuse, so Floci must be up even with `DRY_RUN=1`.
 - `scripts/local_status.py` (`make local-status`) reads `SQS_JOB_QUEUE_NAME` from Settings (fallback: shell `SQS_JOB_QUEUE_NAME`, default `adlc-local-jobs`).
-- `scripts/run_issue.py` (`make run-issue ISSUE=..`) reads the same Settings. Its summary shows `LLM_PROVIDER`, `LLM_MODEL`, `DEEP_AGENT_MAX_MODEL_CALLS`, `LLM_MAX_COST_PER_PHASE_USD`, `WORKFLOW_APPROVAL_MODE`, and whether the configured credentials mean a draft PR (GitHub) and a Jira comment (Jira REST).
+- `scripts/run_issue.py` (`make run-issue ISSUE=..`) reads the same Settings. Its summary shows `LLM_PROVIDER`, `LLM_MODEL`, `DEEP_AGENT_MAX_MODEL_CALLS`, `LLM_MAX_COST_PER_PHASE_USD`, and whether the configured credentials mean a draft PR (GitHub) and a Jira comment (Jira REST).
 
 See [LOCAL-POC.md](LOCAL-POC.md).
 

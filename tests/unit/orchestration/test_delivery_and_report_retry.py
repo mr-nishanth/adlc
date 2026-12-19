@@ -49,7 +49,7 @@ class UnknownThenCreated(RecordingPublisher):
 
 
 async def automatic_rig(tmp_path: Path, publisher: RecordingPublisher, **kw: Any) -> Rig:
-    rig = await make_rig(tmp_path, approval_mode="automatic", **kw)
+    rig = await make_rig(tmp_path, **kw)
     rig.deps.publishers._publishers["github"] = publisher
     rig.publisher = publisher
     return rig
@@ -125,7 +125,7 @@ async def test_an_intake_retry_after_an_unknown_delivery_resumes_deliver_without
     assert attempt.status is S.DELIVERING
     handler = IntakeHandler(
         changes=rig.deps.changes,
-        jira=UnreachableJira(),  # type: ignore[arg-type]
+        jira=UnreachableJira(),
         resolver=None,  # type: ignore[arg-type]
         mappings=None,  # type: ignore[arg-type]
         start=rig.runner.start,
@@ -162,7 +162,7 @@ def failing_validation(rig: Rig) -> None:
 async def test_an_unsaved_failure_report_retries_the_job_and_is_reported_once(
     tmp_path: Path,
 ) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic", max_repairs=0)
+    rig = await make_rig(tmp_path, max_repairs=0)
     failing_validation(rig)
     reporter = FailingReporter(failures=1)
     rig.deps.reporter = reporter

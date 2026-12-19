@@ -1,5 +1,5 @@
 """Attempt lifecycle for the one Deep Agent workflow (two controlled phases, two
-approval gates: automatic by default, an operator decides when WORKFLOW_APPROVAL_MODE=manual).
+approval gates, both decided at once by the automatic policy).
 
 PENDING -> PREPARING -> PLANNING -> AWAITING_PLAN_APPROVAL -> IMPLEMENTING -> VALIDATING
         -> AWAITING_FINAL_APPROVAL -> DELIVERING -> REPORTING -> COMPLETED
@@ -47,7 +47,6 @@ TRANSITIONS: dict[AttemptStatus, frozenset[AttemptStatus]] = {
     S.PENDING: frozenset({S.PREPARING, *_STOP}),
     S.PREPARING: frozenset({S.PLANNING, S.BLOCKED, *_STOP}),
     S.PLANNING: frozenset({S.AWAITING_PLAN_APPROVAL, S.BLOCKED, *_STOP}),
-    # FAILED from a gate: the workflow checkpoint expired before the approval (checkpoint_expired)
     S.AWAITING_PLAN_APPROVAL: frozenset({S.IMPLEMENTING, S.REJECTED, *_STOP}),
     S.IMPLEMENTING: frozenset({S.VALIDATING, S.BLOCKED, *_STOP}),
     S.VALIDATING: frozenset({S.AWAITING_FINAL_APPROVAL, S.IMPLEMENTING, S.BLOCKED, *_STOP}),

@@ -222,11 +222,6 @@ def job_grants() -> dict[str, frozenset[int]] | None:
     return None if budget is None else budget.grants
 
 
-def requests_left() -> int | None:
-    budget = _BUDGET.get()
-    return None if budget is None else budget.left
-
-
 # ---- the policy --------------------------------------------------------------------------------
 def gate_key(headers: dict[str, str]) -> str:
     """The rate-limit gate of one credential: a one-way digest of its Authorization header, ''

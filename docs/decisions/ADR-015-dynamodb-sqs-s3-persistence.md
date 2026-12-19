@@ -43,9 +43,9 @@ owner chose AWS-native persistence for the AWS deployment, built and tested loca
 - **Checkpointer.** `DynamoDBSaver` from `langgraph-checkpoint-aws==1.3.0` (exact pin), with
   `consistent_read=True` and mandatory S3 offload: payloads over the library's 358,400-byte threshold go
   to the `checkpoints/` prefix of the application bucket. Retention `ACCA_CHECKPOINT_TTL_DAYS` (default 30)
-  is both the item TTL and an S3 lifecycle rule the saver installs. An attempt paused at an approval gate
-  longer than that has no checkpoint to resume: the resume job fails it with `checkpoint_expired`
-  (`WorkflowRunner.resume`, `ResumeHandler`), which releases its active guard.
+   is both the item TTL and an S3 lifecycle rule the saver installs. A thread whose checkpoint has expired
+   (a retried job for an old attempt) starts the graph afresh; every step short-circuits on the attempt's
+   persisted status, so an ended attempt only reaches cleanup.
 - **Artifacts in S3.** `S3ArtifactStore` (`execution/s3_artifacts.py`) under the `artifacts/` prefix:
   write-once (`PutObject` with `IfNoneMatch="*"`), re-hashed on every read, same size limits. Workspaces
   (`WORKSPACE_ROOT`) and dependency bundles (`ARTIFACT_ROOT/dependency-bundles`) stay on local disk because

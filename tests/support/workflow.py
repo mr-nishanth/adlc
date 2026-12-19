@@ -39,6 +39,7 @@ from adlc.domain.repositories.profile import RepositoryProfile
 from adlc.domain.repositories.target import RepositoryTarget
 from adlc.execution import fs
 from adlc.orchestration.langgraph.graph import build_graph
+from adlc.orchestration.langgraph.ports import GateState
 from adlc.orchestration.langgraph.runner import WorkflowRunner
 from adlc.orchestration.steps import CodeChangeSteps, StepDependencies
 from adlc.validation.engine import ValidationEngine
@@ -212,9 +213,6 @@ class FakeJira:
             project=JiraProject(key="SHOP"),
         )
 
-    async def get_comments(self, issue_ref: str) -> Any:  # pragma: no cover - unused
-        raise NotImplementedError
-
 
 class NoRepositoryJira(FakeJira):
     """A Story whose Summary declares no repository (`repository_declaration_missing`); its
@@ -297,8 +295,6 @@ async def make_rig(
     *,
     profile: dict[str, Any] | None = None,
     max_repairs: int = 1,
-    approval_mode: str = "manual",
-    manual_final_approval: bool = False,
     dependencies: Any = None,
     reader: Any = None,
 ) -> Rig:
@@ -336,8 +332,6 @@ async def make_rig(
         publishers=DeliveryPublishers({"github": publisher}),
         reporter=reporter,
         max_repairs=max_repairs,
-        approval_mode=approval_mode,
-        manual_final_approval=manual_final_approval,
         dependencies=dependencies,
     )
     graph_runner = WorkflowRunner(build_graph(CodeChangeSteps(deps), MemorySaver()))
@@ -354,6 +348,20 @@ async def make_rig(
         runner.calls,
         reader,
     )
+
+
+async def run_to_final_gate(rig: Rig) -> Any:
+    """Run the workflow's steps up to the FINAL gate and stop there, so a test can change the
+    delivery manifest before the gate decides. Returns the attempt (AWAITING_FINAL_APPROVAL)."""
+    steps, attempt_id = CodeChangeSteps(rig.deps), rig.attempt_id
+    await steps.prepare(attempt_id)
+    await steps.plan(attempt_id)
+    assert await steps.gate(attempt_id, "PLAN") is GateState.APPROVED
+    await steps.implement(attempt_id, None)
+    await steps.validate(attempt_id)
+    att = await rig.deps.changes.get_attempt(attempt_id)
+    assert att.status.value == "AWAITING_FINAL_APPROVAL"
+    return att
 
 
 def sha(data: bytes) -> str:

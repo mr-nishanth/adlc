@@ -91,7 +91,6 @@ def standard_profile(
 # profile_version_unknown_rerun_the_story, never silently switches).
 BUILTIN_PROFILE_KEY = "default-python"
 BUILTIN_PROFILE_LANGUAGE = DEFAULT_LANGUAGES["python"][0]  # the primary language it supports
-BUILTIN_PROFILE_VERSION = 1
 _BUILTIN_NAMESPACE = uuid.UUID("0b6f2a4d-3c1e-5f7a-8d9b-2e4c6a8f1b3d")
 
 

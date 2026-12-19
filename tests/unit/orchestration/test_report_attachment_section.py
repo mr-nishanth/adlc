@@ -35,7 +35,7 @@ class _Attachments:
 
 
 async def _rig(tmp_path: Path, attachments: Any, *, failing: bool) -> Rig:
-    rig = await make_rig(tmp_path, approval_mode="automatic", max_repairs=0)
+    rig = await make_rig(tmp_path, max_repairs=0)
     rig.deps.attachments = attachments
     if failing:
         rig.agent.edits = [{"app/greeting.py": b"x = 1\n", ".github/workflows/ci.yml": b"x"}]

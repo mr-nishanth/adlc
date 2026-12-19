@@ -114,12 +114,6 @@ class AttemptRecovery:
                          code=type(exc).__name__)  # fmt: skip
             return False
 
-    async def resume_dead(self, job: Job) -> None:
-        """on_dead of `code_change.resume`: the attempt it was resuming ends."""
-        attempt_id = _uuid(job, "attempt_id")
-        if attempt_id is not None:
-            await self.end_attempt(attempt_id, job.last_error)
-
     async def child_dead(self, job: Job) -> None:
         """on_dead of `code_change.child`: the child (and its attempt) ends; its parent advances."""
         child_id = _uuid(job, "child_id")

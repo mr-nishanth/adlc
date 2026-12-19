@@ -10,7 +10,6 @@ target and the resolution snapshot are stored on the request, the single active 
 (or re-used) and the workflow starts. A retried intake reuses what is stored (never re-reads a
 possibly edited Summary or mapping) and only re-checks it live."""
 
-import contextlib
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC
@@ -47,7 +46,7 @@ from adlc.application.repositories.summary_selection import (
     resolve_summary,
 )
 from adlc.core.logging import get_logger
-from adlc.domain.changes.errors import ChangeNotFoundError, InvalidTransitionError
+from adlc.domain.changes.errors import ChangeNotFoundError
 from adlc.domain.changes.models import CodeChangeRequest
 from adlc.domain.changes.multirepo import DeclarationError, RepositoryDeclaration
 from adlc.domain.changes.states import AttemptStatus
@@ -58,10 +57,8 @@ from adlc.domain.repositories.selection import (
     REPOSITORY_SELECTION_AMBIGUOUS,
     RepositorySelectionError,
 )
-from adlc.orchestration.langgraph.runner import CheckpointExpiredError
 
 INTAKE = "code_change.intake"
-RESUME = "code_change.resume"
 CHILD = CHILD_JOB
 PARENT_REPORT = REPORT_JOB
 Launch = Callable[[uuid.UUID], Awaitable[Any]]
@@ -457,83 +454,3 @@ class ParentReportHandler:
         state = await self._coordinator.report(parent_id)
         if state is ReportState.RETRYABLE_FAILURE:
             raise ReportRetryableError("jira_report_retryable")
-
-
-class ResumeHandler:
-    """Resumes an attempt after an approval. When the workflow's checkpoint has expired
-    (CHECKPOINT_TTL_DAYS) the attempt cannot resume: it becomes FAILED with
-    `checkpoint_expired`, which releases its active guard, is reported to Jira through the
-    workflow's own once-per-attempt report (`report`, the cleanup step), and the job ends with
-    that code.
-
-    A multi-repository child that paused at a gate is finished here: once the resumed (or
-    expired) attempt is terminal the coordinator records the child and advances its parent, so
-    the parent never stays RUNNING after its last child. Children report only through the
-    parent's aggregated comment, including an old attempt that retry-child unlinked from its
-    child (its request still has the parent). `around` wraps the run (the cost report), so it
-    already sees the expired attempt as FAILED."""
-
-    def __init__(
-        self,
-        resume: Launch,
-        *,
-        changes: CodeChangeService | None = None,
-        coordinator: Coordinator | None = None,
-        report: Launch | None = None,
-        around: Callable[[Launch], Launch] | None = None,
-    ) -> None:
-        self._resume = resume
-        self._changes = changes
-        self._coordinator = coordinator
-        self._report = report
-        self._run = (around or (lambda launch: launch))(self._resume_or_expire)
-
-    async def __call__(self, job: Job) -> None:
-        try:
-            attempt_id = uuid.UUID(str(job.payload["attempt_id"]))
-        except (KeyError, ValueError):
-            raise JobFailedError("payload_invalid") from None
-        try:
-            await self._run(attempt_id)
-        except CheckpointExpiredError as exc:
-            _log.warning("attempt_checkpoint_expired", attempt_id=str(attempt_id))
-            if (
-                not await self._child_finished(attempt_id)
-                and self._report is not None
-                and not await self._of_multi_repo_request(attempt_id)
-            ):
-                await self._report(attempt_id)
-            raise JobFailedError(exc.code) from None
-        await self._child_finished(attempt_id)
-
-    async def _resume_or_expire(self, attempt_id: uuid.UUID) -> Any:
-        try:
-            return await self._resume(attempt_id)
-        except CheckpointExpiredError as exc:
-            if self._changes is not None:
-                with contextlib.suppress(InvalidTransitionError):  # already terminal
-                    await self._changes.transition(
-                        attempt_id, AttemptStatus.FAILED, failure_code=exc.code
-                    )
-            raise
-
-    async def _of_multi_repo_request(self, attempt_id: uuid.UUID) -> bool:
-        """True when the attempt's request has a multi-repository parent. Covers an attempt no
-        child links any more (retry-child cleared the link): it was a child's, so it is reported
-        only through the parent's aggregated comment, never as a single-repository failure."""
-        if self._coordinator is None or self._changes is None:
-            return False
-        attempt = await self._changes.get_attempt(attempt_id)
-        return await self._coordinator.store.find_by_request(attempt.request_id) is not None
-
-    async def _child_finished(self, attempt_id: uuid.UUID) -> bool:
-        """True when the attempt belongs to a multi-repository child (notified if terminal)."""
-        if self._coordinator is None or self._changes is None:
-            return False
-        child = await self._coordinator.store.child_by_attempt(attempt_id)
-        if child is None:
-            return False
-        attempt = await self._changes.get_attempt(attempt_id)
-        if attempt.terminal:  # still at a gate: nothing to record yet (manual approval)
-            await self._coordinator.child_finished(child.id, attempt)
-        return True

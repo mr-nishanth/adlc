@@ -27,10 +27,8 @@ from adlc.cli import operations as cli_operations
 from adlc.cli.stores import CliStores
 from adlc.core.config import Settings
 from adlc.core.logging import REDACTED, get_logger
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
 from adlc.domain.webhooks.models import PersistenceError
 from adlc.execution.s3_artifacts import S3ArtifactStore
-from adlc.orchestration.intake import RESUME
 from adlc.persistence.dynamodb.job_queue import DynamoSqsJobQueue
 from adlc.persistence.dynamodb.usage_store import DynamoUsageStore
 
@@ -49,65 +47,22 @@ def run(*argv: str) -> tuple[int, str, str]:
     return code, out.getvalue(), err.getvalue()
 
 
-class FakeQueue:
-    def __init__(self) -> None:
-        self.jobs: list[tuple[str, dict[str, Any], str, int]] = []
-
-    async def enqueue(
-        self, kind: str, payload: dict[str, Any], *, dedupe_key: str, max_attempts: int
-    ) -> bool:
-        self.jobs.append((kind, payload, dedupe_key, max_attempts))
-        return True
-
-
-class _Sts:
-    def __init__(self, arn: str | None = None) -> None:
-        self.arn = arn
-
-    def get_caller_identity(self) -> dict[str, str]:
-        if self.arn is None:
-            raise RuntimeError("sts unavailable")
-        return {"Arn": self.arn}
-
-
 class FakeChanges:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
-        self.decided: list[tuple[uuid.UUID, ApprovalGate, str, ApprovalDecision, str]] = []
-        self.reasons: list[str | None] = []
-        self.identities: list[tuple[str | None, bool]] = []
+        self.revoked: list[tuple[uuid.UUID, uuid.UUID]] = []
 
-    async def decide(
-        self,
-        aid: uuid.UUID,
-        gate: ApprovalGate,
-        sha: str,
-        decision: ApprovalDecision,
-        actor: str,
-        *,
-        reason: str | None = None,
-        caller_identity: str | None = None,
-        actor_verified: bool = False,
-    ) -> tuple[Any, Any]:
+    async def revoke(self, attempt_id: uuid.UUID, approval_id: uuid.UUID) -> None:
         if self.error is not None:
             raise self.error
-        self.decided.append((aid, gate, sha, decision, actor))
-        self.reasons.append(reason)
-        self.identities.append((caller_identity, actor_verified))
-        status = SimpleNamespace(value="PLAN_APPROVED")
-        return SimpleNamespace(id=uuid.UUID(int=7)), SimpleNamespace(id=aid, status=status)
+        self.revoked.append((attempt_id, approval_id))
 
 
 class FakeStores:
     def __init__(self, changes: FakeChanges, coordinator: Any = None) -> None:
         self.settings = local(job_max_attempts=4)
-        self.aws = SimpleNamespace(sts=_Sts())
         self.changes = changes
-        self.queue = FakeQueue()
         self._coordinator = coordinator
-
-    def job_queue(self) -> FakeQueue:
-        return self.queue
 
     def coordinator(self) -> Any:
         return self._coordinator
@@ -117,160 +72,37 @@ def use(monkeypatch: pytest.MonkeyPatch, stores: FakeStores) -> None:
     monkeypatch.setattr(operations, "CliStores", lambda _settings: stores)
 
 
-@pytest.mark.parametrize(("command", "decision"), [("approve", "APPROVED"), ("reject", "REJECTED")])
-def test_a_decision_wakes_the_workflow_through_the_dynamodb_job_queue(
-    monkeypatch: pytest.MonkeyPatch, command: str, decision: str
-) -> None:
-    stores = FakeStores(FakeChanges())
-    use(monkeypatch, stores)
-    aid = uuid.uuid4()
-    code, out, err = run("changes", command, str(aid), "--gate", "FINAL", "--sha256", "f" * 64)
-    assert code == 0 and err == ""
-    assert out == f"{decision} FINAL for attempt {aid}; status PLAN_APPROVED\n"
-    (_, gate, sha, made, actor) = stores.changes.decided[0]
-    assert (gate, sha, made.value) == (ApprovalGate.FINAL, "f" * 64, decision)
-    assert actor.startswith("cli:")
-    identity, verified = stores.changes.identities[0]
-    assert identity == f"unverified:{actor.removeprefix('cli:')}" and verified is False
-    assert stores.queue.jobs == [
-        (RESUME, {"attempt_id": str(aid)}, f"{RESUME}:{aid}:{uuid.UUID(int=7)}", 4)
-    ]
-
-
-_CALLER_ARN = "arn:aws:iam::123456789012:user/ops"
-
-
-@pytest.mark.parametrize(("command", "decision"), [("approve", "APPROVED"), ("reject", "REJECTED")])
-def test_sts_get_caller_identity_is_stored_beside_the_os_user(
-    monkeypatch: pytest.MonkeyPatch, command: str, decision: str
-) -> None:
-    stores = FakeStores(FakeChanges())
-    stores.aws.sts = _Sts(_CALLER_ARN)
-    use(monkeypatch, stores)
-    aid = uuid.uuid4()
-    code, out, err = run("changes", command, str(aid), "--gate", "PLAN", "--sha256", "a" * 64)
-    assert code == 0 and err == "" and out.startswith(f"{decision} PLAN")
-    actor = stores.changes.decided[0][4]
-    assert actor.startswith("cli:")
-    assert stores.changes.identities == [(_CALLER_ARN, True)]
-
-
-@pytest.mark.parametrize("app_env", ["development", "test"])
-def test_sts_failure_in_development_or_test_records_unverified_and_continues(
-    monkeypatch: pytest.MonkeyPatch, app_env: str
-) -> None:
-    stores = FakeStores(FakeChanges())
-    stores.settings = Settings.model_validate(
-        {
-            "app_env": app_env,
-            "APP_AWS_ENDPOINT_URL": "http://127.0.0.1:4566",
-            "job_max_attempts": 4,
-        }
-    )
-    use(monkeypatch, stores)
-    code, _, err = run(
-        "changes", "approve", str(uuid.uuid4()), "--gate", "FINAL", "--sha256", "b" * 64
-    )
-    assert code == 0 and err == ""
-    identity, verified = stores.changes.identities[0]
-    assert identity is not None and identity.startswith("unverified:") and verified is False
-
-
-@pytest.mark.parametrize("app_env", ["staging", "production"])
-def test_sts_failure_outside_development_and_test_refuses_the_approval(
-    monkeypatch: pytest.MonkeyPatch, app_env: str
-) -> None:
-    monkeypatch.delenv("APP_AWS_ENDPOINT_URL", raising=False)
-    stores = FakeStores(FakeChanges())
-    stores.settings = Settings(
-        _env_file=None,
-        app_env=app_env,
-        llm_provider="bedrock",
-        jira_webhook_secret="x",
-        jira_project_keys="SHOP",
-        job_max_attempts=4,
-    )
-    use(monkeypatch, stores)
+def test_there_are_no_approve_or_reject_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    """The workflow is fully autonomous (ADR-025): no person decides a gate."""
     for command in ("approve", "reject"):
-        stores.changes.decided.clear()
-        stores.changes.identities.clear()
-        code, out, err = run(
-            "changes", command, str(uuid.uuid4()), "--gate", "FINAL", "--sha256", "c" * 64
-        )
-        assert code == 1 and out == ""
-        assert "STS GetCallerIdentity failed" in err
-        assert stores.changes.decided == [] and stores.changes.identities == []
+        code, out, _ = run("changes", command, str(uuid.uuid4()), "--gate", "PLAN")
+        assert code == 2 and out == "" and "invalid choice" in capsys.readouterr().err
 
 
-def test_a_rejection_records_the_operator_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_revoke_is_the_operator_kill_switch_for_one_approval(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     stores = FakeStores(FakeChanges())
     use(monkeypatch, stores)
-    aid = str(uuid.uuid4())
-    sha = "f" * 64
-    assert run("changes", "reject", aid, "--gate", "PLAN", "--sha256", sha)[0] == 0
-    code, _, err = run(
-        "changes", "reject", aid, "--gate", "PLAN", "--sha256", sha, "--reason", "  wrong module  "
-    )
+    aid, approval = uuid.uuid4(), uuid.uuid4()
+    code, out, err = run("changes", "revoke", str(aid), str(approval))
     assert (code, err) == (0, "")
-    assert stores.changes.reasons == [None, "wrong module"]  # optional; surrounding space dropped
+    assert out == f"revoked {approval} on attempt {aid}\n"
+    assert stores.changes.revoked == [(aid, approval)]
 
 
-@pytest.mark.parametrize(
-    "reason",
-    ["", "   ", "two\nlines", "tab\there", "x" * 501, "c1\x85control", "bidi\u202eoverride",
-     "zero\u200bwidth", "isolate\u2066x", "line\u2028separator", "para\u2029separator",
-     "mark\u200fx"],
-)  # fmt: skip
-def test_a_reason_that_is_empty_multi_line_or_too_long_is_refused(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], reason: str
-) -> None:
-    stores = FakeStores(FakeChanges())
+def test_a_refused_revocation_changes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from adlc.domain.changes.errors import ChangeValidationError
+
+    stores = FakeStores(FakeChanges(ChangeValidationError("approval_not_authentic")))
     use(monkeypatch, stores)
-    code, out, _ = run(
-        "changes", "reject", str(uuid.uuid4()), "--gate", "PLAN", "--sha256", "f" * 64,
-        "--reason", reason,
-    )  # fmt: skip
-    assert code == 2 and out == "" and "argument --reason" in capsys.readouterr().err  # argparse
-    assert stores.changes.decided == [] and stores.queue.jobs == []
-
-
-def test_a_reason_that_looks_like_a_secret_is_never_stored(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    stores = FakeStores(FakeChanges())
-    use(monkeypatch, stores)
-    code, _, _ = run(
-        "changes", "reject", str(uuid.uuid4()), "--gate", "PLAN", "--sha256", "f" * 64,
-        "--reason", 'the password: "hunter2-secret-value"',
-    )  # fmt: skip
-    err = capsys.readouterr().err
-    assert code == 2 and "looks like a secret" in err and "hunter2" not in err
-    assert stores.changes.decided == []
-
-
-def test_approve_takes_no_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    stores = FakeStores(FakeChanges())
-    use(monkeypatch, stores)
-    code, _, _ = run(
-        "changes", "approve", str(uuid.uuid4()), "--gate", "PLAN", "--sha256", "f" * 64,
-        "--reason", "fine",
-    )  # fmt: skip
-    assert code == 2 and stores.changes.decided == []
-
-
-def test_a_refused_decision_enqueues_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    from adlc.domain.changes.errors import StaleApprovalError
-
-    stores = FakeStores(FakeChanges(StaleApprovalError("artifact_changed")))
-    use(monkeypatch, stores)
-    code, _, err = run("changes", "approve", str(uuid.uuid4()), "--gate", "PLAN", "--sha256", "a")
-    assert code == 1 and "artifact_changed" in err
-    assert stores.queue.jobs == []
+    code, _, err = run("changes", "revoke", str(uuid.uuid4()), str(uuid.uuid4()))
+    assert code == 1 and "approval_not_authentic" in err and stores.changes.revoked == []
 
 
 def test_storage_failures_print_only_the_error_code(monkeypatch: pytest.MonkeyPatch) -> None:
     use(monkeypatch, FakeStores(FakeChanges(PersistenceError("ResourceNotFoundException"))))
-    code, out, err = run("changes", "approve", str(uuid.uuid4()), "--gate", "PLAN", "--sha256", "a")
+    code, out, err = run("changes", "revoke", str(uuid.uuid4()), str(uuid.uuid4()))
     assert (code, out, err) == (1, "", "error: storage: ResourceNotFoundException\n")
 
 

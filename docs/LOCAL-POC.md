@@ -141,7 +141,6 @@ runs start at once and cost money too.
 5. **Summary.** It shows:
    - the issue, the repository and its base branch;
    - the model, with its per-phase call and USD caps;
-   - the workflow approval mode;
    - the issue's attachments: which would be sent to the agent and which skipped, and why
      (metadata only; the worker checks the content);
    - whether the worker will open a **draft PR** (GitHub credentials configured) and post a **Jira
@@ -150,7 +149,7 @@ runs start at once and cost money too.
    `DRY_RUN=1` stops here.
 6. **No prompt.** There is no typed confirmation: use `DRY_RUN=1` to inspect first. When GitHub or Jira
    is configured, it prints "External writes enabled by configuration: the worker
-   may open a draft PR on ... and post a Jira report" before sending. The workflow's own approval gates
+   may open a draft PR on ... and post a Jira report" before sending. The workflow's automatic policy gates
    and the per-phase caps still apply.
 7. **Signed delivery.** It builds the real issue's `jira:issue_created` event, signs the exact bytes and
    posts them to the local Floci HTTP API, the simulator's code path. Only `accepted` passes.
@@ -215,8 +214,6 @@ Values are passed to the command as text: quotes, `$` and `;` in them run nothin
 | Example | What it does | Writes |
 |---|---|---|
 | `make change-show ID=<attempt-id>` | one attempt, its artifact hashes and approvals | no |
-| `make change-approve ID=<attempt-id> GATE=PLAN SHA256=<hash>` | approve the plan or final artifact with that exact hash (`GATE=PLAN` or `FINAL`) | **an approval; the paid run continues** |
-| `make change-reject ID=<attempt-id> GATE=FINAL SHA256=<hash> REASON="wrong file"` | reject it; `REASON` is optional and shown in Jira | **a rejection; the attempt ends; Jira comment** |
 | `make change-revoke ID=<attempt-id> APPROVAL=<approval-id>` | revoke one approval so delivery cannot use it | a revocation |
 | `make change-retry ID=<child-id>` | re-run one failed repository of a multi-repository issue, and those it blocked | **paid run** |
 | `make reports STATE=FAILED_PERMANENT` | newest Jira reports and their delivery state; `STATE` is optional | no |

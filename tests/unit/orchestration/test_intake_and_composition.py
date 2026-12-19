@@ -37,7 +37,7 @@ from adlc.integrations.aws import AwsClients
 from adlc.integrations.github.publisher import GitHubPublisher
 from adlc.integrations.jira.issues import JiraCloudIssueReader
 from adlc.integrations.web.fetcher import HttpReferenceFetcher
-from adlc.orchestration.intake import IntakeHandler, ResumeHandler
+from adlc.orchestration.intake import IntakeHandler
 from adlc.providers.llm.factory import build_chat_model
 from tests.support.changes import MemoryChanges
 from tests.support.fake_github import FAKE_PAT
@@ -286,9 +286,7 @@ def _jira_answering(
         return response()
 
     return (
-        JiraCloudIssueReader(
-            make_client(handler), field_map={}, comment_page_size=2, max_comments=10
-        ),
+        JiraCloudIssueReader(make_client(handler), field_map={}),
         calls,
     )
 
@@ -388,21 +386,6 @@ async def test_a_usually_transient_jira_response_is_retried_by_the_queue(
     assert raised.value.__cause__ is None and raised.value.__suppress_context__
     untouched = await changes.service().get_request(req.id)
     assert untouched.repository_id is None and changes.state.attempts == {}
-
-
-async def test_resume_handler_validates_its_payload() -> None:
-    seen: list[uuid.UUID] = []
-
-    async def resume(attempt_id: uuid.UUID) -> None:
-        seen.append(attempt_id)
-
-    aid = uuid.uuid4()
-    await ResumeHandler(resume)(
-        Job(uuid.uuid4(), "code_change.resume", {"attempt_id": str(aid)}, 1, 3)
-    )
-    assert seen == [aid]
-    with pytest.raises(JobFailedError):
-        await ResumeHandler(resume)(Job(uuid.uuid4(), "code_change.resume", {}, 1, 3))
 
 
 def settings(**kw: object) -> Settings:
@@ -550,7 +533,6 @@ async def test_a_refusal_that_cannot_be_recorded_is_retried_before_jira_hears_of
 
 def test_the_worker_settings_default_to_the_automated_pipeline() -> None:
     s = settings()
-    assert s.workflow_approval_mode == "automatic"
     assert s.dependency_index_url == "https://pypi.org/simple"
     assert s.deep_agent_run_timeout_seconds == 5400
     with pytest.raises(ValueError, match="DEPENDENCY_INDEX_URL"):

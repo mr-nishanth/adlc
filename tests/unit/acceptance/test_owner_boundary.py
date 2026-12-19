@@ -5,16 +5,13 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 
-import pytest
-from tests.support.fake_github import FAKE_PAT
 from tests.unit.acceptance.test_decide import _filled
 from tests.unit.acceptance.test_pipeline import FakeRunner, git_info, settings
 
 from adlc.acceptance.catalog import CATALOG
 from adlc.acceptance.decide import decide
-from adlc.acceptance.owner import checkbox_state, h2_status, owner_authorization
+from adlc.acceptance.owner import checkbox_state, owner_authorization
 from adlc.acceptance.pipeline import run_local
-from adlc.core.config import Settings
 from adlc.domain.changes.models import AUTOMATIC_ACTOR
 
 
@@ -56,12 +53,10 @@ def test_a_passing_report_does_not_authorize_anthropic_github_aws_or_h2(tmp_path
     assert owner["sandbox_story"] == "UNAUTHORIZED"
     assert owner["h2_design_acceptance"] == "UNAUTHORIZED"
     assert report["h2"] == "OPEN"
-    assert h2_status() == "OPEN"
     assert owner_authorization() == owner
     assert AUTOMATIC_ACTOR not in owner.values()
     assert report["synthetic_approval_is_owner_authorization"] is False
     assert loaded.deep_agent_max_model_calls == 80
-    assert loaded.manual_final_approval_required() is False
     after = {path: path.read_bytes() for path in (tmp_path / ".work").glob("s2126-*.md")}
     assert before == after
     assert set(checkbox_state(tmp_path).values()) == {"unchecked"}
@@ -82,20 +77,3 @@ def test_a_marked_checkbox_is_still_not_granted_by_the_pipeline(tmp_path: Path) 
     assert report["h2"] == "OPEN"
     assert report["owner_operational_authorization"]["h2_design_acceptance"] == "UNAUTHORIZED"
     assert checkbox_state(tmp_path)[".work/s2126-h2-authorization-review.md"] == "marked"
-
-
-def test_production_delivery_still_requires_a_person(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("APP_AWS_ENDPOINT_URL", raising=False)
-    monkeypatch.delenv("BEDROCK_ENDPOINT_URL", raising=False)
-    loaded = Settings(
-        _env_file=None,
-        app_env="production",
-        llm_provider="bedrock",
-        jira_webhook_secret="x",
-        jira_project_keys="SHOP",
-        app_github_token=FAKE_PAT,
-    )
-    assert loaded.manual_final_approval_required() is True
-    assert decide(_filled(), catalog=CATALOG, local_only=True) == "APPROVED"
-    assert loaded.manual_final_approval_required() is True
-    assert loaded.github_configured is True

@@ -44,7 +44,7 @@ ever created refs and pull requests.
   `pr_url`, `pr_branch`, `pr_head_sha`; repository = the stored target) are persisted on the attempt at delivery
   (additive fields; older attempts without them cannot be revised: `revision_pr_missing`).
 - **The workflow is unchanged.** The revision attempt runs the normal graph: plan, PLAN gate, implementation,
-  independent validation with the repair budget, FINAL gate (manual in staging/production with delivery on), delivery,
+  independent validation with the repair budget, FINAL gate (both gates decided by the automatic policy since ADR-025), delivery,
   report. The feedback reaches the agent only as framed untrusted data appended to the Story; the plan-scope check
   still applies; the selected repository and credentials come only from the original request.
 - **Publisher exception (fast-forward only).** `GitHubPublisher.update_existing_branch` writes the commit (parent =

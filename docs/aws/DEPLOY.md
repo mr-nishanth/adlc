@@ -161,13 +161,13 @@ sudo tail -f /var/log/adlc/worker.log            # also in CloudWatch: /adlc/adl
   read them): `APP_ENV=staging APP_AWS_REGION=<region> DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-repository-mappings uv run adlc mappings add ...`
   with `APP_AWS_ENDPOINT_URL` empty.
 - Create a Jira issue in a configured project and follow it in the worker log.
-- In staging and production the final gate is a person. On the instance:
+- Both gates are decided by the automatic policy; nobody approves anything on the instance. To inspect an attempt, or to revoke one approval so delivery cannot use it, run the CLI as the worker user:
 
   ```bash
   sudo systemd-run --pipe --wait -p User=adlc -p WorkingDirectory=/opt/adlc/app \
     -p EnvironmentFile=/etc/adlc/worker.env -p EnvironmentFile=/run/adlc/secrets.env \
     /opt/adlc/venv/bin/adlc changes show <attempt>
-  # then the same with: changes approve --gate FINAL --sha256 <hash> <attempt>
+  # revoke: changes revoke <attempt> <approval-id>
   ```
 
 ## 6. Update and destroy

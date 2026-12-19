@@ -276,7 +276,6 @@ parent: when every child is final -> COMPLETED | PARTIALLY_COMPLETED | FAILED
 
 - **Blocked before any work:** if any repository fails its live check (see above), or a dependency is unknown or cyclic, the parent is **BLOCKED** before anything runs (no download, workspace or model call). One Jira comment then lists exactly what to fix, and the parent stores the failure code so that a replay is refused the same way.
 - **Ordering:** independent children run in parallel, bounded by `MAX_CONCURRENT_JOBS`. A dependent child is queued only after every upstream child has **COMPLETED** (validated, PR created) **and** published a contract.
-- **Manual approval mode:** a child that stops at a gate leaves its `code_change.child` job SUCCEEDED and stays RUNNING. The `code_change.resume` job started by the approval finishes it: once the resumed attempt is terminal (COMPLETED, FAILED, REJECTED, or FAILED with `checkpoint_expired` when its checkpoint expired first) the child is recorded and the parent advanced, so the parent never stays RUNNING after its last child. A child still at a gate notifies nothing; a duplicate notification records nothing new and the parent is reported once. A late `code_change.resume` job for an old attempt that `retry-child` already unlinked from its child posts no comment of its own when its checkpoint has expired: the attempt's request has a parent, so it is never reported as a single-repository failure on the issue.
 - **Isolation:** each child has its own attempt, branch, workspace, sandbox, agent thread, validation and PR. Workspaces are never shared. Every child uses the GitHub token, only in worker GitHub code; no token is ever stored, logged, put in a job payload or shown to a model.
 
 ## Cross-repository contracts
@@ -344,7 +343,7 @@ The backend cost includes a planning loop (176 structured-output retries) that i
 
 ## Verified live run: KAN-10 (2026-11-26)
 
-issue "Shared vehicle lookup contract across three connectors", created in Jira project KAN at 12:47:31 UTC; parent `baddad59-2ce6-4019-ab9d-e27ebbf19b32` COMPLETED at 12:51:49 UTC (about 4.5 minutes). Haiku (`claude-haiku-5-5`), automatic approval mode, `$2` per phase.
+issue "Shared vehicle lookup contract across three connectors", created in Jira project KAN at 12:47:31 UTC; parent `baddad59-2ce6-4019-ab9d-e27ebbf19b32` COMPLETED at 12:51:49 UTC (about 4.5 minutes). Haiku (`claude-haiku-5-5`), automatic gates, `$2` per phase.
 
 | Repository | Role | Attempt | Order (worker time) | Tests (offline) | Contract sha256 | Draft PR |
 |---|---|---|---|---|---|---|

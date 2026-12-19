@@ -23,9 +23,7 @@ from tests.unit.orchestration.test_automatic_workflow import FakePreparer, plan_
 async def test_the_comment_names_the_remedy_for_a_dependency_tls_or_network_failure(
     tmp_path: Path, code: str, remedy: str
 ) -> None:
-    rig = await make_rig(
-        tmp_path, approval_mode="automatic", dependencies=FakePreparer(tmp_path / "d", error=code)
-    )
+    rig = await make_rig(tmp_path, dependencies=FakePreparer(tmp_path / "d", error=code))
     workflow.FakeAgent.plan_result = plan_with(dependencies=["flask"])
     try:
         assert await run(rig) is AttemptStatus.BLOCKED  # dependency preparation, not the change

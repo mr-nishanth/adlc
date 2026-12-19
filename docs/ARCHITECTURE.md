@@ -46,11 +46,11 @@ sequenceDiagram
     W->>G: start(attempt)
     G->>GH: re-read repository (token access check) + pin default branch to one commit
     G->>A: planning phase (read-only sandbox) -> plan
-    G-->>G: PLAN gate on the plan hash (default automatic policy; manual: interrupt, operator approves via CLI)
+    G-->>G: PLAN gate on the plan hash (automatic policy; no person decides)
     G->>A: implementation phase (writable sandbox, no network)
     G->>V: changeset -> fresh workspace -> compile check (or profile commands with Add tests) -> decision
     V-->>G: PASSED or NOT_VALIDATED (manifest) / FAILED (bounded repair or fail) / BLOCKED (could not prove anything: BLOCKED, no repair)
-    G-->>G: FINAL gate on the manifest hash (automatic in development/test; manual in staging/production when GitHub is configured)
+    G-->>G: FINAL gate on the manifest hash (automatic policy, in every environment)
     G->>GH: re-verify repository access (live, PAT), create-only branch/commit, draft PR, re-read
     G->>J: one outcome comment per attempt, success or failure (when Jira REST is configured)
 ```
@@ -80,7 +80,6 @@ sequenceDiagram
 `PENDING -> PREPARING -> PLANNING -> AWAITING_PLAN_APPROVAL -> IMPLEMENTING -> VALIDATING -> AWAITING_FINAL_APPROVAL -> DELIVERING -> REPORTING -> COMPLETED`
 
 - A bounded repair loops `VALIDATING -> IMPLEMENTING`, only after a FAILED validation. A validation that could not prove anything (a BLOCKED report) and a `dependency_*` policy failure end the attempt `BLOCKED` with a reason code and no repair cycle (LLD 7.4). Dependencies are prepared only with "Add tests"; packages that cannot be obtained then end in a TESTS NOT RUN draft instead ([DYNAMIC-DEPENDENCY-PROVISIONING.md](DYNAMIC-DEPENDENCY-PROVISIONING.md#packages-that-cannot-be-obtained)).
-- An attempt waiting at an approval gate can become `FAILED` only with `checkpoint_expired`: its LangGraph checkpoint expired (`CHECKPOINT_TTL_DAYS`) before the approval, so it cannot resume.
 - Terminal states: `COMPLETED`, `BLOCKED`, `FAILED`, `CANCELLED`, `REJECTED`.
 - Every transition goes through the domain (`CodeChangeAttempt.transition`).
 - Conditional writes and transactions in the DynamoDB adapters keep:

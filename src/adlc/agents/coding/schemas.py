@@ -63,8 +63,8 @@ def _requirements(value: object) -> object:
 
 
 class ImplementationPlan(BaseModel):
-    """Output of the planning phase (read-only tools). Approved by its hash, by the automatic policy
-    gate or, in manual mode, by an operator. A Story too vague to plan is answered with
+    """Output of the planning phase (read-only tools). Approved by its hash by the automatic policy
+    gate. A Story too vague to plan is answered with
     `needs_clarification` and its questions instead of changes: the workflow then stops the attempt
     (`story_needs_clarification`) before any approval or implementation."""
 

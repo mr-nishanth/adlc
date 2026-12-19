@@ -11,20 +11,11 @@ can still delete these rows. Staging has to attach this policy before that contr
 is real.
 """
 
-import fnmatch
-
 # Partitions the application actually deletes: the active-attempt guard and a
 # superseded child-attempt link.
 DELETE_ALLOW_LEADING_KEYS = ("REQ#*", "CHILDATT#*")
 # Explicit deny. Deny wins over an allow in the same account.
 DENY_DELETE_LEADING_KEYS = ("APRX#*", "APRU#*")
-
-
-def delete_item_permitted(partition_key: str) -> bool:
-    """Whether the worker DeleteItem statements allow this partition key."""
-    if any(fnmatch.fnmatchcase(partition_key, pattern) for pattern in DENY_DELETE_LEADING_KEYS):
-        return False
-    return any(fnmatch.fnmatchcase(partition_key, pattern) for pattern in DELETE_ALLOW_LEADING_KEYS)
 
 
 def approval_delete_statements(table_arn: str) -> list[dict[str, object]]:

@@ -56,7 +56,7 @@ async def test_planning_provisions_requirements_behind_a_build_only_pyproject(
     tmp_path: Path,
 ) -> None:
     preparer = FakePreparer(tmp_path / "deps")
-    rig = await make_rig(tmp_path, approval_mode="automatic", dependencies=preparer)
+    rig = await make_rig(tmp_path, dependencies=preparer)
     token = "ghp_" + "a1B2" * 10
     _patch_baseline_files(
         rig,
@@ -95,7 +95,7 @@ async def test_planning_provisions_requirements_behind_a_build_only_pyproject(
 
 
 async def test_competing_lockfiles_block_planning_and_log_a_safe_detail(tmp_path: Path) -> None:
-    rig = await make_rig(tmp_path, approval_mode="automatic")
+    rig = await make_rig(tmp_path)
     _patch_baseline_files(
         rig,
         {

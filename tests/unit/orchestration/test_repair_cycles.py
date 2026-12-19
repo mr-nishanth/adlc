@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from langgraph.checkpoint.memory import MemorySaver
 
 from adlc.agents.coding.agent import (
     MODEL_CALL_LIMIT_CODE,
@@ -17,11 +16,9 @@ from adlc.agents.coding.agent import (
 )
 from adlc.application.artifacts.models import ArtifactKind
 from adlc.application.workspaces.errors import BaselineError
-from adlc.domain.changes.models import ApprovalDecision, ApprovalGate
+from adlc.domain.changes.models import ApprovalGate
 from adlc.domain.changes.states import AttemptStatus
 from adlc.execution.docker.process import ProcessResult
-from adlc.orchestration.langgraph.graph import build_graph
-from adlc.orchestration.langgraph.runner import WorkflowRunner
 from adlc.orchestration.repair import REPAIR_NO_PROGRESS
 from adlc.orchestration.steps import (
     _CODE_ADVICE,
@@ -40,7 +37,7 @@ def bad(extra: str = "app/extra.py", content: bytes = b"y = 2\n") -> dict[str, b
 
 
 async def automatic(tmp_path: Path, **kw: Any) -> Rig:
-    return await make_rig(tmp_path, approval_mode="automatic", max_repairs=CYCLES - 1, **kw)
+    return await make_rig(tmp_path, max_repairs=CYCLES - 1, **kw)
 
 
 async def run(rig: Rig) -> Any:
@@ -231,36 +228,16 @@ async def test_a_transient_failure_in_a_repair_run_is_a_job_retry_not_a_cycle(
     assert att.status is S.COMPLETED and att.repair_count == 1 and runs == 3
 
 
-async def test_agent_usage_and_repair_evidence_persist_across_a_resume(tmp_path: Path) -> None:
-    """Manual gates pause the workflow; a new runner (a new worker) resumes it from the
-    checkpoint and the attempt's counters are still those of the earlier runs."""
+async def test_agent_usage_and_repair_evidence_accumulate_across_the_runs(tmp_path: Path) -> None:
+    """The attempt's counters add up the planning run and every implementation run."""
     rig = await make_rig(tmp_path, max_repairs=CYCLES - 1)
     rig.agent.usage_per_run = AgentRunUsage(model_calls=4, tool_calls=7)
     rig.agent.edits = [bad(), {"app/greeting.py": GOOD}]
-    saver = MemorySaver()
-    first = WorkflowRunner(build_graph(CodeChangeSteps(rig.deps), saver))
-    await first.start(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is S.AWAITING_PLAN_APPROVAL
-    assert (att.model_call_count, att.tool_call_count) == (4, 7)  # the planning run
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.PLAN, att.plan_sha256 or "", ApprovalDecision.APPROVED, "cli:op"
-    )
-    second = WorkflowRunner(build_graph(CodeChangeSteps(rig.deps), saver))
-    await second.resume(rig.attempt_id)
-    att = await rig.deps.changes.get_attempt(rig.attempt_id)
-    assert att.status is S.AWAITING_FINAL_APPROVAL and att.repair_count == 1
-    assert (att.model_call_count, att.tool_call_count) == (12, 21)  # plan + two implementations
-    evidence = (att.repair_fingerprint, att.repair_changeset_sha256, att.repair_note)
-    await rig.deps.changes.decide(
-        att.id, ApprovalGate.FINAL, att.manifest_sha256 or "", ApprovalDecision.APPROVED, "cli:op"
-    )
-    third = WorkflowRunner(build_graph(CodeChangeSteps(rig.deps), saver))
-    await third.resume(rig.attempt_id)
+    await rig.runner.start(rig.attempt_id)
     done = await rig.deps.changes.get_attempt(rig.attempt_id)
     assert done.status is S.COMPLETED and done.repair_count == 1
-    assert (done.model_call_count, done.tool_call_count) == (12, 21)
-    assert (done.repair_fingerprint, done.repair_changeset_sha256, done.repair_note) == evidence
+    assert (done.model_call_count, done.tool_call_count) == (12, 21)  # plan + two implementations
+    assert done.repair_fingerprint and done.repair_changeset_sha256
 
 
 async def test_a_failed_run_still_records_its_usage(tmp_path: Path) -> None:

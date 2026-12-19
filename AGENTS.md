@@ -8,7 +8,7 @@ Rules for any coding agent working in this repository. Product: **ADLC**: Jira i
   - **planning:** read-only sandbox, structured plan;
   - **implementation:** writable sandbox.
 
-  Two gates bind to exact hashes (plan, then manifest). By default (`WORKFLOW_APPROVAL_MODE=automatic`) deterministic policy decides them (actor `policy:automatic`); `manual` restores operator approval. Changing an artifact invalidates its approval. When `APP_ENV` is `staging` or `production` and GitHub credentials are configured, the FINAL gate stays manual: `policy:automatic` cannot publish. The PLAN gate, and development and test, are unchanged. See docs/AUTOMATED-PIPELINE.md and docs/SECURITY.md.
+  Two gates bind to exact hashes (plan, then manifest). Deterministic policy always decides them (actor `policy:automatic`); there is no manual approval in any environment (ADR-025). Changing an artifact invalidates its approval. See docs/AUTOMATED-PIPELINE.md and docs/SECURITY.md.
 - The validation engine decides PR eligibility. Tests are opt-in: without the Jira checkbox "Add tests", no test is written or run, changed Python files are only compiled, no dependency is prepared, and the draft PR says TESTS NOT RUN. With it, packages that cannot be obtained also end in a TESTS NOT RUN draft (explicit allow-list, docs/DYNAMIC-DEPENDENCY-PROVISIONING.md). The agent's report is never authoritative.
 - Multi-repository issues: a deterministic coordinator (`application/multirepo`) runs one isolated child attempt per repository of the same workflow; no extra agents (ADR-013).
 - Cost guards are mandatory for every model: model-call cap, phase USD budget, bounded structured-output retries. Do not remove them.
