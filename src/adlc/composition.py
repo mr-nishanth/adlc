@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
 
-from adlc.agents.coding.agent import CodingAgent
+from adlc.agents.coding.agent import CodingAgent, register_single_agent_profile
 from adlc.agents.coding.configuration import CodingAgentConfig
 from adlc.agents.coding.tools import build_reference_tool, build_search_tool
 from adlc.application.artifacts.ports import ScopedArtifacts
@@ -1149,6 +1149,7 @@ async def worker_app(settings: Settings, aws: AwsClients | None = None) -> Async
             await _reap_browser_orphans()
         elif settings.browser_enabled:
             _log.warning("browser_off_no_reviewed_image", app_env=settings.app_env)
+        register_single_agent_profile(settings.llm_provider)  # once, before any agent is built
         deps = StepDependencies(
             changes=changes,
             profiles=ProfileReader(),

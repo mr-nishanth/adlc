@@ -385,19 +385,21 @@ State: `{attempt_id: str, status?: str, feedback?: str | None, failure_code?: st
 | `START -> prepare` | always | `graph.py:33` |
 | `prepare -> plan` | status `PLANNING`, else `cleanup` | `graph.py:34` |
 | `plan -> plan_gate` | status `AWAITING_PLAN_APPROVAL`, else `cleanup` | `graph.py:35-37` |
-| `plan_gate -> implement` | `PLAN_APPROVED`, else `cleanup` | `graph.py:38` |
+| `plan_gate -> implement` | `PLAN_APPROVED`, else `cleanup` | `graph.py`; `routing.py` `after_gate` |
+| `plan_gate -> plan_gate` | `PLAN_PENDING` (woken up, still undecided) | same |
 | `implement -> validate` | `VALIDATING`, else `cleanup` | `graph.py:39` |
 | `validate -> implement` | `IMPLEMENTING` (repair) | `graph.py:40`; `routing.py:17-23` |
 | `validate -> final_gate` | `AWAITING_FINAL_APPROVAL` | same |
 | `validate -> cleanup` | otherwise | same |
-| `final_gate -> deliver` | `FINAL_APPROVED`, else `cleanup` | `graph.py:41` |
+| `final_gate -> deliver` | `FINAL_APPROVED`, else `cleanup` | `graph.py`; `routing.py` `after_gate` |
+| `final_gate -> final_gate` | `FINAL_PENDING` (woken up, still undecided) | same |
 | `deliver -> report` | `REPORTING`, else `cleanup` | `graph.py:42` |
 | `report -> cleanup` | always | `graph.py:43` |
 | `cleanup -> END` | always | `graph.py:44` |
 
-Nodes are thin adapters over `WorkflowSteps` (`orchestration/langgraph/nodes.py:1-65`). Gate nodes call `steps.gate`: approved returns `<GATE>_APPROVED`, rejected returns `REJECTED`, pending calls `interrupt({"attempt_id", "awaiting": gate})`. The resume value is only a wake-up; the decision is re-read from DynamoDB (`nodes.py:34-55`).
+Nodes are thin adapters over `WorkflowSteps` (`orchestration/langgraph/nodes.py:1-65`). Gate nodes call `steps.gate`: approved returns `<GATE>_APPROVED`, rejected returns `REJECTED`, pending calls `interrupt({"attempt_id", "awaiting": gate})` once and returns `<GATE>_PENDING`, which routes back to the same gate node. The resume value is only a wake-up; every entry of the gate node re-reads the decision from DynamoDB, so a stale or duplicate wake-up never approves.
 
-Runner (`orchestration/langgraph/runner.py:11-42`): thread `attempt:<aid>`; `start` resumes an existing thread instead of running twice; `resume` sends `Command(resume=True)` and raises `CheckpointExpiredError` (`checkpoint_expired`) on an empty thread.
+Runner (`orchestration/langgraph/runner.py:11-42`): thread `attempt:<aid>`; `start` on an existing thread (finished, half-run or waiting) continues it with `ainvoke(None)` instead of running twice; `resume` sends `Command(resume=True)` only while the thread waits at a gate (otherwise `ainvoke(None)`) and raises `CheckpointExpiredError` (`checkpoint_expired`) on an empty thread. Both invoke with `durability="sync"`.
 
 ### 6.2 Steps (`orchestration/steps.py`)
 
@@ -432,7 +434,7 @@ An automatic decision stores an `automatic_decision` artifact and an approval wi
 
 ### 6.4 The Deep Agent
 
-- One agent built with `create_deep_agent` (`deepagents>=0.7.41`, `pyproject.toml:18`; `agents/coding/agent.py:160-171`). The implicit general-purpose subagent (`task`) is disabled through a `HarnessProfile` (`agent.py:66-72`).
+- One agent built with `create_deep_agent` (`deepagents>=0.7.41`, `pyproject.toml:18`; `agents/coding/agent.py:160-171`). The implicit general-purpose subagent (`task`) is disabled through a `HarnessProfile` registered once at start-up (`register_single_agent_profile`, called from `composition.py`) under the SDK provider name (`anthropic`, `amazon_bedrock`); an unknown `LLM_PROVIDER` is a `ValueError`.
 - Phases (`agent.py:3-8`, `:137-170`):
 
 | Phase | Sandbox | Output schema | Notes |

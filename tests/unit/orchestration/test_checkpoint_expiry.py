@@ -3,7 +3,7 @@ ends the attempt as FAILED with `checkpoint_expired` instead of a generic dead j
 
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
@@ -32,7 +32,7 @@ class FakeGraph:
     async def aget_state(self, config: dict[str, Any]) -> Any:
         return SimpleNamespace(values=self.values, tasks=())
 
-    async def ainvoke(self, command: Any, config: dict[str, Any]) -> dict[str, Any]:
+    async def ainvoke(self, command: Any, config: dict[str, Any], **_: Any) -> dict[str, Any]:
         self.invoked.append(command)
         return {"status": "IMPLEMENTING"}
 
@@ -40,13 +40,13 @@ class FakeGraph:
 async def test_resume_without_a_checkpoint_raises_checkpoint_expired_and_runs_nothing() -> None:
     graph = FakeGraph({})
     with pytest.raises(CheckpointExpiredError) as raised:
-        await WorkflowRunner(graph).resume(uuid.uuid4())
+        await WorkflowRunner(cast(Any, graph)).resume(uuid.uuid4())
     assert raised.value.code == "checkpoint_expired" and graph.invoked == []
 
 
 async def test_resume_with_a_checkpoint_resumes_the_thread() -> None:
     graph = FakeGraph({"attempt_id": "x"})
-    assert await WorkflowRunner(graph).resume(uuid.uuid4()) == {"status": "IMPLEMENTING"}
+    assert await WorkflowRunner(cast(Any, graph)).resume(uuid.uuid4()) == {"status": "IMPLEMENTING"}
     assert len(graph.invoked) == 1
 
 

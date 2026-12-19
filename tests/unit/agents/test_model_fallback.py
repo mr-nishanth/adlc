@@ -12,7 +12,7 @@ import httpx2
 import pytest
 from langchain_core.tools import tool
 
-from adlc.agents.coding.agent import AgentRunError, CodingAgent
+from adlc.agents.coding.agent import AgentRunError, CodingAgent, register_single_agent_profile
 from adlc.agents.coding.configuration import AgentPhase, CodingAgentConfig
 from adlc.application.costs.pricing import PriceTable
 from adlc.application.costs.usage import BudgetGuard, UsageTracker
@@ -22,7 +22,7 @@ from adlc.core.errors import ConfigurationError
 from adlc.providers.llm.factory import build_chat_model
 from tests.support.models import ScriptedChatModel, anthropic_over_fake_http
 from tests.support.workflow import PLAN
-from tests.unit.agents.test_coding_agent import STORY, sandbox
+from tests.unit.agents.test_coding_agent import STORY, anthropic_model, sandbox
 from tests.unit.costs.test_costs import MemoryStore
 
 PRIMARY = "claude-haiku-5-5"
@@ -198,7 +198,8 @@ async def test_a_refused_answer_is_retried_on_the_same_model_not_the_fallback(
 
 @pytest.mark.parametrize("phase", list(AgentPhase))
 def test_a_fallback_adds_no_subagent_tool(tmp_path: Path, phase: AgentPhase) -> None:
-    agent = CodingAgent(ScriptedChatModel(script=[]), fallback_model=ScriptedChatModel(script=[]))
+    register_single_agent_profile("anthropic")
+    agent = CodingAgent(anthropic_model(), fallback_model=ScriptedChatModel(script=[]))
     graph = agent.build(phase, sandbox(tmp_path, phase is AgentPhase.IMPLEMENTATION))
     assert "task" not in graph.nodes["tools"].bound.tools_by_name
 

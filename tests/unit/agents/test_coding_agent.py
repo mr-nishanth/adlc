@@ -19,7 +19,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import tool
 
-from adlc.agents.coding.agent import AgentRunError, CodingAgent
+from adlc.agents.coding.agent import AgentRunError, CodingAgent, register_single_agent_profile
 from adlc.agents.coding.configuration import (
     AgentPhase,
     MultiRepoBrief,
@@ -224,13 +224,12 @@ async def test_a_phase_that_exceeds_its_wall_clock_budget_stops(tmp_path: Path) 
 def test_one_agent_without_subagents_and_sdk_files_kept_out_of_the_sandbox(tmp_path: Path) -> None:
     from adlc.agents.coding.configuration import AgentPhase
 
-    graph = CodingAgent(ScriptedChatModel(script=[])).build(
-        AgentPhase.PLANNING, sandbox(tmp_path, False)
-    )
+    register_single_agent_profile("anthropic")
+    graph = CodingAgent(anthropic_model()).build(AgentPhase.PLANNING, sandbox(tmp_path, False))
     tools = set(graph.nodes["tools"].bound.tools_by_name)
     assert "task" not in tools  # no implicit general-purpose subagent
     assert {"ls", "read_file", "glob", "grep", "execute"} <= tools and "write_todos" not in tools
-    implementation = CodingAgent(ScriptedChatModel(script=[])).build(
+    implementation = CodingAgent(anthropic_model()).build(
         AgentPhase.IMPLEMENTATION, sandbox(tmp_path, True)
     )
     impl_tools = set(implementation.nodes["tools"].bound.tools_by_name)

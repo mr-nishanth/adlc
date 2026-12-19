@@ -32,7 +32,6 @@ from deepagents import (
     create_deep_agent,
     register_harness_profile,
 )
-from deepagents._models import get_model_provider
 from deepagents.backends import CompositeBackend, StateBackend
 from deepagents.middleware.summarization import create_summarization_middleware
 from langchain.agents.middleware import (
@@ -46,11 +45,14 @@ from langchain.agents.middleware import (
     ToolCallLimitMiddleware,
     hook_config,
 )
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
 from langchain.agents.structured_output import ProviderStrategy, StructuredOutputValidationError
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.tools import BaseTool
+from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, ValidationError
 
 from adlc.agents.coding.browser_tools import build_browser_tools
@@ -108,11 +110,19 @@ def _log_attachments_sent(thread_id: str, attachments: tuple[StoryAttachment, ..
         )  # fmt: skip
 
 
-def _single_agent_profile(model: BaseChatModel) -> None:
-    """One Deep Agent: no implicit general-purpose subagent (`task` tool) for this provider."""
-    provider = get_model_provider(model) or model._llm_type
+# LLM_PROVIDER value -> the provider name the Deep Agents SDK reports for that provider's models
+# (register_harness_profile takes a provider name, or provider:model, never a model class).
+_HARNESS_PROVIDER_KEYS = {"anthropic": "anthropic", "bedrock": "amazon_bedrock"}
+
+
+def register_single_agent_profile(llm_provider: str) -> None:
+    """One Deep Agent: no implicit general-purpose subagent (`task` tool) for the models of this
+    provider. Called once at start-up, before any agent is built."""
+    key = _HARNESS_PROVIDER_KEYS.get(llm_provider)
+    if key is None:
+        raise ValueError(f"no harness profile key for LLM provider {llm_provider!r}")
     register_harness_profile(
-        provider,
+        key,
         HarnessProfile(general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False)),
     )
 
@@ -543,7 +553,6 @@ class CodingAgent:
         planning = phase is AgentPhase.PLANNING
         if planning == sandbox.writable:
             raise AgentRunError("sandbox_mode_does_not_match_phase")
-        _single_agent_profile(self._model)
         backend = CompositeBackend(
             default=sandbox, routes={route: StateBackend() for route in _SDK_STATE_ROUTES}
         )
@@ -583,11 +592,10 @@ class CodingAgent:
             # the jump would skip their count. RefusedAnswerFeedback is a separate middleware
             # because it must sit inside ModelFallbackMiddleware (appended below).
             BoundStructuredOutputRetries(),
-            # With no checkpointer both limits count within this one run; a crashed phase
-            # re-runs on a fresh thread and gets a fresh cap.
+            # No checkpointer: the cap counts within this one run; a crashed phase re-runs on a
+            # fresh thread and gets a fresh cap.
             ModelCallLimitMiddleware(
                 run_limit=self._config.max_model_calls,
-                thread_limit=self._config.max_model_calls,
                 exit_behavior="error",
             ),
             # Every tool, one budget per run (no checkpointer: run_limit only). "error" ends the
@@ -691,11 +699,11 @@ class CodingAgent:
             guard = getattr(exc, "code", None)
             if guard == "agent_cost_budget_exceeded":
                 raise AgentRunError(guard) from exc
-            if type(exc).__name__ == "ModelCallLimitExceededError":
+            if isinstance(exc, ModelCallLimitExceededError):
                 raise AgentRunError(MODEL_CALL_LIMIT_CODE) from exc
-            if type(exc).__name__ == "ToolCallLimitExceededError":
+            if isinstance(exc, ToolCallLimitExceededError):
                 raise AgentRunError(TOOL_CALL_LIMIT_CODE) from exc
-            if type(exc).__name__ == "GraphRecursionError":  # DEEP_AGENT_RECURSION_LIMIT
+            if isinstance(exc, GraphRecursionError):  # DEEP_AGENT_RECURSION_LIMIT
                 raise AgentRunError(RECURSION_LIMIT_CODE) from exc
             if budget.expired():  # the phase's wall-clock budget, not a provider timeout
                 raise AgentRunError("agent_run_timeout") from None
