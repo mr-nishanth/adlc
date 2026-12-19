@@ -97,9 +97,9 @@ PLAN is refused when, for example, the plan exceeds the changed-file limit, touc
 
 What protects delivery: these policies and the eligibility rule; the sealed approval (HMAC `APPROVAL_SIGNING_KEY`, at least 32 bytes, required in staging and production and whenever a GitHub token is set) that `authorize_delivery` checks right before the pull request (a missing, forged, expired, revoked or replayed approval fails closed); the `adlc changes revoke` kill switch; draft-only, create-only delivery that never merges; and the live repository re-check. A gate entered without a valid approval and without its artifact is rejected (fail closed).
 
-In every mode the approval is bound to the exact artifact hash; any change to the artifact invalidates it. A rejection ends the attempt as `REJECTED`.
+The approval is bound to the exact artifact hash; any change to the artifact invalidates it. A rejection ends the attempt as `REJECTED`.
 
-Operator approvals also store `caller_identity` from STS `GetCallerIdentity` on the same boto3 session and endpoint as DynamoDB, SQS and S3. That field is attribution. It does not authenticate the operator, and delivery does not require `actor_verified`. When `APPROVAL_SIGNING_KEY` is set, the accepted approval is an HMAC over the attempt, repository, gate, actor, artifact hash, and expiry. Delivery checks that seal again immediately before the GitHub write. See [../SECURITY.md](../SECURITY.md). Old approval items without the attribute still load.
+There is no approver identity: every approval is `policy:automatic`. When `APPROVAL_SIGNING_KEY` is set, the accepted approval is an HMAC over the attempt, repository, gate, actor, artifact hash, and expiry. Delivery checks that seal again immediately before the GitHub write. See [../SECURITY.md](../SECURITY.md).
 
 ### 6.2 Refusal, retry and failure paths
 
@@ -185,7 +185,6 @@ Source: [diagrams/docker-execution-security.html](diagrams/docker-execution-secu
 ## 10. Known limitations
 
 - There is no approver identity: every approval is `policy:automatic`. Delivery rejects a missing FINAL approval. When the signing key is configured, it also rejects a seal that does not match, an expired or revoked approval, and a second delivery of a different manifest. A table writer without the key cannot forge an accepted approval. Revocation and consumption rows live on `APRX#` and `APRU#`. `access_policy.py` denies `DeleteItem` on those prefixes for the worker role. That policy is not applied by Floci, and an identity with `dynamodb:*` (including the local root credentials) can still delete the rows. A stolen signing key can still sign. Real AWS attachment of the policy is UNVERIFIED.
-- In development and test, STS failure stores `caller_identity` as `unverified:<os user>` and `actor_verified` stays false. In staging and production, STS failure refuses the CLI decision and writes nothing. Floci on this workstation answered `GetCallerIdentity` on 2026-11-30 (`arn:aws:iam::000000000000:root`). That local Arn is not a production identity.
 - Cost is capped per agent phase run (`LLM_MAX_COST_PER_PHASE_USD`, default 2.0 USD; model calls, tool calls and wall-clock time have their own caps). There is no per-issue and no cross-job spend ceiling: set one in the model provider's console if you need it.
 - No automatic DLQ redrive; `jobs dlq` only peeks. Non-terminal jobs are recovered by the sweep.
 - Workspace size is monitored (Layer 1), not a filesystem quota: the worker measures each workspace's work tree while its sandbox lives and during validation commands and kills its containers on a breach (`workspace_limit_exceeded`, `workspace_file_count_exceeded`, `workspace_disk_space_low`). Overshoot: overshoot up to interval + scan time + container kill time; not a bound under host overload; one file is kernel-bounded (`--ulimit fsize`). Low free space stops only the workspace that grew most. See SECURITY.md residual risk 2.

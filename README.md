@@ -80,14 +80,16 @@ Tick **Add tests** when you create the issue. Only the checkbox counts: writing 
 
 ## Status
 
-Last updated 2026-12-13.
+Last updated 2026-12-19.
 
 ### Verified
 
 A ticked box means it was seen working.
 
-- [x] Full test suite: 7404 passed, 0 failed, coverage 94.46%, threshold 90 (controller run, 2026-12-13, local Floci and Docker; not re-run for this review)
+- [x] Full test suite: about 8265 tests, coverage about 94.5%, threshold 90 (local Floci and Docker; about 25 minutes)
 - [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/adlc/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py` (run id not recorded in the repository). Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
+- [x] Java runtime acceptance on a genuine Linux Docker Engine against the image pinned in `release/java-image.json` (published by run 49526123439): [linux-sandbox-acceptance run 49532422107](https://github.com/mr-nishanth/adlc/actions/runs/49532422107) on commit `2739104`, 2026-12-15
+- [x] Python single-repository, Node single-repository and a Python plus Node multi-repository issue, live on 2026-12-19 with local Floci, real Jira, GitHub and model calls: all COMPLETED, a draft pull request each with the requested diff
 - [x] Documentation checked against the code (2026-12-11); live, AWS and external claims were not re-checked
 - [x] Issue to draft PR, end to end, on local Floci with the worker on a Floci EC2 instance and a real model (Claude Haiku): signed webhook (forwarded locally, because Jira cannot reach a laptop), API Gateway, Lambda, DynamoDB, SQS, EC2 worker, Docker sandbox, agent, validation (39 tests), draft PR, Jira comment. About 2 minutes and USD 0.014
 - [x] `make aws-local-test`: Terraform apply, smoke checks, destroy
@@ -98,10 +100,10 @@ A ticked box means it was seen working.
 ### Pending testing
 
 - [ ] "Add tests" checkbox, live. Needs a Checkbox field with option "Add tests" added by hand to the Jira project (team-managed projects cannot get fields through the API), then `JIRA_OPTIONS_FIELD=customfield_<number>`
-- [ ] `/revise` comment, live. Needs a second Jira user as reporter or assignee (ADLC ignores comments from the account whose API token it uses)
-- [ ] `/revise` refused on a closed PR, live
+- [x] `/revise` comment, live (2026-12-19): a second Jira account as assignee; the revision was pushed to the same pull request and ADLC replied on the issue. (ADLC ignores comments from the account whose API token it uses)
+- [x] `/revise` refused on a closed PR, live (2026-12-19): the pull request was closed first; the revision was refused as `revision_pr_closed`, the pull request was left unchanged and ADLC replied on the issue
 - [ ] Skipping dependencies without "Add tests", and the TESTS NOT RUN fallback when packages cannot be installed, live (automated tests only; no live run or real package index)
-- [ ] Jira attachments, live
+- [x] Jira attachments, live (2026-12-19): a PNG attached to the issue held the exact text for the change; the draft pull request contains that text, and the worker logged the image sent to the model for planning and implementation
 - [ ] Browser testing, live (the approved browser image is amd64; the local Floci instance is arm64)
 - [ ] Real AWS deployment and one end-to-end run (AWS account, region, network, Bedrock model access)
 - [ ] Real Jira webhook calling AWS directly
@@ -109,7 +111,7 @@ A ticked box means it was seen working.
 ### Not built yet
 
 - `/revise` on a closed PR (it is refused with `revision_pr_closed`)
-- Java beyond Maven on JDK 21 (Gradle, Kotlin, private repositories, other JDKs, integration tests: see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md); the Java image is not yet published and has had no Linux acceptance run), and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
+- Java beyond Maven on JDK 21 (Gradle, Kotlin, private repositories, other JDKs, integration tests: see [JAVA-EXECUTION.md](docs/JAVA-EXECUTION.md); the Java image is published by digest in `release/java-image.json` and has passed the Linux acceptance profile), and Node.js beyond JavaScript/TypeScript with npm and one root project (pnpm, yarn, bun, monorepos, running Node tests: see [NODE-EXECUTION.md](docs/NODE-EXECUTION.md)). The Node image is published by digest (`release/node-image.json`, run 49073117262); the optional EC2 worker Node image is `node_enabled` in Terraform (default off; the Floci instance is arm64 and the image amd64, so execution there is not possible)
 - A uv workspace whose root has an empty dependency list gets no member dependencies installed
 
 ## Quick start

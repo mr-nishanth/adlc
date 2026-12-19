@@ -15,9 +15,7 @@ import pytest
 
 from adlc.application.jira.reports import ReportState
 from adlc.cli.main import main
-from adlc.core.config import Settings, get_settings
-from adlc.integrations.aws.clients import AwsClients
-from adlc.integrations.aws.identity import CallerIdentityError, caller_arn
+from adlc.core.config import get_settings
 from adlc.persistence.dynamodb import Table, keys
 from tests.integration.floci.test_change_store_dynamo import PLAN, attempt_at_plan_approval
 from tests.integration.floci.test_usage_dynamo import ledger
@@ -25,21 +23,6 @@ from tests.support import cost_ledger as fx
 from tests.support.dynamo import JobQueues
 
 pytestmark = [pytest.mark.floci, pytest.mark.integration]
-
-
-def test_floci_sts_get_caller_identity(floci: str) -> None:
-    """Record whether this Floci build answers STS. A miss is not a product failure:
-    development and test then store unverified:<user> and still record the decision."""
-    settings = Settings(
-        _env_file=None,
-        app_env="test",
-        APP_AWS_ENDPOINT_URL=floci,
-    )
-    try:
-        arn = caller_arn(AwsClients(settings).sts)
-    except CallerIdentityError:
-        pytest.skip("Floci STS GetCallerIdentity is unavailable; local approvals stay unverified")
-    assert arn.startswith("arn:")
 
 
 def _env(monkeypatch: pytest.MonkeyPatch, floci: str, table: str, queue: str) -> None:

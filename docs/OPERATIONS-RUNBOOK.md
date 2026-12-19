@@ -264,4 +264,4 @@ aws dynamodb update-item --table-name "$DYNAMODB_TABLE_NAME" \
   --expression-attribute-values '{":rej":{"S":"REVISION_REJECTED"},":why":{"S":"revision_job_failed"},":r":{"S":"REVIEW_FEEDBACK_RECEIVED"},":q":{"S":"REVISION_QUEUED"}}'
 ```
 
-Locally add `--endpoint-url http://127.0.0.1:4566` (Floci, dummy credentials `test`/`test`). A revision that has an `attempt_id` is never ended this way: end its attempt (`changes reject`, or let the dead hook run) and the next revision re-syncs the record.
+Locally add `--endpoint-url http://127.0.0.1:4566` (Floci, dummy credentials `test`/`test`). A revision that has an `attempt_id` is never ended this way: let the dead hook end its attempt, and the next revision re-syncs the record.

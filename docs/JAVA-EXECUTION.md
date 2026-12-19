@@ -18,7 +18,7 @@ The adapter is registered only when `WORKSPACE_JAVA_IMAGE` is set (and `ARTIFACT
 
 Identity: its own pin and release manifest (`WORKSPACE_JAVA_IMAGE`, `WORKSPACE_JAVA_IMAGE_ID`, `release/java-image.json`, profile `java`). The image must carry the `toolchain=java` label (the Python image given as the Java image is refused: `wrong_toolchain`); containers run by image id; nothing is pulled and there is no fallback to another family's image, a mutable tag or a local image. The other images and manifests are untouched.
 
-**Platform.** The manifest convention is `linux/amd64` (the real worker is an amd64 `t3.large`). The image has been built and tested locally on the developer's arm64 host only, natively; it has not been built or tested as amd64, and no multi-platform support is claimed. The Floci EC2 emulation is arm64: keep `java_enabled = false` there. **There has been no Linux acceptance run and no published image yet** (see Release and acceptance).
+**Platform.** The manifest convention is `linux/amd64` (the real worker is an amd64 `t3.large`). The published image is `linux/amd64` (`release/java-image.json`); no multi-platform support is claimed, and local builds on an arm64 host are not Linux acceptance. The Floci EC2 emulation is arm64: keep `java_enabled = false` there. See Release and acceptance.
 
 Build: `make image-build-java` (`python3 scripts/check_execution_image.py build --target java`), tag `adlc/execution-java:1.0.0`.
 
@@ -59,10 +59,10 @@ No weakening of the sandbox: `--network none`, read-only root, non-root user, al
 ## Release and acceptance
 
 1. `.github/workflows/java-image-release.yml` (manual; a copy of the Node one): builds only the Java image, publishes it to GHCR and resolves its digest, then on a fresh runner pulls it by digest and runs the Linux harness with `--profile java`; it writes a candidate manifest (`scripts/execution_release_candidate.py --profile java`) and never approves anything. Like the Node one, the workflow file must exist on the default branch before it can be dispatched, and the new GHCR package `acca-execution-java` must be public (or the pull must authenticate).
-2. `release/java-image.json` is committed only by a reviewed commit after a real publish. **It does not exist yet**; `linux-sandbox-acceptance.yml` pulls it by digest and fails until it does.
+2. `release/java-image.json` is committed only by a reviewed commit after a real publish. It records the published image (`ghcr.io/mr-nishanth/acca-execution-java`, digest, image id, build run 49526123439); `linux-sandbox-acceptance.yml` pulls it by digest.
 3. `scripts/linux_sandbox_acceptance.py --profile java` runs `tests/integration/test_java_image_docker.py`, `test_java_dependency_bundle_docker.py` (needs the Python image for the proxy and Maven Central reachable from the runner: a skip fails the profile) and `test_java_checks_docker.py`; the record must name the pinned image id. The cross-runtime test has a Java leg (the Java sandbox shares no mount, network or socket with the Python and browser runtimes).
 
-Status: the unit tests and the local Docker tests (`-m docker`, Docker Desktop on arm64) pass; **no Linux acceptance run and no image publication has happened.**
+Status: the image is published (run 49526123439) and the Linux acceptance workflow, with its Java profile, passed on 2026-12-15 (run 49532422107, commit `2739104`). Local Docker Desktop results on arm64 are not Linux acceptance.
 
 ## Deferred and known limits
 
@@ -72,4 +72,3 @@ Known limits, not verified on real repositories:
 
 - **Preparation fetches less than validation's lifecycle may need.** Preparation runs `dependency:go-offline` and fixed direct goals; `mvn test` in validation runs every plugin bound up to `test` (enforcer, build-helper, jacoco, code generators such as protobuf or openapi), and such plugins can resolve artifacts at execution time that `go-offline` does not prefetch. A repository that needs one ends BLOCKED `dependency_unavailable_offline` (fail closed, never a verdict on the change), so many Spring or enterprise poms may not be usable yet. No smoke test on real public Maven projects has been run.
 - **`${maven.multiModuleProjectDirectory}`** points at the image's empty base directory (`MAVEN_BASEDIR`), not the repository; poms that use it for checkstyle or spotless configuration paths or shared resources fail or behave differently.
-- **The Linux acceptance workflow pulls `release/java-image.json` unconditionally**, so it fails at that pull step until the manifest exists, and the Python, browser and Node acceptance cannot be rerun through it until then.

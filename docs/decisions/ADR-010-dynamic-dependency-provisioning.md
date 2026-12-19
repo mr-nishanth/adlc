@@ -2,6 +2,7 @@
 
 - **Status:** Accepted by the owner and implemented in its simplified form (below).
 - **Date:** 2026-11-25
+- **Note:** Superseded in part by [ADR-025](ADR-025-fully-autonomous-no-manual-approval.md): no person approves a gate; the automatic policy decides it.
 - **Amends:** decision C2 (docs/ARCHITECTURE-DECISIONS.md)
 - **Details:** [DYNAMIC-DEPENDENCY-PROVISIONING.md](../DYNAMIC-DEPENDENCY-PROVISIONING.md)
 
