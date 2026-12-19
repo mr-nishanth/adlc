@@ -15,6 +15,7 @@ from adlc.domain.changes.errors import (
     ChangeValidationError,
 )
 from adlc.domain.changes.models import (
+    AUTOMATIC_ACTOR,
     Approval,
     ApprovalDecision,
     ApprovalGate,
@@ -56,7 +57,7 @@ def test_a_changed_payload_an_expired_seal_and_the_wrong_repository_do_not_verif
         FINAL,
         SHA,
         ApprovalDecision.APPROVED,
-        "cli:op",
+        AUTOMATIC_ACTOR,
         decided_at=datetime(2026, 11, 30, tzinfo=UTC),
     )
     sealed = auth.seal(raw, repo)
@@ -90,7 +91,6 @@ def test_a_changed_payload_an_expired_seal_and_the_wrong_repository_do_not_verif
         seal=sealed.seal,
     )
     assert auth.authentic(copied, repo, now=sealed.decided_at) is False
-    assert auth.authentic(replace(sealed, actor="cli:other"), repo, now=sealed.decided_at) is False
     assert (
         auth.authentic(replace(sealed, gate=ApprovalGate.PLAN), repo, now=sealed.decided_at)
         is False
@@ -105,15 +105,13 @@ async def test_a_table_writer_cannot_forge_replace_or_reuse_an_approval() -> Non
     mem = MemoryChanges()
     svc = mem.service(authority=authority())
     attempt_id = await waiting(mem, svc)
-    good, _ = await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, "cli:op")
+    good, _ = await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, AUTOMATIC_ACTOR)
     forged = Approval(
         attempt_id,
         FINAL,
         SHA,
         ApprovalDecision.APPROVED,
-        "cli:attacker",
-        actor_verified=True,
-        caller_identity="arn:aws:iam::123456789012:user/attacker",
+        AUTOMATIC_ACTOR,
         decided_at=good.decided_at + timedelta(seconds=5),
     )
     mem.state.approvals.append(forged)
@@ -135,11 +133,11 @@ async def test_revocation_expiry_and_a_disallowed_actor_fail_closed() -> None:
     mem = MemoryChanges()
     svc = mem.service(authority=authority())
     attempt_id = await waiting(mem, svc)
-    with pytest.raises(ChangeValidationError, match="actor_not_authorised"):
+    with pytest.raises(ChangeValidationError, match="actor_invalid"):
         await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, "bot:nope")
     with pytest.raises(ApprovalRequiredError):
         await svc.authorize_delivery(attempt_id, SHA)
-    good, _ = await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, "cli:op")
+    good, _ = await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, AUTOMATIC_ACTOR)
     await svc.revoke(attempt_id, good.id)
     with pytest.raises(ApprovalRequiredError):
         await svc.transition(attempt_id, S.DELIVERING)
@@ -157,7 +155,7 @@ async def test_without_an_authority_the_existing_hash_bound_path_still_delivers(
     mem = MemoryChanges()
     svc = mem.service()
     attempt_id = await waiting(mem, svc)
-    await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, "cli:op")
+    await svc.decide(attempt_id, FINAL, SHA, ApprovalDecision.APPROVED, AUTOMATIC_ACTOR)
     moved = await svc.transition(attempt_id, S.DELIVERING)
     assert moved.status is S.DELIVERING
     await svc.authorize_delivery(attempt_id, SHA)

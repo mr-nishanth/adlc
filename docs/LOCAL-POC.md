@@ -63,7 +63,7 @@ for the three Claude 5.5 ids above.
 
 `APPROVAL_SIGNING_KEY` signs every "this change is approved" record that ADLC saves in DynamoDB. The
 signature is checked just before ADLC pushes to GitHub, so someone who can write to the database cannot
-fake an approval and get code pushed. For example, a record added by hand that says "`cli:alice` approved
+fake an approval and get code pushed. For example, a record added by hand that says "`policy:automatic` approved
 this change" has no valid signature, so the worker ignores it and pushes nothing. The key itself is never
 stored in the database. Create it once with `make approval-key`, keep it secret and never commit it. If
 you change it, approvals still waiting for delivery stop being accepted.

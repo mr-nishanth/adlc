@@ -427,7 +427,7 @@ An automatic decision stores an `automatic_decision` artifact and an approval wi
 
 - `CodeChangeService.decide` binds a decision to the exact artifact hash (the automatic policy gate is its only caller); a rejection makes the attempt `REJECTED` at once (`application/changes/service.py`). `revoke` records a signed revocation (`adlc changes revoke`).
 - Domain invariants: `IMPLEMENTING` from the plan gate requires a valid PLAN approval for the current plan hash; `DELIVERING` requires a valid FINAL approval; repair budget enforced (`repair_budget_exhausted`), and the repair transition records the cycle's `RepairEvidence` (`repair_fingerprint`, `repair_changeset_sha256`, `repair_note`); `record_usage` adds a phase run's `model_call_count` / `tool_call_count` (refused on a terminal attempt); `FAILED`/`BLOCKED` require a `failure_code` (`domain/changes/models.py:121-165`).
-- Actor pattern `[a-z]{2,16}:...`. CLI actor stays `cli:<os user>` (`cli/operations.py` `_actor`). Every decision is `policy:automatic`: there is no approver identity. When `APPROVAL_SIGNING_KEY` is configured, a DynamoDB writer without that key cannot forge a seal `authorize_delivery` accepts (F1).
+- The only actor is `policy:automatic` (an `Approval` with any other actor is refused as `actor_invalid`): there is no approver identity, operator actor, rejection reason or STS caller identity. When `APPROVAL_SIGNING_KEY` is configured, a DynamoDB writer without that key cannot forge a seal `authorize_delivery` accepts (F1).
 
 ### 6.4 The Deep Agent
 

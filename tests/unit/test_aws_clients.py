@@ -128,10 +128,6 @@ def test_deployed_clients_use_real_aws_and_ignore_ambient_endpoints(
     assert aws.sqs.meta.endpoint_url == "https://sqs.us-east-1.amazonaws.com"
 
 
-def test_sts_uses_the_configured_endpoint() -> None:
-    assert AwsClients(local_settings()).sts.meta.endpoint_url == LOCAL
-
-
 def test_queue_url_is_looked_up_once_by_name() -> None:
     aws = AwsClients(local_settings(SQS_JOB_QUEUE_NAME="s2116-jobs"))
     url = "http://127.0.0.1:4566/000000000000/s2116-jobs"

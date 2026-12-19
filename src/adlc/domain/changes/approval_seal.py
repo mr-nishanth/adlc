@@ -1,26 +1,19 @@
 """HMAC seal for an approval. The key never goes in the table.
 
-A DynamoDB writer can put any actor string and `actor_verified=true`. Delivery
-accepts an approval only when this seal matches the attempt, repository, gate,
-artifact hash, actor, and expiry. `actor_verified` is not an input.
+A DynamoDB writer can put any row. Delivery accepts an approval only when this seal
+matches the attempt, repository, gate, artifact hash, actor, and expiry.
 """
 
 import hashlib
 import hmac
 import json
-import re
 import uuid
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from adlc.domain.changes.models import (
-    AUTOMATIC_ACTOR,
-    Approval,
-    ApprovalDecision,
-)
+from adlc.domain.changes.models import Approval, ApprovalDecision
 
-_OPERATOR = re.compile(r"cli:[A-Za-z0-9_.@-]{1,64}")
 _SEAL_VERSION = 1
 
 
@@ -29,12 +22,6 @@ def format_timestamp(value: datetime) -> str:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("timestamps must be timezone-aware")
     return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
-def actor_allowed(actor: str) -> bool:
-    """Policy decisions use `policy:automatic`; `cli:<name>` actors are only what tests and
-    older rows carry. Anything else is refused."""
-    return actor == AUTOMATIC_ACTOR or _OPERATOR.fullmatch(actor) is not None
 
 
 def _mac(key: bytes, payload: dict[str, str]) -> str:
@@ -81,9 +68,6 @@ class ApprovalAuthority:
             raise ValueError("clock must be timezone-aware")
         return current
 
-    def actor_allowed(self, actor: str) -> bool:
-        return actor_allowed(actor)
-
     def seal(self, approval: Approval, repository_id: uuid.UUID) -> Approval:
         expires_at = approval.decided_at + self._ttl
         sealed = replace(approval, repository_id=repository_id, expires_at=expires_at, seal=None)
@@ -96,7 +80,6 @@ class ApprovalAuthority:
             or approval.expires_at is None
             or approval.repository_id != repository_id
             or approval.expires_at <= now
-            or not self.actor_allowed(approval.actor)
         ):
             return False
         expected = _mac(self._key, _approval_payload(approval, repository_id, approval.expires_at))

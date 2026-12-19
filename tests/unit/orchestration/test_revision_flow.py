@@ -791,7 +791,7 @@ def forge_before_delivery(
         ctx.rig.changes.force(attempt.id, manifest_ref=forged.ref, manifest_sha256=forged.sha256)
         await ctx.rig.deps.changes.decide(
             attempt.id, ApprovalGate.FINAL, forged.sha256, ApprovalDecision.APPROVED,
-            "operator:alice",
+            AUTOMATIC_ACTOR,
         )  # fmt: skip
 
     before_delivery(monkeypatch, forge)

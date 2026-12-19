@@ -94,7 +94,7 @@ def calls(table: Table, operation: str) -> list[str]:
 async def test_the_store_round_trips_the_lifecycle(app_table: Table) -> None:
     svc, aid = await attempt_at_plan_approval(app_table)
     approval, _ = await svc.decide(
-        aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.APPROVED, "cli:op"
+        aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.APPROVED, "policy:automatic"
     )
     assert [a.id for a in await svc.approvals(aid)] == [approval.id]
     attempt = await svc.transition(aid, S.IMPLEMENTING)
@@ -114,7 +114,7 @@ async def test_agent_loop_counters_and_repair_evidence_round_trip(app_table: Tab
     them back)."""
     svc, aid = await attempt_at_plan_approval(app_table)
     await svc.record_agent_usage(aid, 4, 7)  # the planning run
-    await svc.decide(aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.APPROVED, "cli:op")
+    await svc.decide(aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.APPROVED, "policy:automatic")
     await svc.transition(aid, S.IMPLEMENTING)
     await svc.record_agent_usage(aid, 9, 30)
     await svc.transition(aid, S.VALIDATING)
@@ -266,32 +266,22 @@ async def test_a_terminal_attempt_releases_its_guard_and_the_next_one_is_number_
     assert (await svc.get_request(rid)).current_attempt_id == second.id
 
 
-async def test_a_rejection_reason_round_trips_and_an_item_without_one_reads_none(
+async def test_an_approval_item_with_unknown_legacy_attributes_still_reads(
     app_table: Table,
 ) -> None:
     svc, aid = await attempt_at_plan_approval(app_table)
-    rejection, _ = await svc.decide(
-        aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.REJECTED, "cli:op", reason="wrong module"
+    approval, _ = await svc.decide(
+        aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.APPROVED, "policy:automatic"
     )
-    (stored,) = await svc.approvals(aid)
-    assert stored == rejection and stored.reason == "wrong module"
     rid = (await svc.get_attempt(aid)).request_id
     (item,) = await collection(app_table, rid, keys.SK_APPROVAL)
-    assert item["reason"] == "wrong module"
-    # an item without the attribute (every approval) reads as no reason
+    assert not {"actor_verified", "caller_identity", "reason"} & item.keys()
     await app_table.update(
-        keys.approval(rid, aid, rejection.decided_at, rejection.id),
-        update="REMOVE #r",
-        names={"#r": "reason"},
+        keys.approval(rid, aid, approval.decided_at, approval.id),
+        update="SET actor_verified = :v, caller_identity = :c, reason = :r",
+        values={":v": False, ":c": "unverified:old", ":r": "old"},
     )
-    (old,) = await svc.approvals(aid)
-    assert old.reason is None and old.id == rejection.id
-
-    svc2, aid2 = await attempt_at_plan_approval(app_table)
-    await svc2.decide(aid2, ApprovalGate.PLAN, PLAN, ApprovalDecision.APPROVED, "cli:op")
-    rid2 = (await svc2.get_attempt(aid2)).request_id
-    (approved,) = await collection(app_table, rid2, keys.SK_APPROVAL)
-    assert "reason" not in approved  # the approve path writes the same item as before
+    assert await svc.approvals(aid) == [approval]  # readers ignore attributes they do not know
 
 
 async def test_a_refused_intake_leaves_the_request_item_blocked(app_table: Table) -> None:
@@ -323,7 +313,7 @@ async def test_a_refused_intake_leaves_the_request_item_blocked(app_table: Table
 async def test_update_of_a_terminal_attempt_is_refused(app_table: Table) -> None:
     svc, aid = await attempt_at_plan_approval(app_table)
     _, rejected = await svc.decide(
-        aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.REJECTED, "cli:op"
+        aid, ApprovalGate.PLAN, PLAN, ApprovalDecision.REJECTED, "policy:automatic"
     )
     assert rejected.status is S.REJECTED
 
@@ -421,7 +411,7 @@ async def test_decide_racing_transition_stays_consistent(
     app_table: Table, decision: ApprovalDecision, cancel_first: bool
 ) -> None:
     svc, aid = await attempt_at_plan_approval(app_table)
-    decide = svc.decide(aid, ApprovalGate.PLAN, PLAN, decision, "cli:op")
+    decide = svc.decide(aid, ApprovalGate.PLAN, PLAN, decision, "policy:automatic")
     cancel = svc.transition(aid, S.CANCELLED)
 
     if cancel_first:
@@ -457,7 +447,7 @@ async def test_approvals_are_append_only_and_ordered_by_decided_at(app_table: Ta
             ApprovalGate.PLAN,
             PLAN,
             ApprovalDecision.APPROVED,
-            "cli:op",
+            "policy:automatic",
             decided_at=start + timedelta(seconds=n),
         )
         for n in order
@@ -475,7 +465,6 @@ async def test_approvals_are_append_only_and_ordered_by_decided_at(app_table: Ta
 
     assert [a.decided_at for a in listed] == sorted(a.decided_at for a in made)
     assert {a.id for a in listed} == {a.id for a in made}
-    assert all(a.actor_verified is False for a in listed)
     assert await svc.approvals(uuid.uuid4()) == []
 
 

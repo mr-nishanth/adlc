@@ -273,7 +273,7 @@ async def test_an_approval_of_ineligible_evidence_still_publishes_nothing(
     )
     assert code in reasons  # the automatic FINAL policy rejects it
     await rig.deps.changes.decide(
-        att.id, ApprovalGate.FINAL, sha, ApprovalDecision.APPROVED, "cli:op"
+        att.id, ApprovalGate.FINAL, sha, ApprovalDecision.APPROVED, "policy:automatic"
     )
     steps = CodeChangeSteps(rig.deps)  # an approval record exists; delivery re-checks the evidence
     await steps.deliver(att.id)

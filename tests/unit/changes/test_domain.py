@@ -13,6 +13,7 @@ from adlc.domain.changes.errors import (
     StaleApprovalError,
 )
 from adlc.domain.changes.models import (
+    AUTOMATIC_ACTOR,
     Approval,
     ApprovalDecision,
     ApprovalGate,
@@ -23,7 +24,7 @@ from adlc.domain.changes.states import TERMINAL, TRANSITIONS, AttemptStatus
 
 S = AttemptStatus
 A, B = "a" * 64, "b" * 64
-OP = "cli:operator"
+OP = AUTOMATIC_ACTOR
 
 
 def attempt(**kw: Any) -> CodeChangeAttempt:
@@ -94,17 +95,9 @@ def test_decisions_only_at_the_waiting_gate_and_with_a_valid_actor() -> None:
     w = attempt(status=S.AWAITING_PLAN_APPROVAL, plan_sha256=A)
     with pytest.raises(ChangeValidationError):
         w.decide(ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, "not an actor")
-    assert w.decide(ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, OP).actor_verified is False
-    verified = w.decide(
-        ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, OP,
-        caller_identity="arn:aws:iam::123456789012:user/ops", actor_verified=True,
-    )  # fmt: skip
-    assert verified.actor_verified is True and verified.caller_identity is not None
-    with pytest.raises(ChangeValidationError, match="actor_verified_without_arn"):
-        w.decide(
-            ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, OP,
-            caller_identity="unverified:ops", actor_verified=True,
-        )  # fmt: skip
+    with pytest.raises(ChangeValidationError, match="actor_invalid"):  # no operator actor exists
+        w.decide(ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, "cli:operator")
+    assert w.decide(ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, OP).actor == AUTOMATIC_ACTOR
 
 
 def test_the_baseline_is_pinned_once() -> None:
@@ -201,15 +194,3 @@ def test_a_working_attempt_may_end_blocked_and_blocked_is_terminal(source: Attem
 def test_only_working_states_may_end_blocked(source: AttemptStatus) -> None:
     with pytest.raises(InvalidTransitionError):
         attempt(status=source).transition(S.BLOCKED, failure_code="no_tests_found")
-
-
-def test_a_rejection_may_carry_a_bounded_single_line_reason() -> None:
-    a = attempt(status=S.AWAITING_PLAN_APPROVAL, plan_sha256=A, base_commit_sha="c" * 40)
-    no = a.decide(ApprovalGate.PLAN, A, ApprovalDecision.REJECTED, OP, reason="wrong module")
-    assert no.reason == "wrong module"
-    assert a.decide(ApprovalGate.PLAN, A, ApprovalDecision.REJECTED, OP).reason is None
-    for bad in ("", "two\nlines", "x" * 501, "c1\x9fx", "rtl\u202ex", "zw\u200dx", "\u2069"):
-        with pytest.raises(ChangeValidationError, match="reason_invalid"):
-            a.decide(ApprovalGate.PLAN, A, ApprovalDecision.REJECTED, OP, reason=bad)
-    with pytest.raises(ChangeValidationError, match="reason_invalid"):  # approvals carry none
-        a.decide(ApprovalGate.PLAN, A, ApprovalDecision.APPROVED, OP, reason="fine")
