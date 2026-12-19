@@ -124,6 +124,95 @@ async def test_a_head_that_moves_between_the_read_and_the_update_is_refused(
     assert rig.hub.ref(rig.request.branch) == pushed[0]
 
 
+def lag_pull_reads(rig: PublishRig, number: int, after_push: list[dict[str, str]]) -> list[int]:
+    """After the ref update, serve the pull request's reads from `after_push` (a head sha and/or
+    state per read, the last one repeating) instead of the real one; returns the read counter."""
+    real_patch, real_get = rig.hub._patch_ref, rig.hub._get_pull
+    reads = [0]
+    patched = [False]
+
+    def patch(r, data, branch):  # type: ignore[no-untyped-def]
+        patched[0] = True
+        return real_patch(r, data, branch)
+
+    def get(r, d, n):  # type: ignore[no-untyped-def]
+        if not patched[0]:
+            return real_get(r, d, n)
+        step = after_push[min(reads[0], len(after_push) - 1)]
+        reads[0] += 1
+        pr = rig.hub.pulls[number]
+        view = {**pr, "state": step.get("state", pr["state"])}
+        view["head"] = {**pr["head"], "sha": step.get("sha", pr["head"]["sha"])}
+        return httpx.Response(200, json=view)
+
+    rig.hub._patch_ref = patch  # type: ignore[method-assign]
+    rig.hub._get_pull = get  # type: ignore[method-assign]
+    return reads
+
+
+@pytest.fixture
+def no_lag_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("adlc.integrations.github.publisher._PR_HEAD_LAG_DELAY_S", 0)
+
+
+@pytest.mark.parametrize("stale_reads", [1, 2, 3])
+async def test_a_pull_request_that_lags_the_pushed_ref_is_read_again(
+    tmp_path: Path, no_lag_wait: None, stale_reads: int
+) -> None:
+    rig, number, head = await delivered(tmp_path)
+    reads = lag_pull_reads(rig, number, [{"sha": head}] * stale_reads + [{}])
+    receipt = await rig.publisher.update_existing_branch(
+        revision_request(rig, head), pr_number=number
+    )
+    assert receipt.outcome is DeliveryOutcome.PULL_REQUEST_UPDATED, receipt.failure_code
+    assert receipt.pr_head_sha == rig.hub.ref(rig.request.branch) and reads[0] == stale_reads + 1
+
+
+async def test_a_pull_request_that_never_shows_the_pushed_head_is_not_a_success(
+    tmp_path: Path, no_lag_wait: None
+) -> None:
+    rig, number, head = await delivered(tmp_path)
+    reads = lag_pull_reads(rig, number, [{"sha": head}])
+    receipt = await rig.publisher.update_existing_branch(
+        revision_request(rig, head), pr_number=number
+    )
+    assert receipt.outcome is DeliveryOutcome.DELIVERY_FAILED
+    assert receipt.failure_code == "pr_head_changed"
+    assert reads[0] == 4  # the first read plus three bounded re-reads
+
+
+async def test_a_different_pull_request_head_after_the_push_fails_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rig, number, head = await delivered(tmp_path)
+
+    async def no_wait(_s: float) -> None:
+        raise AssertionError("must not wait")
+
+    monkeypatch.setattr("adlc.integrations.github.publisher.asyncio.sleep", no_wait)
+    reads = lag_pull_reads(rig, number, [{"sha": "f" * 40}])
+    receipt = await rig.publisher.update_existing_branch(
+        revision_request(rig, head), pr_number=number
+    )
+    assert receipt.failure_code == "pr_head_changed" and reads[0] == 1
+
+
+async def test_a_pull_request_closed_after_the_push_fails_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rig, number, head = await delivered(tmp_path)
+
+    async def no_wait(_s: float) -> None:
+        raise AssertionError("must not wait")
+
+    monkeypatch.setattr("adlc.integrations.github.publisher.asyncio.sleep", no_wait)
+    reads = lag_pull_reads(rig, number, [{"sha": head, "state": "closed"}])
+    receipt = await rig.publisher.update_existing_branch(
+        revision_request(rig, head), pr_number=number
+    )
+    assert receipt.failure_code == "revision_pr_closed" and reads[0] == 1
+
+
 @pytest.mark.parametrize("state", ["closed", "merged"])
 async def test_a_closed_or_merged_pull_request_gets_no_write(tmp_path: Path, state: str) -> None:
     rig, number, head = await delivered(tmp_path)

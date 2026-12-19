@@ -25,6 +25,7 @@ Every request carries the configured token; a 401 means it is invalid, expired o
 fails at once (a write that got a 401 was not applied).
 """
 
+import asyncio
 import base64
 import hashlib
 import re
@@ -87,6 +88,10 @@ _HEX64 = re.compile(r"[0-9a-f]{64}")
 _WRITE_PATHS = re.compile(r"/repos/[^/]+/[^/]+/(git/(blobs|trees|commits|refs)|pulls)")
 PR_HEAD_CHANGED = "pr_head_changed"
 PR_CLOSED = "revision_pr_closed"
+# GitHub's pull request object can lag the branch ref by a moment after a push: only a head still
+# equal to the one before the push is re-read, a few times (waits of 1x, 2x, 3x this delay).
+_PR_HEAD_LAG_RETRIES = 3
+_PR_HEAD_LAG_DELAY_S = 2.0
 
 
 class _Api:
@@ -761,6 +766,11 @@ class GitHubPublisher:
             await self._fast_forward(api, repo, request.branch, expected_commit, steps)
         # Only a re-read proves what the pull request now points at.
         after = await self._read_pull_request(api, repo, pr_number)
+        for attempt in range(1, _PR_HEAD_LAG_RETRIES + 1):
+            if after.head_sha != expected_head or not after.open:
+                break  # anything but the stale pre-push head is final
+            await asyncio.sleep(_PR_HEAD_LAG_DELAY_S * attempt)
+            after = await self._read_pull_request(api, repo, pr_number)
         if not after.open:
             raise DeliveryError(PR_CLOSED)
         if after.head_sha != expected_commit or after.head_ref != request.branch:
