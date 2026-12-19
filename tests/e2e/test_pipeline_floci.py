@@ -380,10 +380,12 @@ async def test_the_whole_pipeline_survives_a_crash_a_lost_message_and_a_large_ch
         await until(settled, "every job SUCCEEDED and both queues empty")
     done = rig.job_by_id(intake["id"]["S"])
     assert (done["status"]["S"], done["attempts"]["N"]) == ("SUCCEEDED", "2")
-    # the retried job kept the stored identity and re-authorised live (a fresh GET by id)
+    # the crashed job is the intake job itself, so its retry re-runs the intake on the stored
+    # identity: one live owner/name re-check (the first GET was before the crash) and the provider
+    # id still the stored one; the Story's repository is not resolved again (target unchanged)
     assert attempt.target is not None and attempt.target.provider_repository_id == str(REPO_ID)
     assert ("GET", f"/repositories/{REPO_ID}") in hub.calls
-    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 0  # intake never re-ran
+    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 2  # authorised, then re-checked
     assert sandboxes_of(attempt.id) == []  # crash recovery removed the orphan with its workspace
     assert rig.world.model.script == []
     assert attempt.plan_sha256 and attempt.manifest_sha256 and attempt.base_commit_sha
@@ -604,7 +606,12 @@ async def test_a_rate_limited_repository_check_reschedules_the_intake_and_succee
     ]
     assert len(await changes.recent_attempts(10)) == 1  # one attempt, no duplicate
     assert attempt.target is not None and attempt.target.full_name == "acme/shop-service"
-    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 2  # limited, then resolved
+    # the intake's live check ran exactly twice (429, then resolved) and the workflow went on to
+    # its by-id checks; the two later by-name GETs are the publisher's own checks at delivery
+    assert hub.calls[:3] == [("GET", "/repos/acme/shop-service")] * 2 + [
+        ("GET", f"/repositories/{REPO_ID}")
+    ]
+    assert hub.calls.count(("GET", "/repos/acme/shop-service")) == 4
     assert_token_never_stored(rig)
 
 
@@ -713,7 +720,10 @@ async def test_a_multi_repository_story_completes_its_parent_once(
 
         async def parent_reported() -> Any:
             found = await tree()
-            done = found[0].status is expected and found[0].jira_report == "SUCCEEDED"
+            # the tree exists only once the intake has authorised both repositories
+            done = found is not None and (
+                found[0].status is expected and found[0].jira_report == "SUCCEEDED"
+            )
             return found if done else None
 
         parent, children = await until(parent_reported, f"the parent {expected} and reported", 600)
