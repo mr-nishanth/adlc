@@ -313,7 +313,6 @@ def smoke(outputs: dict[str, Any]) -> None:
     worker_secret = {
         "APP_GITHUB_TOKEN": "github_pat_" + "0" * 40,
         "JIRA_API_TOKEN": "dummy-token",
-        "APPROVAL_SIGNING_KEY": secrets.token_hex(32),
     }
     for name, value in (
         (outputs["webhook_secret_name"], webhook_secret),

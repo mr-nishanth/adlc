@@ -17,7 +17,7 @@ locals {
 # The container only. The operator sets the value (docs/aws/DEPLOY.md).
 resource "aws_secretsmanager_secret" "worker" {
   name                    = "${var.name}/worker"
-  description             = "JSON object: APP_GITHUB_TOKEN, JIRA_API_TOKEN, APPROVAL_SIGNING_KEY."
+  description             = "JSON object: APP_GITHUB_TOKEN, JIRA_API_TOKEN."
   recovery_window_in_days = var.deletion_protection ? 30 : 0
 }
 

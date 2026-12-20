@@ -1,7 +1,6 @@
-"""Operator commands: run the worker, inspect an attempt, revoke an approval, retry a child.
+"""Operator commands: run the worker, inspect an attempt, retry a child.
 
-There is no manual approval (ADR-025): the workflow decides its gates by policy. `changes revoke`
-is the operator kill switch: the delivery guard refuses a revoked approval."""
+There is no manual approval (ADR-025): the workflow decides its gates by policy."""
 
 import argparse
 import asyncio
@@ -60,7 +59,7 @@ def add_parsers(top: argparse._SubParsersAction) -> None:  # type: ignore[type-a
     costs.add_argument("--issue", action="append", default=[], help="Jira issue key (repeatable)")
     costs.add_argument("--attempt", type=uuid.UUID, action="append", default=[])
     costs.add_argument("--session", type=uuid.UUID, help="a worker session id")
-    changes = top.add_parser("changes", help="inspect attempts, revoke approvals, retry children")
+    changes = top.add_parser("changes", help="inspect attempts, retry children")
     sub = changes.add_subparsers(dest="command", required=True)
     retry = sub.add_parser(
         "retry-child",
@@ -69,9 +68,6 @@ def add_parsers(top: argparse._SubParsersAction) -> None:  # type: ignore[type-a
     retry.add_argument("child", type=uuid.UUID)
     show = sub.add_parser("show", help="show an attempt and its approvals")
     show.add_argument("attempt", type=uuid.UUID)
-    revoke = sub.add_parser("revoke", help="revoke one sealed approval so delivery cannot use it")
-    revoke.add_argument("attempt", type=uuid.UUID)
-    revoke.add_argument("approval", type=uuid.UUID)
 
 
 async def _worker(once: bool) -> None:
@@ -189,16 +185,11 @@ async def _changes(args: argparse.Namespace, out: TextIO) -> None:
             "approvals": [
                 {"gate": a.gate.value, "decision": a.decision.value,
                  "sha256": a.artifact_sha256,
-                 "actor": a.actor,
-                 "sealed": a.seal is not None,
-                 "expires_at": a.expires_at.isoformat() if a.expires_at else None}
+                 "actor": a.actor}
                 for a in approvals
             ],
         }  # fmt: skip
         out.write(json.dumps(data, indent=2) + "\n")
-        return
-    await service.revoke(args.attempt, args.approval)
-    out.write(f"revoked {args.approval} on attempt {args.attempt}\n")
 
 
 async def _reports(args: argparse.Namespace, out: TextIO) -> None:

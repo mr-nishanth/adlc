@@ -3,7 +3,7 @@
 Stored on the request and on every attempt (never the access token). A retried intake reuses it
 and re-checks it live; later steps read it (there is no other source). `repository_id` is derived
 deterministically from the provider's own numeric id, so the UUID-keyed records (the
-active-attempt guard, the approval seal, workspace labels, the usage ledger) stay stable, and a
+active-attempt guard, the approvals, workspace labels, the usage ledger) stay stable, and a
 rename or transfer of the repository keeps the same id.
 """
 

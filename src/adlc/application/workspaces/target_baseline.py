@@ -43,8 +43,8 @@ class TargetBaselineProvider:
     ) -> tuple[RepositoryBaselineReader, ProviderRepository]:
         if target is None:
             raise BaselineError("repository_target_missing")
-        # Its derived id must be the attempt's repository id (keys, seals and workspaces are bound
-        # to it).
+        # Its derived id must be the attempt's repository id (keys, approvals and workspaces are
+        # bound to it).
         if target.repository_id != repository_id:
             raise BaselineError("target_identity_invalid")
         reader = self._readers.get(target.provider)

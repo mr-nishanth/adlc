@@ -91,7 +91,7 @@ def test_the_contract_is_found() -> None:
     names = setting_names()
     assert {"APP_AWS_REGION", "APP_AWS_ENDPOINT_URL", "APP_ENV", "JIRA_WEBHOOK_SECRET"} <= names
     assert len(names) == len(Settings.model_fields) >= 90
-    assert {"JIRA_API_TOKEN", "JIRA_WEBHOOK_SECRET", "APPROVAL_SIGNING_KEY"} <= secret_names()
+    assert {"JIRA_API_TOKEN", "JIRA_WEBHOOK_SECRET"} <= secret_names()
 
 
 def test_env_example_assigns_a_short_list_of_settings_once_each() -> None:

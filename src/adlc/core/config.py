@@ -93,7 +93,6 @@ _EMPTY_IS_UNSET = (
     "workspace_java_image_id",
     "aws_endpoint_url",
     "bedrock_endpoint_url",
-    "approval_signing_key",
 )
 
 
@@ -398,15 +397,6 @@ class Settings(BaseSettings):
     # ---- jobs and workflow -------------------------------------------------------------------
     # The PLAN and FINAL gates are always decided by the deterministic policy (hash-bound records,
     # actor policy:automatic); there is no manual mode (ADR-025).
-    # HMAC key for approval seals. Required in staging/production and whenever GitHub credentials
-    # are configured (draft PRs can then be opened). Not written to DynamoDB. Empty is unset.
-    approval_signing_key: SecretStr | None = None
-    approval_ttl_seconds: int = Field(default=86_400, ge=60, le=604_800)
-
-    def approval_seal_required(self) -> bool:
-        """A missing key must stop the process before it can treat a table row as an approval."""
-        return self.app_env in ("staging", "production") or self.github_configured
-
     max_concurrent_jobs: int = Field(default=2, ge=1, le=5)  # architecture rule: at most five
     # at most 3,600 s, well under the SQS visibility-timeout cap of 43,200 s
     job_lease_seconds: int = Field(default=300, ge=30, le=3600)

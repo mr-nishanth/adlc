@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 
 from adlc.core.config import Settings
-from adlc.persistence.dynamodb.access_policy import approval_delete_statements
 
 REPO = Path(__file__).resolve().parents[2]
 STACK = REPO / "infra" / "terraform" / "aws"
@@ -68,9 +67,13 @@ def test_the_bucket_itself_grants_no_delete_and_no_lifecycle_write() -> None:
     assert allowed(ARNS["bucket_arn"]) == {"s3:ListBucket", "s3:GetLifecycleConfiguration"}
 
 
-def test_delete_item_matches_the_application_access_policy() -> None:
-    expected = approval_delete_statements(ARNS["app_table_arn"])
-    assert [s for s in statements() if "Delete" in s["Sid"]] == expected
+def test_delete_item_is_limited_to_the_guard_and_child_link_partitions() -> None:
+    (statement,) = [s for s in statements() if s["Sid"] == "DeleteOnlyGuardPartitions"]
+    assert statement["Effect"] == "Allow" and statement["Action"] == "dynamodb:DeleteItem"
+    assert statement["Resource"] == ARNS["app_table_arn"]
+    keys = statement["Condition"]["ForAllValues:StringLike"]["dynamodb:LeadingKeys"]
+    assert keys == ["REQ#*", "CHILDATT#*"]
+    assert not [s for s in statements() if s["Effect"] == "Deny"]
 
 
 def test_only_the_configured_models_may_be_invoked() -> None:
@@ -133,7 +136,7 @@ def run_prepare(tmp_path: Path, secret: str, **extra: str) -> subprocess.Complet
 
 
 def test_prepare_writes_a_private_quoted_env_file(tmp_path: Path) -> None:
-    secret = {"JIRA_API_TOKEN": 'a"b\\c$d`e', "APPROVAL_SIGNING_KEY": "plain"}
+    secret = {"JIRA_API_TOKEN": 'a"b\\c$d`e', "ANTHROPIC_API_KEY": "plain"}
     done = run_prepare(tmp_path, json.dumps(secret))
 
     assert done.returncode == 0, done.stderr
@@ -141,7 +144,7 @@ def test_prepare_writes_a_private_quoted_env_file(tmp_path: Path) -> None:
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
     assert env_file.read_text().splitlines() == [
         'JIRA_API_TOKEN="a\\"b\\\\c\\$d\\`e"',
-        'APPROVAL_SIGNING_KEY="plain"',
+        'ANTHROPIC_API_KEY="plain"',
     ]
     assert done.stdout == ""
 
@@ -223,7 +226,7 @@ def test_node_settings_are_set_only_when_node_is_enabled() -> None:
 
 
 def test_prepare_loads_no_node_image_when_node_is_off(tmp_path: Path) -> None:
-    done = run_prepare(tmp_path, json.dumps({"APPROVAL_SIGNING_KEY": "k"}))
+    done = run_prepare(tmp_path, json.dumps({"JIRA_API_TOKEN": "k"}))
 
     assert done.returncode == 0, done.stderr
     assert (tmp_path / "docker.log").read_text().splitlines() == [
@@ -236,7 +239,7 @@ def test_prepare_pulls_the_node_image_by_digest(tmp_path: Path) -> None:
     node = f"{NODE_MANIFEST['repository']}@{NODE_MANIFEST['digest']}"
     done = run_prepare(
         tmp_path,
-        json.dumps({"APPROVAL_SIGNING_KEY": "k"}),
+        json.dumps({"JIRA_API_TOKEN": "k"}),
         WORKSPACE_NODE_IMAGE=node,
         WORKSPACE_NODE_IMAGE_ID=NODE_MANIFEST["image_id"],
     )
@@ -320,7 +323,7 @@ def test_java_settings_are_set_only_when_java_is_enabled() -> None:
 
 
 def test_prepare_loads_no_java_image_when_java_is_off(tmp_path: Path) -> None:
-    done = run_prepare(tmp_path, json.dumps({"APPROVAL_SIGNING_KEY": "k"}))
+    done = run_prepare(tmp_path, json.dumps({"JIRA_API_TOKEN": "k"}))
 
     assert done.returncode == 0, done.stderr
     assert "java" not in (tmp_path / "docker.log").read_text()
@@ -330,7 +333,7 @@ def test_prepare_pulls_the_java_image_by_digest(tmp_path: Path) -> None:
     java = "ghcr.io/example/acca-execution-java@sha256:" + "a" * 64
     done = run_prepare(
         tmp_path,
-        json.dumps({"APPROVAL_SIGNING_KEY": "k"}),
+        json.dumps({"JIRA_API_TOKEN": "k"}),
         WORKSPACE_JAVA_IMAGE=java,
         WORKSPACE_JAVA_IMAGE_ID="sha256:" + "b" * 64,
     )

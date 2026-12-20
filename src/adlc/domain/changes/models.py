@@ -9,8 +9,6 @@ Safety guarantees kept from the previous platform:
 - the baseline commit is pinned once and never changes;
 - approvals are written only by the workflow (actor `policy:automatic`); no operator identity
   exists.
-- when an `ApprovalAuthority` is configured, a row counts only if its HMAC seal matches.
-  A table writer who does not hold the key cannot forge that seal.
 """
 
 import re
@@ -67,21 +65,13 @@ class Approval:
     actor: str
     id: uuid.UUID = field(default_factory=uuid.uuid4)
     decided_at: datetime = field(default_factory=lambda: datetime.now(UTC))
-    repository_id: uuid.UUID | None = None  # bound into the seal; absent on unsigned rows
-    expires_at: datetime | None = None
-    seal: str | None = None  # HMAC-SHA256 hex; absent when no signing key is configured
+    repository_id: uuid.UUID | None = None  # the attempt's repository; delivery re-checks it
 
     def __post_init__(self) -> None:
         if not SHA256.fullmatch(self.artifact_sha256):
             raise ChangeValidationError("approval_hash_invalid")
         if self.actor != AUTOMATIC_ACTOR:
             raise ChangeValidationError("actor_invalid")
-        if self.seal is not None and not SHA256.fullmatch(self.seal):
-            raise ChangeValidationError("approval_seal_invalid")
-        if self.expires_at is not None and (
-            self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None
-        ):
-            raise ChangeValidationError("approval_expiry_invalid")
 
 
 @dataclass(frozen=True)
@@ -338,4 +328,6 @@ class CodeChangeAttempt:
             raise InvalidTransitionError("not_awaiting_this_approval")
         if artifact_sha256 != self._artifact(gate):
             raise StaleApprovalError("artifact_changed")
-        return Approval(self.id, gate, artifact_sha256, decision, actor)
+        return Approval(
+            self.id, gate, artifact_sha256, decision, actor, repository_id=self.repository_id
+        )

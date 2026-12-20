@@ -2,12 +2,9 @@
 `adlc acceptance local`, `adlc github verify`.
 
 Administration is CLI-only until operator SSO exists (ADR-P22). There is no manual approval
-(ADR-025): the workflow decides its gates by policy, and the only operator write is
-`changes revoke`, a revocation sealed with `APPROVAL_SIGNING_KEY`. An approval counts only
-with an HMAC seal from that key whenever it is required, so a DynamoDB writer who does not hold
-the key cannot forge one the worker will accept. The CLI never prints credentials and never
-executes profile commands. There is no repository registry: a Story names its repository and the
-worker checks it live with its token.
+(ADR-025, ADR-026): the workflow decides its gates by policy. The CLI never prints credentials and
+never executes profile commands. There is no repository registry: a Story names its repository
+and the worker checks it live with its token.
 """
 
 import argparse

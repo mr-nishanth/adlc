@@ -27,17 +27,6 @@
       }
     },
     {
-      "Sid": "DenyApprovalControlDeletes",
-      "Effect": "Deny",
-      "Action": "dynamodb:DeleteItem",
-      "Resource": "${app_table_arn}",
-      "Condition": {
-        "ForAnyValue:StringLike": {
-          "dynamodb:LeadingKeys": ["APRX#*", "APRU#*"]
-        }
-      }
-    },
-    {
       "Sid": "CheckpointTable",
       "Effect": "Allow",
       "Action": [

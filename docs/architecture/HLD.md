@@ -46,7 +46,7 @@ Actors and systems around the agent:
 - **Jira Cloud** sends the webhook, is read through REST (read-only) and optionally receives one comment per outcome.
 - **GitHub** is reached only with one personal access token held by the worker (`APP_GITHUB_TOKEN`; fine-grained recommended, resource owner = the team's organisation, with Metadata read, Contents read/write, Pull requests read/write; a classic token when repositories sit under several owners). What the token may access is the external access boundary; every operation re-reads the repository first. Writes exist only in the publisher, at delivery.
 - **Model provider**: Anthropic (`ChatAnthropic`) for local development and tests, AWS Bedrock (`ChatBedrockConverse`) required in staging and production. An optional `LLM_FALLBACK_MODEL` of the same provider is asked when a call fails.
-- **Operator** uses the `adlc` CLI to inspect attempts, revoke an approval, retry a failed child, and inspect reports, jobs and costs. No approval is ever needed.
+- **Operator** uses the `adlc` CLI to inspect attempts, retry a failed child, and inspect reports, jobs and costs. No approval is ever needed.
 - **AWS** DynamoDB, SQS and S3 hold all state. Locally these are emulated by Floci.
 
 ## 5. Container and runtime architecture
@@ -95,11 +95,11 @@ The PLAN and FINAL gates are always decided at once by a deterministic policy (o
 
 PLAN is refused when, for example, the plan exceeds the changed-file limit, touches a protected path, has an invalid path, violates dependency policy, plans a test file without "Add tests", or, with it, the profile defines no test command. FINAL is refused when independent validation did not pass, the manifest does not match the plan, tests that were asked for were not executed and passed (each test command's outcome `PASSED`), or the shared delivery eligibility rule refuses the report (no verified evidence bound to this attempt and changeset, an inconsistent report). A `NOT_VALIDATED` report (no tests ran) is not refused for the missing tests; the eligibility rule's no-tests branch judges it. A report that is not eligible never gets a delivery manifest, and publishing refuses one anyway, so no approval can deliver it.
 
-What protects delivery: these policies and the eligibility rule; the sealed approval (HMAC `APPROVAL_SIGNING_KEY`, at least 32 bytes, required in staging and production and whenever a GitHub token is set) that `authorize_delivery` checks right before the pull request (a missing, forged, expired, revoked or replayed approval fails closed); the `adlc changes revoke` kill switch; draft-only, create-only delivery that never merges; and the live repository re-check. A gate entered without a valid approval and without its artifact is rejected (fail closed).
+What protects delivery: these policies and the eligibility rule; `authorize_delivery`, which checks right before the pull request that the attempt holds a FINAL approval for its repository and the exact manifest hash (a missing or superseded approval fails closed); draft-only, create-only delivery that never merges; and the live repository re-check. A gate entered without a valid approval and without its artifact is rejected (fail closed).
 
 The approval is bound to the exact artifact hash; any change to the artifact invalidates it. A rejection ends the attempt as `REJECTED`.
 
-There is no approver identity: every approval is `policy:automatic`. When `APPROVAL_SIGNING_KEY` is set, the accepted approval is an HMAC over the attempt, repository, gate, actor, artifact hash, and expiry. Delivery checks that seal again immediately before the GitHub write. See [../SECURITY.md](../SECURITY.md).
+There is no approver identity: every approval is `policy:automatic`. Approval rows are not signed (ADR-026): delivery re-checks the stored row against the attempt, repository, gate and artifact hash immediately before the GitHub write, and a principal who can write the table can forge a row (accepted risk). See [../SECURITY.md](../SECURITY.md).
 
 ### 6.2 Refusal, retry and failure paths
 
@@ -169,7 +169,7 @@ Source: [diagrams/docker-execution-security.html](diagrams/docker-execution-secu
 | Agent web access | Only harness-side tools (`fetch_reference`, `search_docs`) on exact allow-listed hosts, HTTPS, public IPs, redirects re-checked |
 | Model access | Worker only; Bedrock required in staging/production |
 | Artifact integrity | Write-once S3 objects (`IfNoneMatch="*"`), re-hashed on every read and compared with the hash recorded in DynamoDB; reports and evidence are redacted before storage; plans, contracts and the other hashed documents are stored as written (owner decision 2026-12-14) |
-| Approval gates | Hash-bound approvals decided only by the automatic policy (6.1); no manual approval exists. Delivery is guarded by the sealed approval, `authorize_delivery`, the eligibility rule and `changes revoke` |
+| Approval gates | Hash-bound approvals decided only by the automatic policy (6.1); no manual approval exists. Delivery is guarded by `authorize_delivery` and the eligibility rule |
 | Delivery | Draft pull requests only, create-only refs, no default-branch write, no merge; protected paths (CI files, Dockerfiles, keys, dot-files) are refused at five checkpoints |
 | Failure containment | Conditional writes and transactions, leases with fencing by owner, bounded retries, dead hooks that settle every request, per-phase cost and call caps |
 
@@ -184,7 +184,7 @@ Source: [diagrams/docker-execution-security.html](diagrams/docker-execution-secu
 
 ## 10. Known limitations
 
-- There is no approver identity: every approval is `policy:automatic`. Delivery rejects a missing FINAL approval. When the signing key is configured, it also rejects a seal that does not match, an expired or revoked approval, and a second delivery of a different manifest. A table writer without the key cannot forge an accepted approval. Revocation and consumption rows live on `APRX#` and `APRU#`. `access_policy.py` denies `DeleteItem` on those prefixes for the worker role. That policy is not applied by Floci, and an identity with `dynamodb:*` (including the local root credentials) can still delete the rows. A stolen signing key can still sign. Real AWS attachment of the policy is UNVERIFIED.
+- There is no approver identity: every approval is `policy:automatic`. Delivery rejects a missing FINAL approval, one for another repository or manifest hash, and one a newer artifact superseded. Approvals are not signed, so a table writer can forge an accepted row; the owner accepted that risk ([ADR-026](../decisions/ADR-026-remove-approval-seal.md)).
 - Cost is capped per agent phase run (`LLM_MAX_COST_PER_PHASE_USD`, default 2.0 USD; model calls, tool calls and wall-clock time have their own caps). There is no per-issue and no cross-job spend ceiling: set one in the model provider's console if you need it.
 - No automatic DLQ redrive; `jobs dlq` only peeks. Non-terminal jobs are recovered by the sweep.
 - Workspace size is monitored (Layer 1), not a filesystem quota: the worker measures each workspace's work tree while its sandbox lives and during validation commands and kills its containers on a breach (`workspace_limit_exceeded`, `workspace_file_count_exceeded`, `workspace_disk_space_low`). Overshoot: overshoot up to interval + scan time + container kill time; not a bound under host overload; one file is kernel-bounded (`--ulimit fsize`). Low free space stops only the workspace that grew most. See SECURITY.md residual risk 2.

@@ -135,7 +135,7 @@ openssl rand -hex 32 | tr -d '\n' > /tmp/webhook-secret
 aws secretsmanager put-secret-value --secret-id adlc/jira-webhook-secret --secret-string file:///tmp/webhook-secret
 
 # edit /tmp/worker.json:
-# {"APP_GITHUB_TOKEN": "...", "JIRA_API_TOKEN": "...", "APPROVAL_SIGNING_KEY": "<openssl rand -hex 32>"}
+# {"APP_GITHUB_TOKEN": "...", "JIRA_API_TOKEN": "..."}
 aws secretsmanager put-secret-value --secret-id adlc/worker --secret-string file:///tmp/worker.json
 ```
 
@@ -161,13 +161,12 @@ sudo tail -f /var/log/adlc/worker.log            # also in CloudWatch: /adlc/adl
   read them): `APP_ENV=staging APP_AWS_REGION=<region> DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME=adlc-repository-mappings uv run adlc mappings add ...`
   with `APP_AWS_ENDPOINT_URL` empty.
 - Create a Jira issue in a configured project and follow it in the worker log.
-- Both gates are decided by the automatic policy; nobody approves anything on the instance. To inspect an attempt, or to revoke one approval so delivery cannot use it, run the CLI as the worker user:
+- Both gates are decided by the automatic policy; nobody approves anything on the instance. To inspect an attempt, run the CLI as the worker user:
 
   ```bash
   sudo systemd-run --pipe --wait -p User=adlc -p WorkingDirectory=/opt/adlc/app \
     -p EnvironmentFile=/etc/adlc/worker.env -p EnvironmentFile=/run/adlc/secrets.env \
     /opt/adlc/venv/bin/adlc changes show <attempt>
-  # revoke: changes revoke <attempt> <approval-id>
   ```
 
 ## 6. Update and destroy

@@ -50,12 +50,11 @@ def run(*argv: str) -> tuple[int, str, str]:
 class FakeChanges:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
-        self.revoked: list[tuple[uuid.UUID, uuid.UUID]] = []
 
-    async def revoke(self, attempt_id: uuid.UUID, approval_id: uuid.UUID) -> None:
+    async def get_attempt(self, attempt_id: uuid.UUID) -> Any:
         if self.error is not None:
             raise self.error
-        self.revoked.append((attempt_id, approval_id))
+        raise AssertionError("not reached")
 
 
 class FakeStores:
@@ -79,30 +78,14 @@ def test_there_are_no_approve_or_reject_commands(capsys: pytest.CaptureFixture[s
         assert code == 2 and out == "" and "invalid choice" in capsys.readouterr().err
 
 
-def test_revoke_is_the_operator_kill_switch_for_one_approval(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    stores = FakeStores(FakeChanges())
-    use(monkeypatch, stores)
-    aid, approval = uuid.uuid4(), uuid.uuid4()
-    code, out, err = run("changes", "revoke", str(aid), str(approval))
-    assert (code, err) == (0, "")
-    assert out == f"revoked {approval} on attempt {aid}\n"
-    assert stores.changes.revoked == [(aid, approval)]
-
-
-def test_a_refused_revocation_changes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    from adlc.domain.changes.errors import ChangeValidationError
-
-    stores = FakeStores(FakeChanges(ChangeValidationError("approval_not_authentic")))
-    use(monkeypatch, stores)
-    code, _, err = run("changes", "revoke", str(uuid.uuid4()), str(uuid.uuid4()))
-    assert code == 1 and "approval_not_authentic" in err and stores.changes.revoked == []
+def test_there_is_no_revoke_command(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run("changes", "revoke", str(uuid.uuid4()), str(uuid.uuid4()))
+    assert code == 2 and out == "" and "invalid choice" in capsys.readouterr().err
 
 
 def test_storage_failures_print_only_the_error_code(monkeypatch: pytest.MonkeyPatch) -> None:
     use(monkeypatch, FakeStores(FakeChanges(PersistenceError("ResourceNotFoundException"))))
-    code, out, err = run("changes", "revoke", str(uuid.uuid4()), str(uuid.uuid4()))
+    code, out, err = run("changes", "show", str(uuid.uuid4()))
     assert (code, out, err) == (1, "", "error: storage: ResourceNotFoundException\n")
 
 

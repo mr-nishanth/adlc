@@ -127,7 +127,6 @@ def settings_document(
         "app_github_token": FAKE_PAT,
         "git_commit_identity_name": "Example Committer",
         "git_commit_identity_email": "committer@example.invalid",
-        "approval_signing_key": "e2e-approval-signing-key-32-bytes!",
         "workspace_root": str(root / "workspaces"),
         "artifact_root": str(root / "artifacts"),
         "workspace_image": image,
