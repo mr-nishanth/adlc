@@ -205,6 +205,29 @@ async def test_a_cached_bundle_is_reused_and_a_tampered_one_is_rebuilt(tmp_path:
     assert any(p.name.startswith(".corrupt-") for p in (tmp_path / "deps").iterdir())
 
 
+async def test_a_package_the_registry_does_not_have_is_reported_as_not_found(
+    tmp_path: Path,
+) -> None:
+    # a lockfile that names a tarball the registry never published: real npm answers E404
+    work = tmp_path / "work"
+    shutil.copytree(FIXTURES / "cjs", work)
+    for name in ("package.json", "package-lock.json"):
+        text = (work / name).read_text()
+        assert "2.1.3" in text
+        (work / name).write_text(text.replace("2.1.3", "2.1.999"))
+    egress = recording()
+    chain = NodeDependencyToolchain(
+        registry_url=REGISTRY, preparer=preparer(tmp_path / "d", egress)
+    )
+    found = await chain.discover(work)
+    with pytest.raises(DependencyPolicyError) as caught:
+        await chain.bundle(chain.merge(found, []))
+    assert caught.value.code == "dependency_metadata_unavailable"
+    assert "registry_not_found" in str(caught.value.detail)  # the safe token, never npm's output
+    assert egress.denied == []
+    assert [p for p in (tmp_path / "d").iterdir() if not p.name.startswith(".")] == []
+
+
 async def test_a_lockfile_that_disagrees_with_package_json_fails_closed(tmp_path: Path) -> None:
     work = tmp_path / "work"
     shutil.copytree(FIXTURES / "cjs", work)
