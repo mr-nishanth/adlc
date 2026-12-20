@@ -40,7 +40,6 @@ unknown names without printing values.
 | `JIRA_WEBHOOK_SECRET`, `JIRA_PROJECT_KEYS` | webhook signature and accepted projects. The Lambda gets them at deploy: after a change run `make lambda-deploy-local` |
 | `APP_GITHUB_TOKEN` | the GitHub token (fine-grained for your organisation, or classic) |
 | `GIT_COMMIT_IDENTITY_NAME`, `GIT_COMMIT_IDENTITY_EMAIL` | author of the commits |
-| `APPROVAL_SIGNING_KEY` | signs approvals, see below |
 | `LLM_PROVIDER`, `LLM_MODEL` | the model |
 | `LLM_FALLBACK_MODEL` (optional) | a second model of the same provider, used when a call fails |
 | `ANTHROPIC_API_KEY` (`anthropic`) or `BEDROCK_REGION` (`bedrock`) | model access |
@@ -58,15 +57,6 @@ token than Haiku, so a phase reaches `LLM_MAX_COST_PER_PHASE_USD` sooner. Stagin
 `LLM_PROVIDER=bedrock`: use your Bedrock model ids there, with a
 [price file](CONFIGURATION.md#price-file-llm_pricing_file) if you set a fallback. No price file is needed
 for the three Claude 5.5 ids above.
-
-### Approval signing key
-
-`APPROVAL_SIGNING_KEY` signs every "this change is approved" record that ADLC saves in DynamoDB. The
-signature is checked just before ADLC pushes to GitHub, so someone who can write to the database cannot
-fake an approval and get code pushed. For example, a record added by hand that says "`policy:automatic` approved
-this change" has no valid signature, so the worker ignores it and pushes nothing. The key itself is never
-stored in the database. Create it once with `make approval-key`, keep it secret and never commit it. If
-you change it, approvals still waiting for delivery stop being accepted.
 
 ### Issue Summary
 
@@ -214,7 +204,6 @@ Values are passed to the command as text: quotes, `$` and `;` in them run nothin
 | Example | What it does | Writes |
 |---|---|---|
 | `make change-show ID=<attempt-id>` | one attempt, its artifact hashes and approvals | no |
-| `make change-revoke ID=<attempt-id> APPROVAL=<approval-id>` | revoke one approval so delivery cannot use it | a revocation |
 | `make change-retry ID=<child-id>` | re-run one failed repository of a multi-repository issue, and those it blocked | **paid run** |
 | `make reports STATE=FAILED_PERMANENT` | newest Jira reports and their delivery state; `STATE` is optional | no |
 | `make report-show ID=attempt-<attempt-id>` | one report, never its text | no |
@@ -234,7 +223,6 @@ Values are passed to the command as text: quotes, `$` and `;` in them run nothin
 | `make env-check` | `.env` key names against the contract; values never printed | no |
 | `make env-sync` | preview `.env` rewritten with the comments and order of `.env.example`; key names only | no |
 | `make env-sync APPLY=1` | do it; values are copied unchanged | `.env` (backup `.env.bak`) |
-| `make approval-key` | print a new value for `APPROVAL_SIGNING_KEY` | no |
 
 ### Local stack and worker
 

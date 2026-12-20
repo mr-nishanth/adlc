@@ -215,7 +215,6 @@ def rig(resources: Resources, monkeypatch: pytest.MonkeyPatch) -> Iterator[Rig]:
         "DYNAMODB_REPOSITORY_MAPPINGS_TABLE_NAME": resources.mappings_table,
         "SQS_JOB_QUEUE_NAME": resources.queue_name,
         "S3_BUCKET_NAME": resources.bucket,
-        "APPROVAL_SIGNING_KEY": "e2e-approval-signing-key-32-bytes!",
     }.items():
         monkeypatch.setenv(name, value)
     get_settings.cache_clear()

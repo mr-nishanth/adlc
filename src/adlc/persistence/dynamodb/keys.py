@@ -143,25 +143,6 @@ def approval_prefix(attempt_id: Id) -> str:
     return SK_APPROVAL + _id(attempt_id) + SEP
 
 
-def approval_revocation_pk(attempt_id: Id) -> str:
-    """Own partition. Worker DeleteItem is limited to REQ#* and CHILDATT#*, so this row is
-    outside that allow list. See persistence/dynamodb/access_policy.py."""
-    return _join("APRX", _id(attempt_id))
-
-
-def approval_revocation(attempt_id: Id, approval_id: Id) -> Key:
-    return Key(approval_revocation_pk(attempt_id), _id(approval_id))
-
-
-def approval_use_pk(attempt_id: Id) -> str:
-    """Consumption record. Same DeleteItem boundary as a revocation."""
-    return _join("APRU", _id(attempt_id))
-
-
-def approval_use(attempt_id: Id, approval_id: Id) -> Key:
-    return Key(approval_use_pk(attempt_id), _id(approval_id))
-
-
 def revision(request_id: Id, revision_id: Id) -> Key:
     return Key(request_pk(request_id), SK_REVISION + _id(revision_id))
 

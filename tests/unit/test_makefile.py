@@ -25,8 +25,8 @@ REQUIRED = {
     "worker", "worker-start", "worker-stop", "worker-status", "queue-status", "github-verify",
     "clean", "clean-floci-data",
     "repo-list", "repo-add", "repo-update", "repo-disable", "repo-enable",
-    "env-sync", "approval-key", "costs", "reports", "report-show", "report-requeue", "jobs-dlq",
-    "change-show", "change-retry", "change-revoke",
+    "env-sync", "costs", "reports", "report-show", "report-requeue", "jobs-dlq",
+    "change-show", "change-retry",
     "sandbox-check",
 }  # fmt: skip
 
@@ -168,7 +168,7 @@ HOSTILE = (
 
 
 MAKE_ARGUMENTS = (
-    "KEY", "REPO", "ROLE", "DESC", "ISSUE", "ID", "GATE", "SHA256", "REASON", "APPROVAL", "STATE",
+    "KEY", "REPO", "ROLE", "DESC", "ISSUE", "ID", "GATE", "SHA256", "REASON", "STATE",
     "APPLY",
 )  # fmt: skip
 
@@ -283,7 +283,6 @@ def test_repo_targets_print_usage_when_a_value_is_missing(
 # ---- operator commands: thin wrappers over the CLI and two scripts ------------------------------
 
 ATTEMPT = "11111111-1111-4111-8111-111111111111"
-APPROVAL = "22222222-2222-4222-8222-222222222222"
 DIGEST = "a" * 64
 
 
@@ -307,11 +306,6 @@ def _cli(argv: list[str]) -> argparse.Namespace:
             "change-retry",
             [f"ID={ATTEMPT}"],
             {"command": "retry-child", "child": uuid.UUID(ATTEMPT)},
-        ),
-        (
-            "change-revoke",
-            [f"ID={ATTEMPT}", f"APPROVAL={APPROVAL}"],
-            {"command": "revoke", "attempt": uuid.UUID(ATTEMPT), "approval": uuid.UUID(APPROVAL)},
         ),
     ],
 )
@@ -340,7 +334,7 @@ def test_reports_filters_by_state(tmp_path: Path) -> None:
         ("costs", "ISSUE", []),
         ("reports", "STATE", []),
         ("report-show", "ID", []),
-        ("change-revoke", "APPROVAL", [f"ID={ATTEMPT}"]),
+        ("change-show", "ID", []),
     ],
 )
 def test_operator_targets_never_run_a_hostile_value(
@@ -361,8 +355,6 @@ def test_operator_targets_never_run_a_hostile_value(
         ("report-requeue", []),
         ("change-show", []),
         ("change-retry", []),
-        ("change-revoke", [f"ID={ATTEMPT}"]),
-        ("change-revoke", [f"APPROVAL={APPROVAL}"]),
         ("env-sync", ["APPLY=yes"]),
     ],
 )
@@ -390,14 +382,6 @@ def test_sandbox_check_requires_genuine_linux(tmp_path: Path) -> None:
     result, argv = _repo_make(tmp_path, "sandbox-check")
     assert result.returncode == 0, result.stderr
     assert argv == ["run", "python", "scripts/linux_sandbox_acceptance.py", "--require-linux"]
-
-
-@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
-def test_approval_key_prints_a_new_key_and_writes_nothing(tmp_path: Path) -> None:
-    first, second = (_repo_make(tmp_path, "approval-key")[0] for _ in range(2))
-    assert first.returncode == 0, first.stderr
-    assert re.fullmatch(r"[0-9a-f]{64}\n", first.stdout) and first.stdout != second.stdout
-    assert [p.name for p in tmp_path.iterdir()] == ["uv"]  # only the test's own stand-in
 
 
 def test_the_command_reference_lists_every_documented_target() -> None:

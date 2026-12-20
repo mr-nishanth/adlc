@@ -35,7 +35,7 @@ Gate decisions are recorded as approvals: bound to the plan or manifest SHA-256,
 | PLAN | the dependency request is invalid (URL, path, VCS, extras, markers, duplicates, over limit); a planned path is unsafe or protected (`.git`, `.github`, CI, secrets…); more files than the profile allows; without "Add tests", a test file in the plan; **with "Add tests", the profile defines no test command** |
 | FINAL | independent validation did not pass (without "Add tests": the static and compile checks); with "Add tests", no test command ran or a test command's outcome is not PASSED (a run that exited 0 without executing a test is BLOCKED); the manifest does not match the approved plan |
 
-Both gates are always decided by the policy (owner decision, [ADR-025](decisions/ADR-025-fully-autonomous-no-manual-approval.md)): there is no manual mode, no variable that turns the policy off, and no person decides a gate in any environment. `deliver` still refuses to publish without a valid, unrevoked FINAL approval for the exact manifest hash, and `make change-revoke` is the operator kill switch for one approval. There is no `local` value of `APP_ENV`.
+Both gates are always decided by the policy (owner decision, [ADR-025](decisions/ADR-025-fully-autonomous-no-manual-approval.md)): there is no manual mode, no variable that turns the policy off, and no person decides a gate in any environment. `deliver` still refuses to publish without a valid FINAL approval for the exact manifest hash. There is no `local` value of `APP_ENV`.
 
 ## What is checked independently (validation engine)
 

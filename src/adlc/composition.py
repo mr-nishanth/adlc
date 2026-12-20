@@ -33,7 +33,6 @@ from adlc.application.attachments.collector import (
 )
 from adlc.application.browser.credentials import CredentialError, load_credentials
 from adlc.application.browser.ports import BrowserProvider
-from adlc.application.changes.opening import open_change_service
 from adlc.application.changes.service import CodeChangeService
 from adlc.application.costs.pricing import PriceTable
 from adlc.application.costs.report import CostQuery, totals
@@ -923,7 +922,9 @@ def build_cost_reporter(
 
 def build_change_service(settings: Settings, aws: AwsClients) -> CodeChangeService:
     table = app_table(settings, aws)
-    return open_change_service(settings, lambda: DynamoChangeUnitOfWork(table))
+    return CodeChangeService(
+        lambda: DynamoChangeUnitOfWork(table), max_repairs=settings.max_repair_attempts
+    )
 
 
 def require_execution_image(

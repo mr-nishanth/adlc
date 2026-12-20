@@ -87,8 +87,6 @@ The webhook Lambda has no access. The result of a resolution is stored once as t
 | Agent thread index | `ATTEMPT#<aid>` | `THREAD#<thread_id>` | - | `THREAD#attempt:<aid>:planning:9f3a1c2e` |
 | Active-attempt guard | `REQ#<rid>` | `ACTIVE#<repo>` | - | Exists while a non-terminal attempt exists for that repository (at most one live attempt per request and repository) |
 | Approval | `REQ#<rid>` | `APR#<aid>#<decided_at>#<approval_id>` | - | Append-only; optional `reason` (kept for old rows; absent = none) |
-| Approval revocation | `APRX#<aid>` | `<approval_id>` | - | Create-only. Own partition so worker `DeleteItem` on `REQ#*` cannot remove it. A damaged seal still revokes |
-| Approval consumption | `APRU#<aid>` | `<approval_id>` | - | Create-only claim of one manifest. Same `DeleteItem` boundary as a revocation |
 | Multi-repo parent | `REQ#<rid>` | `PARENT` | - | One per request by construction; `declaration_json`, report lifecycle fields, `row_version` |
 | Parent pointer | `PARENT#<pid>` | `PTR` | - | `request_id` |
 | Multi-repo child | `REQ#<rid>` | `CHILD#<cid>` | - | `position`, `repository_id`, `depends_on` (string set or JSON list), status, ... |
@@ -115,7 +113,7 @@ its attempts, approvals, active guards, parent and children (tens of items, one 
 | One attempt number per `(request, number)` | Numbers are allocated only in a transaction that conditions on the request's `row_version`; the attempt item is keyed by id |
 | One non-terminal attempt per `(request, repository)` | `ACTIVE#<repo>` guard: `Put` with `attribute_not_exists` on create, `Delete` in the transaction that makes the attempt terminal |
 | Base commit immutable once set; terminal attempts immutable | Every attempt `Update` carries `NOT #status IN (:COMPLETED, :BLOCKED, :FAILED, :CANCELLED, :REJECTED) AND (attribute_not_exists(base_commit_sha) OR base_commit_sha = :new)` |
-| Append-only / never-delete entities (approvals, usage, attempts, parents, children) | No update or delete code path. The code deletes only the `ACTIVE#<repo>` guard (partition `REQ#<rid>`) and a superseded `CHILDATT#<aid>` link; production IAM allows `DeleteItem` only on partitions `REQ#*` and `CHILDATT#*` and denies it on `APRX#*` and `APRU#*` (`access_policy.py`). `LeadingKeys` constrains only the partition key, so `REQ#*` still cannot tell the guard from other items of the issue. Revocation and consumption are not on `REQ#`. `JOB#` items expire by TTL and the outbox is cleared by `UpdateItem`, so neither needs `DeleteItem`. Floci does not enforce IAM by default, so this is checked only in AWS |
+| Append-only / never-delete entities (approvals, usage, attempts, parents, children) | No update or delete code path. The code deletes only the `ACTIVE#<repo>` guard (partition `REQ#<rid>`) and a superseded `CHILDATT#<aid>` link; production IAM allows `DeleteItem` only on partitions `REQ#*` and `CHILDATT#*`. `LeadingKeys` constrains only the partition key, so `REQ#*` still cannot tell the guard from other items of the issue. `JOB#` items expire by TTL and the outbox is cleared by `UpdateItem`, so neither needs `DeleteItem`. Floci does not enforce IAM by default, so this is checked only in AWS |
 | Status enums, hex formats, ranges | Domain models and Pydantic already validate; the adapter re-validates enums on read |
 | Referential integrity | Nothing is deleted, and writes are created by services that hold the parent |
 

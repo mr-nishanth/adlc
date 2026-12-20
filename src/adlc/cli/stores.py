@@ -1,6 +1,6 @@
 """The DynamoDB, SQS and S3 adapters the operator CLI uses, built from Settings via `AwsClients`.
 
-Everything goes through the application's ports: attempts and revocations through
+Everything goes through the application's ports: attempts through
 `CodeChangeService`, costs through `CostQuery`, multi-repository retries through `Coordinator`.
 The CLI is a worker-side producer: a child job is written to the table with its outbox entry and
 sent to SQS directly; when that send fails the worker's relay sends it. No SQL database is
@@ -9,7 +9,7 @@ involved."""
 import json
 
 from adlc.application.artifacts.service import ArtifactService
-from adlc.application.changes.opening import open_change_service
+from adlc.application.changes.service import CodeChangeService
 from adlc.application.git_providers.ports import (
     ProviderRepositoryState,
     RepositoryAccessError,
@@ -53,7 +53,9 @@ class CliStores:
         self.settings = settings
         self.aws = aws or AwsClients(settings)
         self.table = Table(self.aws.dynamodb, settings.dynamodb_table_name)
-        self.changes = open_change_service(settings, lambda: DynamoChangeUnitOfWork(self.table))
+        self.changes = CodeChangeService(
+            lambda: DynamoChangeUnitOfWork(self.table), max_repairs=settings.max_repair_attempts
+        )
         self.usage = DynamoUsageStore(self.table)
 
     def repository_mappings(self) -> DynamoRepositoryMappingStore:

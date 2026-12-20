@@ -40,7 +40,6 @@ ID          ?=
 GATE        ?=
 SHA256      ?=
 REASON      ?=
-APPROVAL    ?=
 STATE       ?=
 APPLY       ?=
 RUN_DIR     := var/run
@@ -66,7 +65,7 @@ install lint typecheck test env-check github-verify acceptance infra-status lamb
 	lambda-deploy-local lambda-delete lambda-status webhook-synthetic jira-sim worker worker-start \
 	queue-status run-issue issue-status tunnel-status local-up repo-list repo-add repo-update repo-disable \
 	repo-enable env-sync costs reports report-show report-requeue jobs-dlq change-show change-retry \
-	change-revoke sandbox-check: | uv-guard
+	sandbox-check: | uv-guard
 
 .PHONY: help
 help: ## list targets
@@ -243,21 +242,18 @@ repo-enable: ## WRITES the mapping table: register a disabled KEY=shop again
 # Thin wrappers over `adlc` and two scripts. Values are passed like the repository ones
 # above: verbatim, as environment variables. Ids come from `make issue-status` and `make change-show`.
 
-unexport ISSUE ID APPROVAL STATE APPLY
+unexport ISSUE ID STATE APPLY
 export ARG_ISSUE    = $(value ISSUE)
 export ARG_ID       = $(value ID)
-export ARG_APPROVAL = $(value APPROVAL)
 export ARG_STATE    = $(value STATE)
 export ARG_APPLY    = $(value APPLY)
 ADLC = $(UV) run adlc
 
-.PHONY: env-sync approval-key costs reports report-show report-requeue jobs-dlq
-.PHONY: change-show change-retry change-revoke sandbox-check
+.PHONY: env-sync costs reports report-show report-requeue jobs-dlq
+.PHONY: change-show change-retry sandbox-check
 env-sync: ## preview .env.example comments and key order for .env; APPLY=1 WRITES .env (backup .env.bak); no values printed
 	@case "$$ARG_APPLY" in "") flag= ;; 1) flag=--apply ;; *) echo "usage: make env-sync [APPLY=1]"; exit 2 ;; esac; \
 	$(UV) run python scripts/sync_env_comments.py .env $$flag
-approval-key: ## print a new random value for APPROVAL_SIGNING_KEY (writes nothing)
-	@openssl rand -hex 32
 costs: ## model cost of one Jira issue (any type): ISSUE=KAN-123 (read-only)
 	@if [ -z "$$ARG_ISSUE" ]; then echo "usage: make costs ISSUE=KAN-123"; exit 2; fi
 	@$(ADLC) costs --issue="$$ARG_ISSUE"
@@ -277,10 +273,6 @@ change-show: ## one attempt, its artifact hashes and approvals: ID=<attempt id> 
 change-retry: ## WRITES: re-run one failed repository of a multi-repository issue [LLM/GITHUB/JIRA]: ID=<child id>
 	@if [ -z "$$ARG_ID" ]; then echo "usage: make change-retry ID=<child id>"; exit 2; fi
 	@$(ADLC) changes retry-child -- "$$ARG_ID"
-change-revoke: ## WRITES: revoke one approval so delivery cannot use it: ID=<attempt id> APPROVAL=<approval id>
-	@if [ -z "$$ARG_ID" ] || [ -z "$$ARG_APPROVAL" ]; then \
-		echo "usage: make change-revoke ID=<attempt id> APPROVAL=<approval id>"; exit 2; fi
-	@$(ADLC) changes revoke -- "$$ARG_ID" "$$ARG_APPROVAL"
 sandbox-check: ## sandbox acceptance on a real Linux Docker host (EC2); runs containers, WRITES var/linux-sandbox-evidence.json
 	$(UV) run python scripts/linux_sandbox_acceptance.py --require-linux
 

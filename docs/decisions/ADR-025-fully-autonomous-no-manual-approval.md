@@ -3,6 +3,8 @@
 Status: accepted (2026-12-19, owner decision). Supersedes the `manual` mode and the staging/production
 FINAL override recorded in the C3 amendment of [ARCHITECTURE-DECISIONS.md](../ARCHITECTURE-DECISIONS.md).
 The project is still in development: nothing is kept for compatibility.
+The approval seal, `APPROVAL_SIGNING_KEY` and `changes revoke` described below were removed afterwards:
+see [ADR-026](ADR-026-remove-approval-seal.md).
 
 ## Context
 

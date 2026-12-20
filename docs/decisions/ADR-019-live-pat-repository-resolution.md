@@ -25,7 +25,7 @@ boundary GitHub enforces.
   `github_rate_limited` and `github_unavailable` (both retried, provider wait honoured), `repository_profile_unsupported`
   (archived or non-Python).
 - **The authorised target is stored** on the request and attempt (and on each multi-repository child) (provider, canonical owner/name, immutable GitHub id,
-  default branch, time). `repository_id` is a uuid5 of the GitHub id, so keys, approval seals and the ledger keep working.
+  default branch, time). `repository_id` is a uuid5 of the GitHub id, so keys, approvals and the ledger keep working.
   Retries re-check live and keep the stored identity (`repository_identity_changed` if the id differs). The token is never stored.
 - **Re-checked** at each baseline read (by id), before the first push and immediately before `POST pulls`
   (`repository_operation_not_authorized`). Write permission is never probed: a refused write is

@@ -17,7 +17,6 @@ def test_defaults_are_safe() -> None:
     d = s()
     assert d.app_env == "development"
     assert not d.github_configured and not d.jira_rest_configured and d.llm_model is None
-    assert not d.approval_seal_required()
 
 
 def test_repair_cycles_and_tool_calls_are_bounded() -> None:

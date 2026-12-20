@@ -103,7 +103,6 @@ Minimum `.env` values:
 - **Commit identity:** `GIT_COMMIT_IDENTITY_NAME` and `GIT_COMMIT_IDENTITY_EMAIL`, the author and committer of every commit (the worker does not start without both).
 - **Model:** `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-haiku-5-5`, `ANTHROPIC_API_KEY`. For production use `LLM_PROVIDER=bedrock` with `BEDROCK_REGION` and AWS credentials.
 - **Workspaces:** `WORKSPACE_ROOT`, `ARTIFACT_ROOT` (absolute, `~/...` or `./...` in the checkout; the example ships `./var/workspaces` and `./var/artifacts`) and `WORKSPACE_IMAGE`.
-- **Approval key:** `APPROVAL_SIGNING_KEY`, at least 32 random bytes (`make approval-key` prints one). Required whenever GitHub credentials are configured.
 - **Optional, to be able to ask for tests:** `JIRA_OPTIONS_FIELD`, the id of a Jira checkbox field with the option "Add tests" ([setup](../README.md#tests-are-opt-in)).
 
 All variables are described in [CONFIGURATION.md](CONFIGURATION.md).

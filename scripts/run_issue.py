@@ -189,11 +189,6 @@ def check_environment(settings: Settings, client: local_status.Client) -> list[t
         ("Docker available", docker_ready()),
     ]
     if settings.github_configured:  # the worker needs both to start; checked before sending
-        key = settings.approval_signing_key
-        signing = key is not None and len(key.get_secret_value().encode()) >= 32
-        checks.append(
-            ("approval signing key set (APPROVAL_SIGNING_KEY, 32 bytes or more)", signing)
-        )
         try:
             commit_identity(settings)
             identity = True

@@ -241,10 +241,6 @@ def _approval(item: Item) -> Approval:
         id=decode_uuid(item.get("id"), "id"),
         decided_at=decode_timestamp(item.get("decided_at"), "decided_at"),
         repository_id=_opt_uuid(item, "repository_id"),
-        expires_at=(
-            decode_timestamp(item["expires_at"], "expires_at") if "expires_at" in item else None
-        ),
-        seal=_opt_str(item, "seal"),
     )
 
 
@@ -509,9 +505,6 @@ class DynamoChangeStore:
             "decided_at": encode_timestamp(approval.decided_at),
         }
         _set_optional(item, "repository_id", approval.repository_id)
-        _set_optional(item, "seal", approval.seal)
-        if approval.expires_at is not None:
-            item["expires_at"] = encode_timestamp(approval.expires_at)
         self._u.create(item, on_exists=ChangeConflictError("approval_exists"))
 
     async def list_approvals(self, attempt_id: uuid.UUID) -> list[Approval]:
@@ -521,62 +514,6 @@ class DynamoChangeStore:
             return []
         rows = await self._u.query(keys.request_pk(request_id), keys.approval_prefix(attempt_id))
         return [_approval(row) for row in rows]
-
-    async def add_revocation(
-        self, attempt_id: uuid.UUID, approval_id: uuid.UUID, seal: str
-    ) -> None:
-        request_id = await self._request_id(attempt_id)
-        if request_id is None:
-            raise ChangeNotFoundError("attempt_not_found")
-        key = keys.approval_revocation(attempt_id, approval_id)
-        self._u.create(
-            {
-                **key.as_dict(),
-                "entity": "approval_revocation",
-                "attempt_id": str(attempt_id),
-                "approval_id": str(approval_id),
-                "seal": seal,
-            },
-            on_exists=ChangeConflictError("revocation_exists"),
-        )
-
-    async def list_revocations(self, attempt_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
-        rows = await self._u.query(keys.approval_revocation_pk(attempt_id))
-        found: list[tuple[uuid.UUID, str]] = []
-        for row in rows:
-            approval_id = row.get("approval_id")
-            if not isinstance(approval_id, str):
-                continue
-            seal = row.get("seal")
-            # A damaged seal still counts. Dropping the row would let a PutItem clear it.
-            text = seal if isinstance(seal, str) else ""
-            found.append((decode_uuid(approval_id, "approval_id"), text))
-        return found
-
-    async def claim_approval_use(
-        self, attempt_id: uuid.UUID, approval_id: uuid.UUID, manifest_sha256: str, seal: str
-    ) -> bool:
-        request_id = await self._request_id(attempt_id)
-        if request_id is None:
-            return False
-        key = keys.approval_use(attempt_id, approval_id)
-        existing = await self._u.get(key, depend=True)
-        if existing is not None:
-            return (
-                existing.get("manifest_sha256") == manifest_sha256 and existing.get("seal") == seal
-            )
-        self._u.create(
-            {
-                **key.as_dict(),
-                "entity": "approval_use",
-                "attempt_id": str(attempt_id),
-                "approval_id": str(approval_id),
-                "manifest_sha256": manifest_sha256,
-                "seal": seal,
-            },
-            on_exists=ChangeConflictError("approval_use_exists"),
-        )
-        return True
 
     # Attempt listing and agent-run index ---------------------------------------------------
     async def list_recent_attempts(self, limit: int) -> list[AttemptListing]:

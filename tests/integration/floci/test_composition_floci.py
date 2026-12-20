@@ -107,7 +107,6 @@ def worker_settings(
             app_github_token=FAKE_PAT,
             git_commit_identity_name="Example Committer",
             git_commit_identity_email="committer@example.invalid",
-            approval_signing_key="composition-test-signing-key-32b!",
             workspace_root=str(tmp_path / "ws"),
             artifact_root=str(tmp_path / "artifacts"),
             workspace_image="img:1",
@@ -145,7 +144,6 @@ async def test_a_filled_copy_of_env_example_starts_a_worker(
         "GIT_COMMIT_IDENTITY_NAME": "Example Committer",
         "GIT_COMMIT_IDENTITY_EMAIL": "committer@example.invalid",
         "ANTHROPIC_API_KEY": "sk-test",
-        "APPROVAL_SIGNING_KEY": "k" * 64,
     }
     lines = [
         f"{key}={filled[key]}" if (key := line.split("=", 1)[0]) in filled else line

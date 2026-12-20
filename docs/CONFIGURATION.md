@@ -13,7 +13,7 @@ Settings are defined in `src/adlc/core/config.py` (Pydantic Settings) and read f
 - **Configured means on.** There is no delivery or reporting switch: with GitHub credentials the worker opens draft pull requests, with Jira REST it posts the outcome comment.
 - **Fail-fast rules:**
   - an `APP_GITHUB_TOKEN` value that is neither a fine-grained token (`github_pat_...`) nor a classic one (`ghp_...`), a `JIRA_OPTIONS_FIELD` that is not `customfield_<number>`, a malformed `GIT_COMMIT_IDENTITY_NAME` or `GIT_COMMIT_IDENTITY_EMAIL` and partial Jira REST configuration are refused (messages never contain a token);
-  - the worker refuses to start without `APP_GITHUB_TOKEN`, without the repository mapping table (it must exist and be `ACTIVE`), without `GIT_COMMIT_IDENTITY_NAME` and `GIT_COMMIT_IDENTITY_EMAIL`, and without `APPROVAL_SIGNING_KEY`;
+  - the worker refuses to start without `APP_GITHUB_TOKEN`, without the repository mapping table (it must exist and be `ACTIVE`), and without `GIT_COMMIT_IDENTITY_NAME` and `GIT_COMMIT_IDENTITY_EMAIL`;
   - `JOB_HEARTBEAT_SECONDS` must be at most half of `JOB_LEASE_SECONDS`;
   - `JOB_SWEEP_SECONDS` must be at least `JOB_RELAY_SECONDS`;
   - staging and production refuse `APP_AWS_ENDPOINT_URL` and `BEDROCK_ENDPOINT_URL` (every process);
@@ -77,7 +77,6 @@ These are the keys of [`.env.example`](../.env.example), except `JIRA_OPTIONS_FI
 | `ANTHROPIC_API_KEY` | - | **yes** | worker | Required: when LLM_PROVIDER=anthropic. Claude API key. |
 | `BEDROCK_REGION` | - |  | worker | Required: when LLM_PROVIDER=bedrock. AWS region of Bedrock, e.g. us-east-1. |
 | `LLM_MAX_COST_PER_PHASE_USD` | `2.0` |  | worker | USD per agent phase run; Bedrock ids use the matching Claude list price. |
-| `APPROVAL_SIGNING_KEY` | - | **yes** | worker, CLI | **Required**. Required: staging/production, and whenever GitHub credentials are configured. HMAC key (at least 32 bytes of random data) that seals and verifies approvals; never written to DynamoDB. The worker refuses to start without it in those cases. |
 | `APP_AWS_REGION` | `us-east-1` |  | all | AWS region of DynamoDB, SQS and S3. |
 | `APP_AWS_ENDPOINT_URL` | - |  | all | **Required** (development/test; must be unset in staging/production). The local Floci endpoint: http on a loopback host or a single-label Docker host only; unset means real AWS. Host processes use `http://127.0.0.1:4566`, containers on the `adlc-floci` network `http://adlc-floci:4566`. Dotted names (for example `*.amazonaws.com`) are refused, so development and tests never fall through to real AWS. With it set, the clients use the static credentials `test`/`test` and never read the default credential chain, `AWS_PROFILE` or the AWS config files. Violations raise `ConfigurationError`. |
 | `DYNAMODB_TABLE_NAME` | `adlc-local-app` |  | all | Application table. See [DYNAMODB-DATA-MODEL.md](aws/DYNAMODB-DATA-MODEL.md). |
@@ -151,16 +150,6 @@ The Lambda builds its webhook service from these variables plus `APP_ENV`, `LOG_
 | `JOB_SWEEP_SECONDS` | `300` |  | worker | Lost-message sweep interval (10..86400); at least JOB_RELAY_SECONDS. |
 | `AGENT_MAX_REPAIR_CYCLES` | `3` |  | worker, CLI | Validated implementation cycles per attempt, the first one included (1..5): `3` is the first run plus at most two repair runs. Only a `FAILED` validation with actionable feedback spends a cycle; a `BLOCKED` validation (infrastructure, workspace limits, a missing tool, runner, plugin or module, nothing collected) and provider, credential and approval failures never do. A repair that repeats the same failure with the same change stops early with `repair_no_progress`. See [Agent loop semantics](#agent-loop-semantics). |
 | `MULTI_REPO_MAX_REPOSITORIES` | `5` |  | worker, CLI | Repositories per issue (2..20). |
-| `APPROVAL_TTL_SECONDS` | `86400` |  | worker, CLI | Lifetime of a sealed policy approval (60..604800). A later delivery of an expired seal fails closed. |
-
-#### What `APPROVAL_SIGNING_KEY` is for
-
-It signs every "this change is approved" record that ADLC saves in DynamoDB. The signature is checked just before ADLC pushes to GitHub, so someone who can write to the database cannot fake an approval and get code pushed. The key itself is never stored in the database.
-
-Example of the attack it stops: someone who can write to the table adds a record saying "`policy:automatic` approved this change". Without the key they cannot compute a matching signature, so the worker ignores the record and pushes nothing.
-
-Create it once with `make approval-key` (it runs `openssl rand -hex 32` and writes nothing; at least 32 bytes), keep it secret and never commit it. If you change it, approvals still waiting for delivery stop being accepted.
-
 
 ### Worker: execution sandbox, artifacts and dependencies
 
