@@ -90,6 +90,7 @@ A ticked box means it was seen working.
 - [x] Linux runtime acceptance on a genuine Linux Docker Engine (GitHub Actions, Ubuntu 24.04, the Python, browser and Node images by digest), [run 49082550852](https://github.com/mr-nishanth/adlc/actions/runs/49082550852) on commit `c14699d`: Python sandbox 106 tests, browser runtime 47, Node 27, cross-runtime boundary 5, none skipped. An earlier run had one runner-speed flake in `test_workspace_limits_docker.py` (run id not recorded in the repository). Covers browser and Python failure cleanup, concurrent and repeated sessions, namespace sharing, UDP and the open-file limit (LLD 7.8.1)
 - [x] Java runtime acceptance on a genuine Linux Docker Engine against the image pinned in `release/java-image.json` (published by run 49526123439): [linux-sandbox-acceptance run 49532422107](https://github.com/mr-nishanth/adlc/actions/runs/49532422107) on commit `2739104`, 2026-12-15
 - [x] Python single-repository, Node single-repository and a Python plus Node multi-repository issue, live on 2026-12-19 with local Floci, real Jira, GitHub and model calls: all COMPLETED, a draft pull request each with the requested diff
+- [x] Browser testing, live (2026-12-20): an issue naming `https://example.com`; the worker started and closed a browser session limited to that host, the model read the page title with a screenshot, and the draft pull request holds exactly `// Title: Example Domain`. Runs on the locally built arm64 browser image (`docker/browser`, 65 browser integration tests pass locally); the published release image stays amd64 and is accepted on Linux (above)
 - [x] Documentation checked against the code (2026-12-11); live, AWS and external claims were not re-checked
 - [x] Issue to draft PR, end to end, on local Floci with the worker on a Floci EC2 instance and a real model (Claude Haiku): signed webhook (forwarded locally, because Jira cannot reach a laptop), API Gateway, Lambda, DynamoDB, SQS, EC2 worker, Docker sandbox, agent, validation (39 tests), draft PR, Jira comment. About 2 minutes and USD 0.014
 - [x] `make aws-local-test`: Terraform apply, smoke checks, destroy
@@ -104,7 +105,6 @@ A ticked box means it was seen working.
 - [x] `/revise` refused on a closed PR, live (2026-12-19): the pull request was closed first; the revision was refused as `revision_pr_closed`, the pull request was left unchanged and ADLC replied on the issue
 - [ ] Skipping dependencies without "Add tests", and the TESTS NOT RUN fallback when packages cannot be installed, live (automated tests only; no live run or real package index)
 - [x] Jira attachments, live (2026-12-19): a PNG attached to the issue held the exact text for the change; the draft pull request contains that text, and the worker logged the image sent to the model for planning and implementation
-- [ ] Browser testing, live (the approved browser image is amd64; the local Floci instance is arm64)
 - [ ] Real AWS deployment and one end-to-end run (AWS account, region, network, Bedrock model access)
 - [ ] Real Jira webhook calling AWS directly
 

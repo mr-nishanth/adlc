@@ -1,13 +1,13 @@
 # Graph Report - adlc
 
 ## Corpus Check
-- 790 files · ~725,260 words
+- 790 files · ~725,318 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 14, .tftpl 3, .example 2)
 
 ## Summary
-- 16181 nodes · 54688 edges · 445 communities (347 shown, 98 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8795 edges (avg confidence: 0.92)
+- 16181 nodes · 54689 edges · 445 communities (347 shown, 98 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 8796 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -1813,7 +1813,7 @@ Nodes (3): ADR-020: Repository registry removed, Consequences, Context
 
 ## Knowledge Gaps
 - **17 isolated node(s):** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_REGION`, `AWS_CONFIG_FILE` (+12 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4504 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4503 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **98 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
